@@ -32,7 +32,8 @@ export function detectFromUrl(raw: string): Detected | null {
   const wd = h.match(/^([\w-]+)\.(wd\d+)\.myworkdayjobs\.com$/);
   if (wd) {
     const site = seg.find((s) => !/^[a-z]{2}-[A-Z]{2}$/.test(s));
-    if (site) return { ats: 'workday', token: `${wd[1]}.${wd[2]}/${site}`, evidence: 'url' };
+    const kw = u.searchParams.get('q');
+    if (site) return { ats: 'workday', token: `${wd[1]}.${wd[2]}/${site}${kw ? `?q=${encodeURIComponent(kw)}` : ''}`, evidence: 'url' };
   }
   return null;
 }

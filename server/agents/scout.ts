@@ -17,7 +17,7 @@ import { env } from '../env';
  *  · A user can trigger a refresh ("scout" task); it reuses fresh data and only re-runs boards that are due.
  */
 
-const INTERVAL_MIN = Math.max(15, env.scoutIntervalMin || 60);
+const INTERVAL_MIN = Math.max(15, Number(process.env.SCOUT_INTERVAL_MIN || 60));
 const TICK_MS = 5 * 60_000;
 const BOARDS_PER_TICK = 8;
 

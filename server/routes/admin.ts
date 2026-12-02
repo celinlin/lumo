@@ -43,7 +43,7 @@ adminRoutes.get('/api/admin/overview', (c) => {
     duplicatesMerged: n('SELECT COUNT(*) n FROM job_sources') - n('SELECT COUNT(*) n FROM jobs'),
     boards: { total: n('SELECT COUNT(*) n FROM scout_boards'), enabled: n('SELECT COUNT(*) n FROM scout_boards WHERE enabled=1'), failing: n("SELECT COUNT(*) n FROM scout_boards WHERE enabled=1 AND last_error IS NOT NULL") },
     last24h: { created: events.created || 0, updated: events.updated || 0, expired: events.expired || 0, reopened: events.reopened || 0, merged: events.merged || 0 },
-    bySource, lastRun, intervalMin: Math.max(15, env.scoutIntervalMin || 60),
+    bySource, lastRun, intervalMin: Math.max(15, Number(process.env.SCOUT_INTERVAL_MIN || 60)),
   });
 });
 
