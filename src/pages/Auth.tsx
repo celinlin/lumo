@@ -177,9 +177,15 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
               )}
             </div>
             {isSignup && (
-              <label className="flex cursor-pointer items-start gap-3 rounded-[14px] border border-ink/12 bg-surface p-3.5">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--iris))]" required />
-                <span className="text-[13.5px] leading-snug">{t('auth.consent')} <span className="text-muted">{t('auth.consentNote')}</span></span>
+              <label className="flex min-h-[56px] cursor-pointer items-start gap-2 rounded-[14px] border border-line bg-surface py-1.5 pl-1.5 pr-3.5">
+                {/* 44×44 hit area around a 24px box */}
+                <span className="grid h-11 w-11 shrink-0 place-items-center">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 cursor-pointer accent-[rgb(var(--accent))]" required aria-describedby="consent-note" />
+                </span>
+                <span className="pt-2.5 text-[14px] leading-snug">
+                  {t('auth.consent')}
+                  <span id="consent-note" className="mt-1 block text-[12.5px] text-muted">{t('auth.consentNote')}</span>
+                </span>
               </label>
             )}
             {error && <p role="alert" className="rounded-[12px] border border-clay-ink/25 bg-clay/20 px-3.5 py-2.5 text-[13.5px] font-medium text-clay-ink">{error}</p>}

@@ -368,14 +368,17 @@ export async function buildDailyDrop(userId: string, size = DROP_SIZE, loc: Loca
   type S = { job: Job; m: HybridMatch; rank: number };
   const eligible: S[] = [];
   const explore: S[] = [];
-  for (const r of rows) {
-    const job = rowToJob(r);
-    const m = matchFor(userId, job, p, prefs, learned, loc) as HybridMatch;
-    const rank = rankOf(m, job, goal, learned);
-    if (m.hard?.ok ?? m.eligibility.ok) {
-      if (m.score >= 35) eligible.push({ job, m, rank });
-    } else if (m.hard && m.hard.blockers.every((b) => b.close) && m.score >= STRONG_SCORE - 6) explore.push({ job, m, rank });
-  }
+  // One transaction for the match cache writes (hundreds of rows).
+  q.tx(() => {
+    for (const r of rows) {
+      const job = rowToJob(r);
+      const m = matchFor(userId, job, p, prefs, learned, loc) as HybridMatch;
+      const rank = rankOf(m, job, goal, learned);
+      if (m.hard?.ok ?? m.eligibility.ok) {
+        if (m.score >= 35) eligible.push({ job, m, rank });
+      } else if (m.hard && m.hard.blockers.length && m.hard.blockers.every((b) => b.close) && m.score >= STRONG_SCORE - 6) explore.push({ job, m, rank });
+    }
+  });
   eligible.sort((a, b) => b.rank - a.rank);
   explore.sort((a, b) => b.rank - a.rank);
 
@@ -399,7 +402,8 @@ export async function buildDailyDrop(userId: string, size = DROP_SIZE, loc: Loca
     const co = s.job.company.id;
     if ((perCompany.get(co) || 0) >= 2) continue;
     if (s.m.tier?.key === 'stretch') {
-      if (stretch >= 2 || picked.length < 2) continue;
+      // A "step sideways" must stay close to what the person does: real skill overlap AND shared vocabulary.
+      if (stretch >= 2 || picked.length < 2 || (s.m.signals?.coreMatched ?? 0) < 1 || (s.m.signals?.skills ?? 0) < 0.35 || (s.m.signals?.semantic ?? 0) < 0.45) continue;
       stretch++;
     }
     perCompany.set(co, (perCompany.get(co) || 0) + 1);
@@ -528,7 +532,15 @@ jobsRoutes.post('/api/watch', async (c) => {
   const wid = uid('wl_');
   q.run('INSERT INTO watchlist (id,user_id,board_id,input_url,label,created_board) VALUES (?,?,?,?,?,?)', [wid, u.id, board.id, det.input, b.label ?? null, createdBoard ? 1 : 0]);
   // Collect now (bounded wait); the platform scheduler keeps it fresh afterwards.
-  if (!board.last_run_at && board.enabled) await Promise.race([runBoard(board.id, 'user').catch(() => null), new Promise((r) => setTimeout(r, 25_000))]);
+  if (!board.last_run_at && board.enabled) {
+    const res = await Promise.race([runBoard(board.id, 'user').catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 25_000))]);
+    // The URL named a board that does not exist (404): nothing to watch — undo instead of keeping a dead entry.
+    if (res && !res.ok && createdBoard && /\(404\)/.test(res.error || '')) {
+      q.run('DELETE FROM watchlist WHERE id=?', [wid]);
+      q.run('DELETE FROM scout_boards WHERE id=? AND NOT EXISTS (SELECT 1 FROM jobs WHERE board_id=?)', [board.id, board.id]);
+      return c.json({ error: 'board_unreadable', detail: res.error }, 422);
+    }
+  }
   const w = q.get<any>('SELECT * FROM watchlist WHERE id=?', [wid]);
   return c.json({ ...watchView(w, u.id, locOf(u)), created: true, detected: { ats: det.ats, token: det.token, evidence: det.evidence } }, 201);
 });

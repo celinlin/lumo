@@ -62,7 +62,7 @@ profileRoutes.get('/api/preferences', (c) => c.json(getPreferences(c.get('user')
 profileRoutes.put('/api/preferences', async (c) => {
   const b = z.object({
     roles: strArr, sectors: strArr, contracts: strArr, seniority: z.string().max(40), locations: strArr, remote: z.enum(['any', 'onsite', 'hybrid', 'remote']), mobility: z.string().max(300),
-    salaryMin: z.number().min(0).max(10_000_000).nullable(), salaryCurrency: z.string().max(5), availabilityDate: z.string().max(60), languages: strArr, preferredCompanies: strArr, excludedCompanies: strArr,
+    salaryMin: z.number().min(0).max(10_000_000).nullable(), salaryCurrency: z.string().max(5), availabilityDate: z.string().max(60), languages: strArr, preferredCompanies: strArr, excludedCompanies: strArr, excludedSectors: strArr,
     companySizes: strArr, environments: strArr, growthSkills: strArr, mandatory: strArr,
   }).partial().parse(await c.req.json());
   return c.json(savePreferences(c.get('user').id, b as any));

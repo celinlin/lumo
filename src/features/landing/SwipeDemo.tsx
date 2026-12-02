@@ -111,8 +111,8 @@ export function SwipeDemo() {
 
         {/* The visitor's side: one action per stage */}
         <div ref={panelRef} tabIndex={-1} className="min-h-[420px] p-5 outline-none sm:p-6" aria-label={steps[stage]} role="group">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={`${stage}-${offerIdx}`} {...fade} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
+          {/* No exit phase: the Segmented's shared layout would hold an exit animation open. Each stage just fades in. */}
+          <motion.div key={`${stage}-${offerIdx}`} initial={fade.initial} animate={fade.animate} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
               {stage === 0 && (
                 <div>
                   <article className="rounded-[18px] border border-line bg-bg">
@@ -217,8 +217,7 @@ export function SwipeDemo() {
                   )}
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
+          </motion.div>
         </div>
       </div>
     </div>

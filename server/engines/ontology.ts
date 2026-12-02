@@ -90,7 +90,10 @@ export function canonicalSkill(s: string) {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Compiled once (this runs for every offer × every user during matching).
-const aliasRes: [RegExp, string][] = [...aliasIndex].filter(([alias]) => alias.length >= 2).map(([alias, canon]) => [new RegExp(`[ /(,]${escapeRe(alias)}[ /),.]`), canon]);
+// Short aliases that are ordinary words in prose ("go to market", "safe", "node of the network") are only matched
+// by their unambiguous forms (golang, scaled agile, node.js…).
+const AMBIGUOUS_ALIASES = new Set(['go', 'py', 'ts', 'safe', 'node', 'po']);
+const aliasRes: [RegExp, string][] = [...aliasIndex].filter(([alias]) => alias.length >= 2 && !AMBIGUOUS_ALIASES.has(alias)).map(([alias, canon]) => [new RegExp(`[ /(,]${escapeRe(alias)}[ /),.]`), canon]);
 const skillCache = new Map<string, string[]>();
 /** Find canonical skills mentioned in free text. */
 export function extractSkills(text: string): string[] {

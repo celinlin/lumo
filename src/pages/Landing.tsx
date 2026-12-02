@@ -92,7 +92,9 @@ function Hero() {
         <div className="flex items-end gap-3 md:order-2 md:flex-col md:items-center md:gap-0">
           <motion.div {...enter} className="shrink-0">
             <span className="md:hidden"><Mascot pose="wave" size={128} label="Lumo" /></span>
-            <span className="hidden md:block"><Mascot pose="wave" size={400} label="Lumo" className="max-w-full" /></span>
+            <span className="hidden md:block lg:hidden"><Mascot pose="wave" size={260} label="Lumo" /></span>
+            <span className="hidden lg:block xl:hidden"><Mascot pose="wave" size={320} label="Lumo" /></span>
+            <span className="hidden xl:block"><Mascot pose="wave" size={400} label="Lumo" /></span>
           </motion.div>
           <motion.p {...bubble} className="relative mb-6 max-w-[24ch] rounded-[18px] rounded-bl-[6px] border border-line bg-surface px-4 py-3 text-[15px] font-medium leading-snug md:-mt-6 md:mb-0 md:rounded-bl-[18px] md:rounded-tl-[6px] md:text-[16px]">
             {t('landing.heroHello')} <span className="text-muted">{t('landing.heroHello2')}</span>

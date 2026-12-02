@@ -25,7 +25,7 @@ const BOARDS_PER_TICK = 8;
 
 export interface BoardRunResult {
   boardId: string; ok: boolean; fetched: number; created: number; updated: number; expired: number; merged: number; reopened: number;
-  error?: string; warning?: string; durationMs: number; createdIds: string[];
+  error?: string; warning?: string; durationMs: number; createdIds: string[]; emptyListing?: boolean;
 }
 
 function prefixOf(ats: string, token: string) {
@@ -85,14 +85,16 @@ export async function runBoard(boardId: string, trigger: 'schedule' | 'manual' |
       if (r.reopened) res.reopened++;
     }
     const active = q.get<any>("SELECT COUNT(*) n FROM jobs WHERE board_id=? AND status!='expired'", [b.id])?.n || 0;
-    const prevCount = json<any>(b.last_result, null)?.count;
+    const prevEmpty = !!json<any>(b.last_result, null)?.emptyListing;
     if (postings.complete === false) {
       // Partial view (bounded crawl): absence proves nothing; those offers are re-checked by URL instead.
-    } else if (!postings.length && active >= 3 && prevCount !== 0) {
+    } else if (!postings.length && active >= 3 && !prevEmpty) {
       // A board that suddenly lists nothing is more often an outage or a format change than a hiring freeze:
       // expiry waits for a second empty run in a row.
       res.warning = 'empty_listing_held';
+      res.emptyListing = true;
     } else {
+      res.emptyListing = !postings.length;
       res.expired = expireMissing(conn.id, prefixOf(b.ats, b.token), seen, b.id);
     }
     res.ok = true;
@@ -108,7 +110,7 @@ export async function runBoard(boardId: string, trigger: 'schedule' | 'manual' |
   if (b) {
     q.run(
       "UPDATE scout_boards SET last_run_at=datetime('now'), last_duration_ms=?, last_error=?, failures=CASE WHEN ? THEN 0 ELSE failures+1 END, last_result=? WHERE id=?",
-      [res.durationMs, res.error ?? null, res.ok, { ok: res.ok, count: res.fetched, created: res.created, updated: res.updated, expired: res.expired, error: res.error, warning: res.warning }, b.id],
+      [res.durationMs, res.error ?? null, res.ok, { ok: res.ok, count: res.fetched, created: res.created, updated: res.updated, expired: res.expired, error: res.error, warning: res.warning, emptyListing: res.emptyListing || undefined }, b.id],
     );
     // Watchers are told about offers that appeared after they started watching (not the initial backlog).
     if (res.ok && res.createdIds.length && !firstRun) notifyWatchers(b, res.createdIds);

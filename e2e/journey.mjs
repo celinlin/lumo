@@ -28,7 +28,7 @@ await page.goto(`${BASE}/`);
 const h1 = page.getByRole('heading', { level: 1 }).first();
 await h1.waitFor({ state: 'visible', timeout: 10000 });
 ok(true, `landing hero visible (“${(await h1.innerText()).replace(/\s+/g, ' ')}”)`);
-await page.getByRole('link', { name: /Commencer gratuitement/i }).first().click();
+await page.getByRole('link', { name: /Trouver mon prochain job/i }).first().click();
 await page.getByLabel('Prénom et nom').fill('Léa Martin');
 await page.getByLabel('Email').fill(`lea${Date.now()}@example.com`);
 await page.getByLabel('Mot de passe', { exact: true }).fill('motdepasse-solide-42');
@@ -37,20 +37,31 @@ await page.getByRole('button', { name: 'Créer mon compte' }).click();
 await page.waitForURL('**/onboarding', { timeout: 15000 });
 ok(true, 'signup → onboarding');
 
-// 2. Onboarding with Lumo + CV import
-const NEXT = /^(On y va|Continuer|C'est bon|C'est noté|Voir mes offres|Montre)/i;
-for (let i = 0; i < 12 && !page.url().includes('/app/'); i++) {
-  await page.waitForTimeout(900);
-  if ((await page.locator('input[type=file]').count()) && !(await page.getByText('Groupe Altitude').count())) {
-    await page.locator('input[type=file]').first().setInputFiles('e2e/cv-lea.pdf');
-    await page.getByText('Groupe Altitude').first().waitFor({ timeout: 20000 });
-    ok(true, 'CV read by Lumo (experience detected)');
-    await shot('j-import');
-  }
-  const goal = page.getByText(/Changer d'entreprise/).first();
-  if (await goal.count()) await goal.click().catch(() => {});
-  await page.getByRole('button', { name: NEXT }).last().click({ timeout: 8000 }).catch(() => {});
-}
+// 2. Onboarding: a short conversation with Lumo — goal → CV → roles → place → contract → first offers
+await page.getByRole('heading', { name: /moi c'est Lumo/i }).waitFor({ timeout: 10000 });
+ok(true, 'onboarding opens with Lumo saying hello');
+await shot('j-hello');
+await page.getByRole('button', { name: /^C'est parti/ }).click();
+await page.getByRole('button', { name: /Changer d'entreprise/ }).click();
+await page.getByRole('button', { name: /^Continuer$/ }).click();
+await page.locator('input[type=file]').first().setInputFiles('e2e/cv-lea.pdf');
+await page.getByText('Groupe Altitude').first().waitFor({ timeout: 20000 });
+ok(true, 'CV read by Lumo (experience detected)');
+await shot('j-import');
+await page.getByRole('button', { name: /^(Valider|C'est bon|Enregistrer)/ }).last().click();
+await page.getByRole('heading', { name: /Quels postes/i }).waitFor({ timeout: 10000 });
+await page.getByRole('button', { name: /Chef·fe de projet/ }).click();
+await page.getByRole('button', { name: /^Continuer$/ }).click();
+await page.getByRole('button', { name: 'Paris', exact: true }).click();
+await page.getByRole('button', { name: /^Continuer$/ }).click();
+await page.getByRole('heading', { name: /type de contrat/i }).waitFor({ timeout: 10000 });
+const cdi = page.getByRole('button', { name: 'CDI', exact: true });
+ok((await cdi.getAttribute('aria-pressed')) === 'true', 'contract pre-selected from the goal (CDI)');
+await page.getByRole('button', { name: /^Continuer$/ }).click();
+await page.getByRole('heading', { name: /première sélection/i }).waitFor({ timeout: 10000 });
+const prefs = await (await page.request.get(`${BASE}/api/preferences`, { headers: H })).json();
+ok(prefs.roles.includes('Chef de projet') && prefs.locations.includes('Paris') && prefs.contracts.includes('permanent'), `answers saved step by step (${prefs.roles.join(',')} · ${prefs.locations.join(',')} · ${prefs.contracts.join(',')})`);
+await page.getByRole('button', { name: /Voir mes offres/ }).click();
 await page.waitForURL('**/app/discover', { timeout: 15000 });
 ok(true, 'onboarding → discover');
 

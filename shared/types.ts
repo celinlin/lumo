@@ -29,7 +29,7 @@ export interface Passport {
 export interface Preferences {
   roles: string[]; sectors: string[]; contracts: string[]; seniority: string; locations: string[]; remote: 'any' | 'onsite' | 'hybrid' | 'remote';
   mobility: string; salaryMin: number | null; salaryCurrency: string; availabilityDate: string; languages: string[];
-  preferredCompanies: string[]; excludedCompanies: string[]; companySizes: string[]; environments: string[]; growthSkills: string[];
+  preferredCompanies: string[]; excludedCompanies: string[]; excludedSectors?: string[]; companySizes: string[]; environments: string[]; growthSkills: string[];
   mandatory: string[]; // keys among: roles, contracts, locations, remote, salaryMin, languages, excludedCompanies
 }
 

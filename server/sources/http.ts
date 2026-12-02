@@ -95,7 +95,7 @@ export async function politeText(url: string, o: FetchOpts = {}): Promise<{ body
         const ra = Number(r.headers.get('retry-after'));
         const delay = Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 60000) : 1000 * 2 ** attempt + Math.random() * 400;
         await r.body?.cancel().catch(() => {});
-        release(host);
+        // The host slot stays held during the back-off (polite to a 429/5xx host); `finally` releases it once.
         await new Promise((res) => setTimeout(res, delay));
         continue;
       }

@@ -3,7 +3,7 @@ import type { Passport, Preferences, WritingPrefs, Profile } from '../../shared/
 
 export const DEFAULT_PREFS: Preferences = {
   roles: [], sectors: [], contracts: [], seniority: '', locations: [], remote: 'any', mobility: '', salaryMin: null, salaryCurrency: 'EUR',
-  availabilityDate: '', languages: [], preferredCompanies: [], excludedCompanies: [], companySizes: [], environments: [], growthSkills: [],
+  availabilityDate: '', languages: [], preferredCompanies: [], excludedCompanies: [], excludedSectors: [], companySizes: [], environments: [], growthSkills: [],
   mandatory: ['excludedCompanies'],
 };
 export const DEFAULT_WRITING: WritingPrefs = {

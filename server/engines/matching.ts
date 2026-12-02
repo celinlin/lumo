@@ -27,8 +27,9 @@ const LANG_FR: Record<string, [string, string]> = { english: ['anglais', 'Englis
 const lbl = (m: Record<string, [string, string]>, v: string | null | undefined, loc: Locale) => (v && m[v] ? m[v][loc === 'fr' ? 0 : 1] : v || '');
 
 const SENIORITY_RANK = { intern: 0, apprentice: 0, junior: 1, mid: 2, senior: 3, lead: 4 } as const;
-const GENERIC_SKILLS = new Set(['sales', 'marketing', 'finance', 'hr', 'legal', 'communication', 'leadership', 'research', 'writing', 'strategy', 'consulting', 'customer success', 'stakeholder management', 'problem solving', 'negotiation', 'event management', 'supply chain', 'digital transformation', 'accounting']);
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const GENERIC_SKILLS = new Set(['sales', 'marketing', 'finance', 'hr', 'legal', 'communication', 'leadership', 'research', 'writing', 'strategy', 'consulting', 'customer success', 'stakeholder management', 'problem solving', 'negotiation', 'event management', 'supply chain', 'digital transformation', 'accounting', 'machine learning', 'cloud']);
+const ACRONYMS = new Set(['sql', 'seo', 'crm', 'ux', 'ui', 'ai', 'ia', 'hr', 'rh', 'bi', 'po', 'pm', 'ml', 'qa', 'erp', 'sap', 'aws', 'gcp', 'kpi', 'b2b', 'saas']);
+const cap = (x: string) => (ACRONYMS.has(x.toLowerCase()) ? x.toUpperCase() : x.charAt(0).toUpperCase() + x.slice(1));
 
 /* ───────────── Tiers (what the UI shows instead of a percentage) ───────────── */
 export type TierKey = 'strong' | 'check' | 'stretch';
@@ -276,7 +277,8 @@ export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale
   const location = locationFit(job, prefs);
   if (keys.has('locations') && prefs.locations.length) {
     criteria.push(prefs.locations.slice(0, 3).join(' / '));
-    if (location.ok === false) add('location', L(loc, `${job.location || job.country} n'est pas dans tes lieux`, `${job.location || job.country} is not one of your locations`), location.close);
+    const where = (job.location || job.country || '').split(/[·;|]/)[0].replace(/\s+/g, ' ').trim();
+    if (location.ok === false) add('location', L(loc, `basé à ${where}, hors de tes lieux (${prefs.locations.slice(0, 3).join(', ')})`, `based in ${where}, outside your locations (${prefs.locations.slice(0, 3).join(', ')})`), location.close);
   }
   const mode = workModeFit(job, prefs);
   if (keys.has('remote') && prefs.remote !== 'any') {
@@ -368,6 +370,8 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const cs = candidateFacts(p).seniority;
   const diff = js - cs;
   const senScore = diff <= 0.5 && diff >= -1.5 ? 1 : diff > 0.5 ? Math.max(0, 1 - diff * 0.35) : 0.7;
+  // "mid" is the default when a title states no level: only a stated senior/lead level, or two levels apart, is a gap.
+  const seniorityGap = diff > 1.5 || (diff > 0.5 && (jobSen === 'senior' || jobSen === 'lead'));
 
   // Hard criteria (and the facts the soft signals reuse)
   const hard = hardCheck(job, p, prefs, loc);
@@ -402,7 +406,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
     { key: 'skills', label: L(loc, 'Compétences', 'Skills'), score: skillScore, weight: 0.28, note: matched.length ? matched.slice(0, 4).join(', ') : L(loc, 'Peu de recoupement documenté', 'Little documented overlap') },
     { key: 'experience', label: L(loc, 'Expérience', 'Experience'), score: expScore, weight: 0.2, note: famHit ? L(loc, 'Même famille de métier', 'Same job family') : transferable ? L(loc, 'Compétences transférables', 'Transferable skills') : L(loc, 'Métier différent', 'Different job family') },
     { key: 'semantic', label: L(loc, 'Proximité du parcours', 'Background similarity'), score: semantic, weight: 0.1, note: semantic >= 0.6 ? L(loc, 'Vocabulaire très proche de ton parcours', 'Wording very close to your background') : semantic >= 0.3 ? L(loc, 'Parcours voisin', 'Related background') : L(loc, 'Peu de vocabulaire commun', 'Little shared vocabulary') },
-    { key: 'seniority', label: L(loc, 'Séniorité', 'Seniority'), score: senScore, weight: 0.1, note: diff > 0.5 ? L(loc, 'Poste plus senior que ton parcours', 'More senior than your track record') : L(loc, 'Niveau cohérent', 'Level fits') },
+    { key: 'seniority', label: L(loc, 'Séniorité', 'Seniority'), score: senScore, weight: 0.1, note: seniorityGap ? L(loc, 'Poste plus senior que ton parcours', 'More senior than your track record') : L(loc, 'Niveau cohérent', 'Level fits') },
     { key: 'location', label: L(loc, 'Lieu & télétravail', 'Location & remote'), score: locScore, weight: 0.1, note: `${job.location || '—'}${job.remote ? ` · ${lbl(REMOTE_FR, job.remote, loc)}` : ''}` },
     { key: 'contract', label: L(loc, 'Contrat', 'Contract'), score: contractScore, weight: 0.07, note: job.contract ? lbl(CONTRACT_FR, job.contract, loc) : L(loc, 'Non précisé', 'Not specified') },
     { key: 'salary', label: L(loc, 'Salaire', 'Salary'), score: salScore, weight: 0.05, note: salNote },
@@ -417,44 +421,43 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const raw = breakdown.reduce((s, b) => s + b.score * b.weight, 0) * familyFactor + nudge + (sectorHit ? 0.03 : 0);
   const score = Math.round(Math.max(0, Math.min(1, raw)) * 100);
 
-  /* ── Concrete reasons (each tied to a fact of the profile or the posting) ── */
-  const strengths: string[] = [];
+  /* ── Concrete reasons (each tied to a fact of the profile or the posting), strongest first ── */
+  const facts: { p: number; text: string }[] = [];
   const skillReason = (s: string) => {
     const m = months.get(s);
     const name = label(s, true);
     const asked = reqSet.has(s) ? L(loc, 'demandé ici', 'asked for here') : L(loc, 'mentionné dans l\'annonce', 'mentioned in the posting');
     return m && m >= 3 ? L(loc, `Tu as ${duration(m, loc)} en ${name}, ${asked}`, `You have ${duration(m, loc)} of ${name}, ${asked}`) : L(loc, `${cap(name)} figure dans ton profil, ${asked}`, `${cap(name)} is in your profile, ${asked}`);
   };
-  // Lead with the strongest fact: a requested skill practised the longest (a year+ beats a short internship).
-  const weight = (s: string) => (reqSet.has(s) ? 1 : 0.5) * (1 + Math.min(months.get(s) || 0, 60) / 12) * (GENERIC_SKILLS.has(s) && !titleSkills.has(s) ? 0.5 : 1);
-  const orderedMatched = [...matchedKeys].sort((a, b) => weight(b) - weight(a));
-  if (orderedMatched[0]) strengths.push(skillReason(orderedMatched[0]));
+  // A requested skill practised a year or more beats a short internship; generic team words count less.
+  const weight = (s: string) => (reqSet.has(s) ? 1 : 0.6) * ((months.get(s) || 0) >= 12 ? 3 + Math.min(months.get(s)!, 120) / 120 : 1.5) * (GENERIC_SKILLS.has(s) && !titleSkills.has(s) ? 0.6 : 1);
+  for (const sk of [...matchedKeys].sort((a, b) => weight(b) - weight(a)).slice(0, 2)) facts.push({ p: weight(sk), text: skillReason(sk) });
   const relevantExp = p.experiences.find((e) => jobFam && titleFamily(e.title) === jobFam);
-  if (relevantExp) strengths.push(L(loc, `Ton poste de ${relevantExp.title} chez ${relevantExp.company} est le même métier`, `Your ${relevantExp.title} role at ${relevantExp.company} is the same line of work`));
-  else if (orderedMatched[1]) strengths.push(skillReason(orderedMatched[1]));
-  const firstTransfer = [...transfer.entries()].find(([s]) => reqSet.has(s)) || [...transfer.entries()][0];
-  if (firstTransfer) strengths.push(L(loc, `Ton expérience en ${label(firstTransfer[1], true)} se transfère vers ${label(firstTransfer[0], false)}, demandé ici`, `Your ${label(firstTransfer[1], true)} experience transfers to ${label(firstTransfer[0], false)}, asked for here`));
+  if (relevantExp) facts.push({ p: 2.9, text: L(loc, `Ton poste de ${relevantExp.title} chez ${relevantExp.company} est le même métier`, `Your ${relevantExp.title} role at ${relevantExp.company} is the same line of work`) });
+  const firstTransfer = [...transfer.entries()].sort((a, b) => Number(reqSet.has(b[0])) - Number(reqSet.has(a[0])) || (months.get(b[1]) || 0) - (months.get(a[1]) || 0))[0];
+  if (firstTransfer) facts.push({ p: reqSet.has(firstTransfer[0]) ? 2.6 : 1.6, text: L(loc, `Ton expérience en ${label(firstTransfer[1], true)} se transfère vers ${cap(label(firstTransfer[0], false))}, demandé ici`, `Your ${label(firstTransfer[1], true)} experience transfers to ${cap(label(firstTransfer[0], false))}, asked for here`) });
   const crit: string[] = [];
   if (job.contract && contractOk) crit.push(lbl(CONTRACT_FR, job.contract, loc));
   if (location.ok && !location.viaRemote && job.location) crit.push(L(loc, `à ${job.location.split(/[,·]/)[0].trim()}`, `in ${job.location.split(/[,·]/)[0].trim()}`));
   if (location.viaRemote || (job.remote === 'remote' && mode.ok)) crit.push(L(loc, 'en télétravail', 'remote'));
-  if (crit.length) strengths.push(L(loc, `${crit.join(' ')}, comme tu le cherches`, `${crit.join(' ')}, as you asked`).replace(/^./, (c) => c.toUpperCase()));
-  if (top && prefs.salaryMin && top >= prefs.salaryMin) strengths.push(L(loc, `Salaire affiché au-dessus de ton minimum`, `Stated salary above your minimum`));
-  if (sectorHit) strengths.push(L(loc, 'Dans un secteur que tu as choisi', 'In a sector you picked'));
+  if (crit.length) facts.push({ p: location.viaRemote ? 3.05 : 2, text: cap(L(loc, `${crit.join(' ')}, comme tu le cherches`, `${crit.join(' ')}, as you asked`)) });
+  if (top && prefs.salaryMin && top >= prefs.salaryMin) facts.push({ p: 1.8, text: L(loc, 'Salaire affiché au-dessus de ton minimum', 'Stated salary above your minimum') });
+  if (sectorHit) facts.push({ p: 1.2, text: L(loc, 'Dans un secteur que tu as choisi', 'In a sector you picked') });
+  const strengths = facts.sort((a, b) => b.p - a.p).map((f) => f.text);
 
   const gaps = missingRequired.slice(0, 3).map((s) => L(loc, `${cap(label(s, false))} est demandé et n'apparaît pas encore dans ton profil`, `${cap(label(s, false))} is required and isn't in your profile yet`));
   for (const s of missingKeys.filter((x) => !reqSet.has(x) && !GENERIC_SKILLS.has(x)).slice(0, Math.max(0, 2 - gaps.length))) gaps.push(L(loc, `${cap(label(s, false))} est mentionné, pas encore dans ton profil`, `${cap(label(s, false))} is mentioned, not in your profile yet`));
-  if (diff > 0.5) gaps.push(L(loc, 'Le poste demande plus d\'expérience que ton parcours actuel', 'The role asks for more experience than your track record'));
+  if (seniorityGap) gaps.push(L(loc, 'Le poste demande plus d\'expérience que ton parcours actuel', 'The role asks for more experience than your track record'));
   if (langMissing.length && !hard.blockers.some((b) => b.key === 'language')) gaps.push(L(loc, `Demande ${langMissing.map((l) => lbl(LANG_FR, l, loc)).join(', ')}`, `Requires ${langMissing.map((l) => lbl(LANG_FR, l, loc)).join(', ')}`));
 
   /* ── Tier ── */
   const usual = new Set([...wantedFams, ...expFams]);
   const outsideFamily = usual.size > 0 && (!jobFam || !usual.has(jobFam));
-  const tierKey: TierKey = !hard.ok || outsideFamily ? 'stretch' : score >= STRONG_SCORE && !missingRequired.length && diff <= 0.5 ? 'strong' : 'check';
+  const tierKey: TierKey = !hard.ok || outsideFamily ? 'stretch' : score >= STRONG_SCORE && !missingRequired.length && !seniorityGap ? 'strong' : 'check';
   const reasons: string[] = [];
   if (tierKey === 'stretch') {
     const b = hard.blockers[0];
-    reasons.push(b ? L(loc, `Hors de tes critères : ${b.text.charAt(0).toLowerCase()}${b.text.slice(1)}`, `Outside your criteria: ${b.text.charAt(0).toLowerCase()}${b.text.slice(1)}`) : L(loc, 'Un métier voisin du tien, à explorer', 'A role next to yours, worth exploring'));
+    reasons.push(b ? L(loc, `Hors de tes critères : ${b.text}`, `Outside your criteria: ${b.text}`) : L(loc, 'Un métier voisin du tien, à explorer', 'A role next to yours, worth exploring'));
     reasons.push(...strengths.slice(0, 2));
   } else if (tierKey === 'check') {
     reasons.push(...strengths.slice(0, 2));
@@ -473,7 +476,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
     score, breakdown, explanation, strengths, gaps,
     eligibility: { ok: hard.ok, blockers: hard.blockers.map((b) => b.text) },
     tier, reasons: reasons.slice(0, 3), hard: { ok: hard.ok, blockers: hard.blockers, criteria: hard.criteria },
-    signals: { skills: round(skillScore), experience: expScore, semantic: round(semantic), seniority: round(senScore), location: round(locScore), contract: contractScore, salary: round(salScore), recency, learned: round(nudge) },
+    signals: { coreMatched: matchedKeys.filter((k) => !GENERIC_SKILLS.has(k)).length, skills: round(skillScore), experience: expScore, semantic: round(semantic), seniority: round(senScore), location: round(locScore), contract: contractScore, salary: round(salScore), recency, learned: round(nudge) },
     version: 2,
   };
 }

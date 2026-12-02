@@ -23,9 +23,9 @@ export function BeforeAfter() {
   ];
 
   return (
-    <div className="grid items-stretch gap-6 md:grid-cols-[1fr_auto_1fr] md:gap-4 lg:gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4 lg:gap-8">
       {/* Before */}
-      <figure className="flex flex-col">
+      <figure className="flex min-w-0 flex-col">
         <p className="t-label mb-3 flex items-center gap-2"><span aria-hidden className="h-[3px] w-5 bg-ink/40" />{t('landing.before')}</p>
         <div className="relative flex-1 overflow-hidden rounded-[20px] border border-line bg-raised p-4 sm:p-5" aria-hidden>
           <div className="flex flex-wrap gap-1.5">
@@ -68,7 +68,7 @@ export function BeforeAfter() {
       </div>
 
       {/* With Lumo */}
-      <figure className="flex flex-col">
+      <figure className="flex min-w-0 flex-col">
         <p className="t-label mb-3 flex items-center gap-2 !text-accent-ink"><span aria-hidden className="h-[3px] w-5 bg-paprika" />{t('landing.after')}</p>
         <div className="relative flex flex-1 flex-col rounded-[20px] border-[1.5px] border-ink bg-surface p-4 sm:p-5" aria-hidden>
           <p className="t-label !text-[10px]">{t('landing.example')}</p>
