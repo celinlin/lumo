@@ -12,8 +12,19 @@ SRC = sys.argv[1]
 POSES = ['idle', 'wave', 'explore', 'analyze', 'prepare', 'write', 'wait', 'send', 'response', 'celebrate', 'blocked', 'rest']
 os.makedirs('public/octo', exist_ok=True)
 
+def soften_edges(im):
+    """Fade the alpha towards the frame so the floor shadow never ends on a hard edge."""
+    w, h = im.size
+    mask = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(mask).ellipse((w * 0.02, h * 0.02, w * 0.98, h * 0.98), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(w * 0.06))
+    r, g, b, a = im.split()
+    a = Image.composite(a, Image.new('L', (w, h), 0), mask)
+    return Image.merge('RGBA', (r, g, b, a))
+
+
 for p in POSES:
-    im = Image.open(os.path.join(SRC, f'{p}.png')).convert('RGBA')
+    im = soften_edges(Image.open(os.path.join(SRC, f'{p}.png')).convert('RGBA'))
     for size, suffix in ((560, ''), (200, '-s')):
         im.resize((size, size), Image.LANCZOS).save(f'public/octo/{p}{suffix}.webp', 'WEBP', quality=90, method=6)
 
@@ -35,7 +46,7 @@ def aura(size):
 def tile(size, inset):
     base = Image.new('RGBA', (size, size), (245, 239, 223, 255))
     base.alpha_composite(aura(size))
-    o = Image.open(os.path.join(SRC, 'idle.png')).convert('RGBA')
+    o = soften_edges(Image.open(os.path.join(SRC, 'idle.png')).convert('RGBA'))
     s = size - inset * 2
     base.alpha_composite(o.resize((s, s), Image.LANCZOS), (inset, inset + int(size * 0.02)))
     return base.convert('RGB')
