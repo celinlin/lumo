@@ -60,6 +60,13 @@ adminRoutes.get('/api/admin/connectors', (c) => {
   return c.json({ sources, apply });
 });
 
+/** Compact list used by Settings: every connector with its status and how many boards use it. */
+adminRoutes.get('/api/admin/sources', (c) => {
+  const used = Object.fromEntries(q.all<any>("SELECT ats, COUNT(*) n, SUM(enabled) e FROM scout_boards GROUP BY ats").map((r) => [r.ats, { boards: r.n, enabled: r.e || 0 }]));
+  const active = Object.fromEntries(q.all<any>("SELECT js.source, COUNT(DISTINCT js.job_id) n FROM job_sources js JOIN jobs j ON j.id=js.job_id WHERE j.status!='expired' GROUP BY js.source").map((r) => [r.source, r.n]));
+  return c.json(CONNECTORS.map((s) => ({ id: s.id, label: s.label, kind: s.kind, status: s.status, requires: s.requires || null, boards: used[s.id]?.boards || 0, enabledBoards: used[s.id]?.enabled || 0, activeOffers: active[s.id] || 0 })));
+});
+
 adminRoutes.get('/api/admin/boards', (c) => {
   const rows = q.all<any>(
     `SELECT b.*, (SELECT COUNT(*) FROM jobs j WHERE j.board_id=b.id AND j.status!='expired') AS active,

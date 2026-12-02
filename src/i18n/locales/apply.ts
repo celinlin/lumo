@@ -7,6 +7,9 @@ export default {
     eyebrow: 'Candidatures',
     titleA: 'Prêtes',
     titleB: 'à envoyer',
+    titleEmptyA: 'Tes',
+    titleEmptyB: 'candidatures',
+    introEmpty: 'Les dossiers que je prépare, ceux que j\'envoie, et ce qui se passe ensuite.',
     intro: 'Tu coches ce qui te plaît, tu autorises, Lumo envoie. Rien ne part sans ton accord.',
 
     // Lumo's lines
@@ -265,6 +268,9 @@ export default {
     eyebrow: 'Applications',
     titleA: 'Ready',
     titleB: 'to send',
+    titleEmptyA: 'Your',
+    titleEmptyB: 'applications',
+    introEmpty: 'The dossiers I prepare, the ones I send, and what happens next.',
     intro: 'Tick what you like, approve, Lumo sends. Nothing leaves without your go-ahead.',
 
     saysReadyOne: 'Your dossier is ready.',

@@ -97,7 +97,7 @@ export function SendMoment({ n }: { n: number | null }) {
     <AnimatePresence>
       {n != null && (
         <motion.div className="pointer-events-none fixed inset-0 z-[55] grid place-items-center px-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-live="assertive">
-          <div className="absolute inset-0 bg-plum/92" />
+          <div className="absolute inset-0 bg-plum/95" />
           <motion.div className="relative flex flex-col items-center text-center text-on-plum" initial={reduce ? false : { y: 24, scale: 0.94 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>
             <Mascot pose="send" size={180} sticker />
             <p className="mt-4 font-wordmark text-[40px] leading-none">{t('apply.momentTitle')}</p>

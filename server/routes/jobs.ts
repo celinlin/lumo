@@ -168,15 +168,16 @@ jobsRoutes.get('/api/discover', (c) => {
     out.push(toCard(s.job, s.m, loc, d, prefs));
   };
   // Demo mode: the best demo offer leads (so the full flow is reachable), two more are merged by rank.
-  if (demo[0]) add(demo[0]);
-  const pool = [...main, ...demo.slice(1, 3)].sort((a, b) => b.rank - a.rank);
+  const lead = demo[0] && demo[0].m.score >= 55 ? demo[0] : null;
+  if (lead) add(lead);
+  const pool = [...main, ...demo.filter((d) => d !== lead).slice(0, 2)].sort((a, b) => b.rank - a.rank);
   let mi = 0, di = 0;
   while (out.length < limit && (mi < pool.length || di < discov.length)) {
     if ((out.length + 1) % 5 === 0 && di < discov.length) add(discov[di++], true);
     else if (mi < pool.length) add(pool[mi++]);
     else if (di < discov.length) add(discov[di++], true);
   }
-  for (const s of demo) add(s);
+  for (const s of demo.filter((d) => d.m.score >= 55)) add(s);
 
   const count = (sql: string, params: any[]) => q.get<any>(sql, params)?.n || 0;
   const newToday = count(

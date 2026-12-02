@@ -95,9 +95,9 @@ export default function Apply() {
         <div>
           <p className="eyebrow mb-3">{t('apply.eyebrow')}</p>
           <h1 className="font-display text-[38px] font-extrabold leading-[0.98] tracking-[-0.035em] sm:text-[52px]">
-            {t('apply.titleA')} <span className="font-serif font-medium italic text-accent-ink">{t('apply.titleB')}</span>
+            {readyN ? t('apply.titleA') : t('apply.titleEmptyA')} <span className="font-serif font-medium italic text-accent-ink">{readyN ? t('apply.titleB') : t('apply.titleEmptyB')}</span>
           </h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{t('apply.intro')}</p>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{readyN ? t('apply.intro') : t('apply.introEmpty')}</p>
         </div>
         {data && !nothing && (
           <MascotSays pose={readyN ? 'wait' : g.preparing.length ? 'write' : g.blocked.length ? 'blocked' : 'idle'} size={84} className="lg:justify-end">
@@ -233,12 +233,12 @@ export default function Apply() {
       <AnimatePresence>
         {readyN > 0 && (
           <motion.div initial={reduce ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="sticky bottom-[calc(84px+env(safe-area-inset-bottom))] z-30 mt-8 md:bottom-6">
-            <div className="mx-auto flex max-w-xl items-center gap-3 rounded-full bg-ink p-2 pl-5 text-bg shadow-lift">
-              <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium opacity-80">
+            <div className="mx-auto flex max-w-xl items-center gap-3 rounded-full bg-ink p-2 text-bg shadow-lift sm:pl-5">
+              <span className="hidden min-w-0 flex-1 truncate text-[13.5px] font-medium opacity-80 sm:block">
                 {n ? plural(t, n, 'apply.selectedOne', 'apply.selectedMany') : complete.length ? t('apply.tickToAuthorize') : t('apply.completeFirst')}
               </span>
-              <Button size="md" disabled={!n} onClick={() => setConfirmOpen(true)} icon={<Icon name="send" size={17} />} className="shrink-0">
-                {n > 1 ? t('apply.authorizeN', { n }) : t('apply.authorizeOne')}
+              <Button size="md" disabled={!n} onClick={() => setConfirmOpen(true)} icon={<Icon name="send" size={17} />} className="flex-1 sm:flex-none">
+                {n > 1 ? t('apply.authorizeN', { n }) : n === 1 ? t('apply.authorizeOne') : complete.length ? t('apply.tickToAuthorize') : t('apply.completeFirst')}
               </Button>
             </div>
           </motion.div>
@@ -270,8 +270,9 @@ function DossierRow({ a, checked, onCheck, onOpen, onPreview, menu }: { a: Row; 
       <div className="pt-1">
         <Checkbox checked={checked} onChange={onCheck} disabled={!ok} label={t('apply.checkLabel', { company, title: a.job.title })} />
       </div>
-      <button onClick={onPreview} className="hidden shrink-0 transition-transform hover:-rotate-2 sm:block" aria-label={t('apply.previewOf', { company })}>
-        {a.cvPreview ? <CvThumb content={a.cvPreview.content} settings={a.cvPreview.settings} width={64} /> : <div className="h-[90px] w-16 rounded-[3px] bg-raised" />}
+      <button onClick={onPreview} className="shrink-0 transition-transform hover:-rotate-2" aria-label={t('apply.previewOf', { company })}>
+        {a.cvPreview ? <CvThumb content={a.cvPreview.content} settings={a.cvPreview.settings} width={48} className="sm:hidden" /> : null}
+        {a.cvPreview ? <CvThumb content={a.cvPreview.content} settings={a.cvPreview.settings} width={64} className="hidden sm:block" /> : <div className="h-[68px] w-12 rounded-[3px] bg-raised sm:h-[90px] sm:w-16" />}
       </button>
       <div className="min-w-0 flex-1">
         <button onClick={onOpen} className="block w-full text-left">
