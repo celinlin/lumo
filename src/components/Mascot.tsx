@@ -109,12 +109,12 @@ function Letter({ x, y, r = 8, s = 1 }: { x: number; y: number; r?: number; s?: 
 }
 function Pen({ x, y, r }: { x: number; y: number; r: number }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${r})`} className="mascot-pen">
+    <g transform={`translate(${x} ${y}) rotate(${r})`}><g className="mascot-pen">
       <rect x="-3.2" y="-30" width="6.4" height="30" rx="3.2" fill={ACCENT} />
       <rect x="-3.4" y="-9" width="6.8" height="2.4" fill="rgb(var(--ochre))" />
       <path d="M-3 0 L0 7 L3 0 Z" fill="rgb(var(--ochre))" />
       <rect x="-1.6" y="-28" width="1.4" height="14" rx=".7" fill="#fff" opacity=".45" />
-    </g>
+    </g></g>
   );
 }
 
@@ -201,9 +201,9 @@ function Arms({ pose, id }: { pose: Pose; id: string }) {
     case 'rest':
       return null;
     case 'celebrate':
-      return <><ellipse cx="22" cy="74" rx="12" ry="17" transform="rotate(-28 22 74)" fill={f} filter={fl} className="mascot-arm-l" /><ellipse cx="142" cy="74" rx="12" ry="17" transform="rotate(28 142 74)" fill={f} filter={fl} className="mascot-arm-r" /></>;
+      return <><g transform="rotate(-28 22 74)"><ellipse className="mascot-arm-l" cx="22" cy="74" rx="12" ry="17" fill={f} filter={fl} /></g><g transform="rotate(28 142 74)"><ellipse className="mascot-arm-r" cx="142" cy="74" rx="12" ry="17" fill={f} filter={fl} /></g></>;
     case 'wave':
-      return <>{restL}<ellipse cx="144" cy="78" rx="12" ry="17" transform="rotate(28 144 78)" fill={f} filter={fl} className="mascot-arm-r" /></>;
+      return <>{restL}<g transform="rotate(28 144 78)"><ellipse className="mascot-arm-r" cx="144" cy="78" rx="12" ry="17" fill={f} filter={fl} /></g></>;
     case 'write':
       return (
         <>
