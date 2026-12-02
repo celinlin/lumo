@@ -12,7 +12,8 @@
     "worker": "NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx server/worker.ts",
     "test": "vitest run",
     "e2e": "node e2e/journey.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start:demo": "SERVE_DIST=true DEMO_MODE=true NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx server/index.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

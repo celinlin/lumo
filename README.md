@@ -5,6 +5,14 @@
 
 Application web responsive (mobile-first, PWA installable) : on découvre des offres en swipant, l'agent prépare un dossier hyperpersonnalisé (CV, lettre, réponses aux formulaires), on valide d'une case à cocher, l'agent postule réellement et on suit les réponses.
 
+## Ouvrir l'application en un clic (GitHub Codespaces)
+
+[![Ouvrir dans GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/celinlin/lumo?quickstart=1)
+
+GitHub installe tout et lance l'app (≈ 3–4 min la première fois), puis ouvre un onglet sur l'application (port 8787).
+Clique sur **« Essayer la démo »**. Pour l'ouvrir sur ton téléphone : onglet **Ports** → clic droit sur 8787 → *Port Visibility* → *Public*, puis copie l'adresse.
+Le Codespace s'arrête tout seul après 30 min d'inactivité (relance depuis github.com/codespaces).
+
 ## Lancer le projet
 
 ```bash
