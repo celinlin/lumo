@@ -19,6 +19,7 @@
      lime=caramel clair (progress/highlights), forest=success, coral=argile. Dark mode = warm bordeaux night.
      ──────────────────────────────────────────────────────────── */
   :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.15 0 0 0 0 0.13 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --bg: 247 243 234;          /* crème */
     --surface: 252 250 245;
     --raised: 239 232 218;
@@ -73,7 +74,7 @@
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     overflow-x: hidden;
     /* Paper grain: a barely-there texture that keeps oat from feeling like a flat SaaS background. */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.15 0 0 0 0 0.13 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: var(--grain);
   }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
   ::selection { background: rgb(var(--lime)); color: rgb(var(--lime-ink)); }
@@ -86,22 +87,31 @@
 
 @layer components {
   .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10; }
-  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted; }
-  .display-xl { @apply font-display font-extrabold tracking-[-0.035em] leading-[0.95]; }
-  .serif-accent { @apply font-serif italic font-normal tracking-normal; }
-  .card { @apply rounded-xl2 bg-surface border border-line/70; }
-  .hairline { @apply border-line/70; }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.16em] text-muted; }
+  .display-xl { @apply font-display font-extrabold tracking-[-0.04em] leading-[0.92]; }
+  .serif-accent { @apply font-serif italic font-normal tracking-[-0.01em]; }
+  .card { @apply rounded-[18px] bg-surface border border-ink/12; }
+  .hairline { @apply border-ink/12; }
+  /* Paper-like input: no glow, a firm bordeaux edge on focus. */
   .field {
-    @apply w-full rounded-xl bg-surface border border-line px-3.5 py-3 text-[15px] text-ink placeholder:text-muted/70
-      transition-colors focus:border-iris focus:outline-none focus:ring-4 focus:ring-iris/15;
+    @apply w-full rounded-[12px] border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-[15px] text-ink placeholder:text-muted/75
+      transition-colors focus:border-ink focus:outline-none focus:ring-0 hover:border-ink/30;
   }
-  .label { @apply mb-1.5 block text-[13px] font-medium text-ink; }
+  .label { @apply mb-1.5 block text-[13px] font-semibold text-ink; }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink
-      transition-colors hover:border-ink/30;
+    @apply inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink/15 bg-transparent px-3 py-1.5 text-[13px] font-semibold text-ink
+      transition-colors hover:border-ink/40;
   }
   .chip[aria-pressed='true'], .chip[data-active='true'] { @apply border-ink bg-ink text-bg; }
-  .link { @apply text-iris-ink underline decoration-iris/30 underline-offset-4 hover:decoration-iris; }
+  .link { @apply font-semibold text-accent-ink underline decoration-accent/35 decoration-2 underline-offset-4 hover:decoration-accent; }
+  /* Paper surface for sheets & modals: same grain as the page. */
+  .paper { background-image: var(--grain); }
+  /* Caramel marker behind a word — drawn, slightly uneven. */
+  .marker {
+    background-image: linear-gradient(100deg, transparent 0.4em, rgb(var(--lime) / .9) 0.5em, rgb(var(--lime) / .75) 92%, transparent 97%);
+    background-size: 100% 0.5em; background-position: 0 88%; background-repeat: no-repeat;
+    padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
   .scrollbar-none::-webkit-scrollbar { display: none; }
   .scrollbar-none { scrollbar-width: none; }
   .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }

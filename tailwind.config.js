@@ -47,6 +47,8 @@ export default {
         // Fraunces italic: the magazine accent, used sparingly for one word per headline.
         serif: ['Fraunces', 'ui-serif', 'Georgia', 'serif'],
       },
+      // Fine-grained opacities used for hairlines and paper tints (border-ink/12, bg-ink/8…).
+      opacity: { 3: '0.03', 6: '0.06', 7: '0.07', 8: '0.08', 12: '0.12', 14: '0.14', 16: '0.16', 18: '0.18', 22: '0.22', 35: '0.35', 45: '0.45', 55: '0.55', 65: '0.65', 85: '0.85' },
       borderRadius: { xl2: '1.25rem', xl3: '1.75rem' },
       boxShadow: {
         // Printed-paper shadows: a crisp offset edge rather than a generic blur.

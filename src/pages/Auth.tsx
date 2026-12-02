@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
 import { useSession } from '@/lib/session';
@@ -10,6 +10,7 @@ import { BRAND } from '@shared/brand';
 import { Icon } from '@/components/Icon';
 import { AgentMark } from '@/components/Agent';
 import { Wordmark } from '@/components/AppShell';
+import { Mascot } from '@/components/Mascot';
 
 interface Providers { email: boolean; google: { enabled: boolean }; apple: { enabled: boolean }; demo: boolean }
 
@@ -24,34 +25,25 @@ function strength(pw: string) {
 
 function SidePanel() {
   const { t } = useI18n();
-  const reduce = useReducedMotion();
   return (
-    <aside className="relative hidden overflow-hidden bg-ink text-bg lg:flex lg:flex-col lg:justify-between lg:p-12">
-      <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2.5 font-display text-[19px] font-extrabold text-bg">
-        <span className="grid place-items-center rounded-full bg-bg p-1"><AgentMark state="idle" size={24} label="" /></span>
-        {BRAND.name}
+    <aside className="relative hidden overflow-hidden bg-plum text-on-plum lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2 font-wordmark text-[28px] leading-none text-on-plum">
+        <AgentMark state="idle" size={32} label="" />
+        {BRAND.name.toLowerCase()}
       </Link>
-      {/* agent composition */}
-      <div className="relative mx-auto my-10 h-[300px] w-[300px]" aria-hidden>
-        <motion.div className="absolute inset-0 rounded-full border border-bg/10" animate={reduce ? {} : { rotate: 360 }} transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}>
-          <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime" />
-        </motion.div>
-        <motion.div className="absolute inset-12 rounded-full border border-bg/10" animate={reduce ? {} : { rotate: -360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
-          <span className="absolute bottom-0 left-1/2 h-2.5 w-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-iris" />
-        </motion.div>
-        <div className="absolute inset-0 grid place-items-center">
-          <div className="rounded-full bg-bg p-7 shadow-[0_0_80px_rgb(var(--iris)/0.35)]"><AgentMark state="waiting" size={92} label="" /></div>
-        </div>
+      <div className="relative mx-auto my-8 grid place-items-center" aria-hidden>
+        <div className="absolute h-[300px] w-[300px] rounded-full bg-bg/[0.07]" />
+        <Mascot pose="wave" size={240} />
       </div>
       <div className="relative z-10">
-        <h2 className="display-xl text-[46px]">
-          {t('auth.sideTitleA')}<br /><span className="serif-accent text-lime">{t('auth.sideTitleB')}</span>
+        <h2 className="font-display text-[46px] font-extrabold leading-[0.98] tracking-[-0.04em]">
+          {t('auth.sideTitleA')}<br /><span className="font-serif font-medium italic text-butter">{t('auth.sideTitleB')}</span>
         </h2>
-        <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-bg/65">{t('auth.sideBody')}</p>
-        <ul className="mt-8 space-y-2.5">
+        <p className="mt-4 max-w-sm text-[15.5px] leading-relaxed opacity-80">{t('auth.sideBody')}</p>
+        <ul className="mt-8 space-y-0 border-t border-on-plum/15">
           {[1, 2, 3].map((n) => (
-            <li key={n} className="flex items-center gap-3 text-[14px] font-semibold text-bg/85">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-lime text-lime-ink"><Icon name="check" size={13} strokeWidth={2.8} /></span>
+            <li key={n} className="flex items-center gap-4 border-b border-on-plum/15 py-3 text-[14.5px] font-semibold">
+              <span className="font-display text-[13px] font-extrabold tabular text-butter">{String(n).padStart(2, '0')}</span>
               {t(`auth.side${n}`)}
             </li>
           ))}
@@ -66,10 +58,10 @@ function ProviderButton({ label, enabled, icon }: { label: string; enabled: bool
   return (
     <button
       type="button" disabled={!enabled} aria-disabled={!enabled} title={enabled ? undefined : t('auth.soon')}
-      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-[14.5px] font-semibold transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink/20 bg-surface text-[14.5px] font-semibold transition hover:border-ink/45 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon} {label}
-      {!enabled && <span className="rounded-full bg-raised px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">{t('auth.soonShort')}</span>}
+      {!enabled && <span className="rounded-full bg-ink/[0.07] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">{t('auth.soonShort')}</span>}
     </button>
   );
 }
@@ -154,7 +146,8 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
           <Link to="/" className="hidden items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink lg:inline-flex"><Icon name="arrowLeft" size={16} /> {t('auth.back')}</Link>
         </div>
         <motion.div key={mode} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }} className="mx-auto my-auto w-full max-w-[420px] py-10">
-          <h1 className="display-xl text-[40px] sm:text-[48px]">{isSignup ? t('auth.signupTitle') : t('auth.loginTitle')}</h1>
+          <div className="mb-5 lg:hidden"><Mascot pose="wave" size={92} /></div>
+          <h1 className="display-xl text-[42px] sm:text-[52px]">{isSignup ? t('auth.signupTitle') : t('auth.loginTitle')}</h1>
           <p className="mt-3 text-[15.5px] text-muted">{isSignup ? t('auth.signupSub') : t('auth.loginSub')}</p>
 
           <div className="mt-8 grid gap-2.5 sm:grid-cols-2">
@@ -162,7 +155,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             <ProviderButton label="Apple" enabled={!!providers?.apple.enabled} icon={AppleIcon} />
           </div>
           <div className="my-6 flex items-center gap-3 text-[12px] font-semibold uppercase tracking-widest text-muted">
-            <span className="h-px flex-1 bg-line" />{t('auth.or')}<span className="h-px flex-1 bg-line" />
+            <span className="h-px flex-1 bg-ink/15" />{t('auth.or')}<span className="h-px flex-1 bg-ink/15" />
           </div>
 
           <form onSubmit={submit} className="space-y-4" noValidate>
@@ -171,32 +164,32 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             <div>
               <div className="flex items-center justify-between">
                 <label htmlFor="pw" className="label">{t('auth.password')}</label>
-                <button type="button" onClick={() => setShowPw(!showPw)} className="mb-1.5 text-[12.5px] font-semibold text-iris-ink" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
+                <button type="button" onClick={() => setShowPw(!showPw)} className="mb-1.5 text-[12.5px] font-semibold text-accent-ink" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
               </div>
               <input id="pw" className="field" type={showPw ? 'text' : 'password'} autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={isSignup ? 8 : 1} aria-describedby={isSignup ? 'pw-hint' : undefined} />
               {isSignup && (
                 <div id="pw-hint" className="mt-2">
                   <div className="flex gap-1" aria-hidden>
-                    {[0, 1, 2].map((k) => <span key={k} className={clsx('h-1 flex-1 rounded-full transition-colors', password && k <= st ? (st === 0 ? 'bg-coral' : st === 1 ? 'bg-iris' : 'bg-forest') : 'bg-ink/10')} />)}
+                    {[0, 1, 2].map((k) => <span key={k} className={clsx('h-1 flex-1 rounded-full transition-colors', password && k <= st ? (st === 0 ? 'bg-clay' : st === 1 ? 'bg-ochre' : 'bg-forest') : 'bg-ink/10')} />)}
                   </div>
                   <p className="mt-1.5 text-[12.5px] text-muted">{st === 0 ? t('auth.pwWeak') : st === 1 ? t('auth.pwOk') : t('auth.pwStrong')}</p>
                 </div>
               )}
             </div>
             {isSignup && (
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-raised/70 p-3.5">
+              <label className="flex cursor-pointer items-start gap-3 rounded-[14px] border border-ink/12 bg-surface p-3.5">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--iris))]" required />
                 <span className="text-[13.5px] leading-snug">{t('auth.consent')} <span className="text-muted">{t('auth.consentNote')}</span></span>
               </label>
             )}
-            {error && <p role="alert" className="rounded-xl bg-coral/20 px-3.5 py-2.5 text-[13.5px] font-medium text-coral-ink">{error}</p>}
+            {error && <p role="alert" className="rounded-[12px] border border-clay-ink/25 bg-clay/20 px-3.5 py-2.5 text-[13.5px] font-medium text-clay-ink">{error}</p>}
             <Button type="submit" size="lg" full loading={loading === 'form'} disabled={!!loading || !email || !password || (isSignup && (!name || password.length < 8))}>
               {isSignup ? t('auth.submitSignup') : t('auth.submitLogin')}
             </Button>
           </form>
 
           {providers?.demo && (
-            <div className="mt-5 rounded-2xl border border-dashed border-line p-4">
+            <div className="mt-5 rounded-[16px] border border-dashed border-ink/25 p-4">
               <Button variant="lime" full onClick={demo} loading={loading === 'demo'} disabled={!!loading}>{t('auth.demo')}</Button>
               <p className="mt-2.5 text-center text-[12.5px] leading-snug text-muted">{t('auth.demoNote')}</p>
             </div>

@@ -5,6 +5,6 @@
 export const BRAND = {
   name: 'Lumo',
   agentName: 'Lumo',
-  tagline: { en: 'You choose. We personalize. We apply.', fr: 'Tu choisis. On personnalise. On postule.' },
+  tagline: { en: 'You pick the offers. Lumo handles the applications.', fr: 'Tu choisis les offres. Lumo s\'occupe des candidatures.' },
   supportEmail: 'support@example.com',
 } as const;

@@ -14,35 +14,35 @@ export interface Plan {
 export const PRICING: Plan[] = [
   {
     id: 'start',
-    name: { fr: 'Découverte', en: 'Starter' },
+    name: { fr: 'Pour commencer', en: 'To start' },
     price: 0,
     currency: 'EUR',
     features: [
-      { fr: 'Daily Drop personnalisé', en: 'Personalized Daily Drop' },
-      { fr: 'Career Passport complet', en: 'Full Career Passport' },
-      { fr: 'Candidatures personnalisées (volume à définir)', en: 'Tailored applications (volume to be defined)' },
+      { fr: 'La sélection du jour', en: 'The daily selection' },
+      { fr: 'Ton profil, rempli une seule fois', en: 'Your profile, filled in once' },
+      { fr: 'Des dossiers adaptés à chaque offre (quota à définir)', en: 'Dossiers tailored to each offer (quota to be defined)' },
     ],
   },
   {
     id: 'plus',
-    name: { fr: 'Agent', en: 'Agent' },
+    name: { fr: 'Lumo s\'en occupe', en: 'Lumo handles it' },
     price: null,
     currency: 'EUR',
     highlight: true,
     features: [
-      { fr: 'Envoi automatique sur les sites compatibles', en: 'Automatic sending on compatible sites' },
-      { fr: 'Smart Inbox et suivi des réponses', en: 'Smart Inbox and reply tracking' },
-      { fr: 'Préparation aux entretiens', en: 'Interview preparation' },
+      { fr: 'Envoi par Lumo sur les sites compatibles', en: 'Lumo sends on compatible sites' },
+      { fr: 'Suivi des réponses', en: 'Reply tracking' },
+      { fr: 'Préparation des entretiens', en: 'Interview preparation' },
     ],
   },
   {
     id: 'schools',
-    name: { fr: 'Écoles & structures', en: 'Schools & organisations' },
+    name: { fr: 'Écoles & associations', en: 'Schools & non-profits' },
     price: null,
     currency: 'EUR',
     features: [
-      { fr: 'Accompagnement de promotions', en: 'Support for whole cohorts' },
-      { fr: 'Tableau de bord agrégé et anonymisé', en: 'Aggregated, anonymised dashboard' },
+      { fr: 'Pour accompagner une promotion entière', en: 'To support a whole cohort' },
+      { fr: 'Vue d\'ensemble anonymisée', en: 'Anonymised overview' },
     ],
   },
 ];

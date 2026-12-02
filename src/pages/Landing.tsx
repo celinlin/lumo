@@ -1,71 +1,53 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
 import { useSession, applyTheme } from '@/lib/session';
+import { Button, Checkbox, Highlight, Kicker, Rule } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { AgentMark } from '@/components/Agent';
+import { Mascot, type Pose } from '@/components/Mascot';
 import { Wordmark } from '@/components/AppShell';
 import { SwipeDemo } from '@/features/landing/SwipeDemo';
 import { PRICING } from '@/features/landing/pricing';
 import { BRAND } from '@shared/brand';
 
-/* ───────── helpers ───────── */
-function Reveal({ children, delay = 0, className, y = 18 }: { children: ReactNode; delay?: number; className?: string; y?: number }) {
+/** Scroll reveal — once, short, and off when the user prefers less motion. */
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div className={className} initial={reduce ? false : { opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.6, delay, ease: [0.2, 0.8, 0.2, 1] }}>
+    <motion.div className={className} initial={reduce ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.55, delay, ease: [0.2, 0.8, 0.2, 1] }}>
       {children}
     </motion.div>
   );
 }
-function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={clsx('eyebrow mb-4 flex items-center gap-2', className)}><span className="h-px w-6 bg-current opacity-50" />{children}</p>;
-}
-const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 
-/* ───────── header ───────── */
 function Header() {
   const { t, locale, setLocale } = useI18n();
   const { me } = useSession();
-  const [scrolled, setScrolled] = useState(false);
-  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
-  useEffect(() => {
-    const h = () => setScrolled(window.scrollY > 8);
-    h();
-    window.addEventListener('scroll', h, { passive: true });
-    return () => window.removeEventListener('scroll', h);
-  }, []);
   const toggleTheme = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
     applyTheme(dark ? 'light' : 'dark');
-    setDark(!dark);
   };
   return (
-    <header className={clsx('sticky top-0 z-40 transition-colors duration-300', scrolled ? 'border-b border-line/60 bg-bg/85 backdrop-blur-xl' : 'border-b border-transparent')}>
-      <div className="container-x flex h-16 items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-bg/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
         <Link to="/" aria-label={BRAND.name}><Wordmark /></Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Sections">
-          {[['how', 'navHow'], ['security', 'navSecurity'], ['pricing', 'navPricing'], ['faq', 'navFaq']].map(([id, k]) => (
-            <button key={id} onClick={() => scrollTo(id)} className="rounded-full px-3.5 py-2 text-[14px] font-semibold text-muted transition-colors hover:text-ink">{t(`landing.${k}`)}</button>
-          ))}
+        <nav className="hidden items-center gap-7 text-[14px] font-semibold text-ink/75 lg:flex" aria-label="Sections">
+          <a href="#how" className="hover:text-ink">{t('landing.navHow')}</a>
+          <a href="#offers" className="hover:text-ink">{t('landing.navOffers')}</a>
+          <a href="#trust" className="hover:text-ink">{t('landing.navTrust')}</a>
+          <a href="#faq" className="hover:text-ink">{t('landing.navFaq')}</a>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
-          <button onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} className="h-10 rounded-full px-3 text-[13px] font-bold text-muted hover:text-ink" aria-label={t('common.language')}>
-            {locale === 'fr' ? 'EN' : 'FR'}
-          </button>
-          <button onClick={toggleTheme} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:text-ink" aria-label={t('common.theme')}>
-            <Icon name={dark ? 'sun' : 'moon'} size={18} />
-          </button>
+          <button onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} className="h-9 rounded-full px-2.5 text-[13px] font-bold text-ink/70 hover:text-ink" aria-label={t('landing.switchLang')}>{locale === 'fr' ? 'EN' : 'FR'}</button>
+          <button onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-full text-ink/70 hover:text-ink" aria-label={t('landing.themeToggle')}><Icon name="moon" size={17} /></button>
           {me ? (
-            <Link to="/app/discover" className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-bg transition hover:opacity-90">{t('landing.openApp')}</Link>
+            <Link to="/app/discover"><Button size="sm">{t('landing.openApp')}</Button></Link>
           ) : (
             <>
-              <Link to="/login" className="hidden h-10 items-center rounded-full px-3.5 text-[14px] font-semibold hover:bg-ink/5 sm:inline-flex">{t('landing.login')}</Link>
-              <Link to="/signup" className="inline-flex h-10 items-center rounded-full bg-iris px-4 text-[14px] font-semibold text-white shadow-[0_8px_24px_-10px_rgb(var(--iris)/0.8)] transition hover:brightness-110">
-                <span className="sm:hidden">{t('landing.startShort')}</span>
-                <span className="hidden sm:inline">{t('landing.start')}</span>
-              </Link>
+              <Link to="/login" className="hidden h-9 items-center rounded-full px-3 text-[14px] font-semibold hover:bg-ink/[0.05] sm:inline-flex">{t('landing.login')}</Link>
+              <Link to="/signup"><Button size="sm">{t('landing.start')}</Button></Link>
             </>
           )}
         </div>
@@ -74,470 +56,248 @@ function Header() {
   );
 }
 
-/* ───────── hero ───────── */
 function Hero() {
   const { t } = useI18n();
   const { me } = useSession();
-  const reduce = useReducedMotion();
   return (
-    <section className="relative overflow-hidden">
-      {/* soft shapes */}
-      <div aria-hidden className="pointer-events-none absolute -right-32 top-10 h-[520px] w-[520px] rounded-full bg-lavender opacity-80 blur-0 lg:right-[-80px] lg:top-6" style={{ borderRadius: '58% 42% 55% 45% / 48% 56% 44% 52%' }} />
-      <div aria-hidden className="pointer-events-none absolute right-[30%] top-[62%] hidden h-24 w-24 rounded-full bg-lime lg:block" />
-      <div className="container-x relative grid items-center gap-12 pb-20 pt-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8 lg:pb-28 lg:pt-16">
-        <div>
-          <motion.p initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6 inline-flex items-center gap-2 rounded-full bg-surface py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold ring-1 ring-line">
-            <AgentMark state="searching" size={24} label="" />
-            {t('landing.heroEyebrow')}
-          </motion.p>
-          <motion.h1
-            initial={reduce ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}
-            className="display-xl text-[50px] sm:text-[72px] lg:text-[92px] xl:text-[104px]"
-          >
-            {t('landing.heroA')}{' '}
-            <span className="serif-accent text-iris-ink">{t('landing.heroB')}</span>{' '}
-            {t('landing.heroC')}
-          </motion.h1>
-          <motion.p initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.6 }} className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted sm:text-[19px]">
-            {t('landing.heroSub')}
-          </motion.p>
-          <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link to={me ? '/app/discover' : '/signup'} className="group inline-flex h-14 items-center justify-center gap-2 rounded-full bg-iris px-7 text-base font-semibold text-white shadow-[0_14px_34px_-12px_rgb(var(--iris)/0.9)] transition hover:brightness-110 active:scale-[0.98]">
-              {me ? t('landing.openApp') : t('landing.start')}
-              <Icon name="arrowRight" size={18} className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <button onClick={() => scrollTo('how')} className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 text-base font-semibold transition hover:border-ink/30">
-              {t('landing.how')}
-            </button>
-          </motion.div>
-          <p className="mt-5 flex items-center gap-2 text-[13.5px] text-muted">
-            <Icon name="shield" size={16} className="text-forest" /> {t('landing.heroNote')}
-          </p>
+    <section className="relative mx-auto max-w-[1240px] px-4 pb-16 pt-10 sm:px-6 md:pt-16 lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-14 lg:px-10 lg:pb-24">
+      <div>
+        <Kicker tone="accent">{t('landing.heroKicker')}</Kicker>
+        <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[64px] lg:text-[84px]">
+          {t('landing.heroA')} <span className="font-serif font-medium italic tracking-[-0.03em] text-accent-ink"><Highlight>{t('landing.heroB')}</Highlight></span>
+        </h1>
+        <p className="mt-6 max-w-xl text-[19px] leading-snug text-ink/85 sm:text-[22px]">{t('landing.heroSub')}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Link to={me ? '/app/discover' : '/signup'}><Button size="lg" full className="sm:w-auto" icon={<Icon name="arrowRight" size={18} />}>{me ? t('landing.openApp') : t('landing.heroCta')}</Button></Link>
+          <a href="#how"><Button size="lg" variant="ghost" full className="sm:w-auto">{t('landing.heroCta2')}</Button></a>
         </div>
-        <motion.div initial={reduce ? false : { opacity: 0, y: 30, rotate: 2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.2, duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }} className="relative">
-          <FloatingChip className="-left-4 top-24 hidden xl:flex" tone="lime" delay={1.2}>{t('landing.demoStep2')}</FloatingChip>
-          <FloatingChip className="-right-6 bottom-40 hidden xl:flex" tone="forest" delay={1.6}>{t('landing.demoSent')}</FloatingChip>
-          <SwipeDemo />
-        </motion.div>
+        <p className="mt-5 flex items-center gap-2 text-[13.5px] font-medium text-muted"><Icon name="shield" size={16} /> {t('landing.heroNote')}</p>
+      </div>
+
+      {/* Lumo + the live demo, like objects on a desk */}
+      <div className="relative mt-14 flex flex-col items-center lg:mt-0">
+        <div className="absolute -left-2 -top-10 z-10 flex items-end gap-2 sm:-left-8 lg:-left-20 lg:-top-14">
+          <Mascot pose="wave" size={112} sticker />
+          <p className="mb-14 max-w-[170px] rounded-[16px] rounded-bl-[4px] border border-ink/15 bg-surface px-3 py-2 text-[13px] font-medium leading-snug shadow-[3px_3px_0_rgb(var(--ink)/0.08)]">{t('landing.lumoSays')}</p>
+        </div>
+        <div className="mt-16 w-full max-w-[360px] lg:mt-10"><SwipeDemo /></div>
       </div>
     </section>
   );
 }
 
-function FloatingChip({ children, className, tone, delay }: { children: ReactNode; className?: string; tone: 'lime' | 'forest'; delay: number }) {
-  const reduce = useReducedMotion();
+function Band() {
+  const { t } = useI18n();
   return (
-    <motion.div
-      aria-hidden
-      initial={reduce ? false : { opacity: 0, scale: 0.9 }}
-      animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: [0, -6, 0] }}
-      transition={{ delay, y: { duration: 5, repeat: Infinity, ease: 'easeInOut' } }}
-      className={clsx('absolute z-10 items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold shadow-lift', tone === 'lime' ? 'bg-lime text-lime-ink' : 'bg-surface text-forest ring-1 ring-line', className)}
-    >
-      <Icon name="check" size={15} strokeWidth={2.6} /> {children}
-    </motion.div>
+    <section className="relative overflow-hidden bg-accent text-on-accent">
+      <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1.2fr_0.8fr] lg:px-10 lg:py-24">
+        <Reveal>
+          <p className="font-wordmark text-[88px] leading-[0.8] tracking-[-0.02em] sm:text-[140px] lg:text-[190px]" aria-hidden>{BRAND.name.toLowerCase()}</p>
+          <h2 className="mt-6 font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[40px]">
+            {t('landing.bandA')} <span className="font-serif font-medium italic">{t('landing.bandB')}</span>
+          </h2>
+          <p className="mt-4 max-w-lg text-[16px] leading-relaxed opacity-90">{t('landing.bandBody')}</p>
+        </Reveal>
+        <Reveal delay={0.1} className="flex justify-center md:justify-end">
+          <div className="rounded-full bg-bg/15 p-6"><Mascot pose="explore" size={220} /></div>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 
-/* ───────── promise strip ───────── */
-function Promise() {
+function How() {
   const { t } = useI18n();
+  const steps: { n: number; pose: Pose; title: string; body: string }[] = [
+    { n: 1, pose: 'explore', title: t('landing.how1T'), body: t('landing.how1B') },
+    { n: 2, pose: 'write', title: t('landing.how2T'), body: t('landing.how2B') },
+    { n: 3, pose: 'wait', title: t('landing.how3T'), body: t('landing.how3B') },
+    { n: 4, pose: 'send', title: t('landing.how4T'), body: t('landing.how4B') },
+  ];
   return (
-    <section className="border-y border-line/70 bg-surface">
-      <div className="container-x grid grid-cols-1 divide-y divide-line/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {[1, 2, 3].map((n) => (
-          <Reveal key={n} delay={n * 0.08} className="flex items-baseline gap-4 py-6 sm:justify-center sm:py-8">
-            <span className="font-display text-[13px] font-extrabold text-muted tabular">0{n}</span>
-            <span className={clsx('font-display text-[28px] font-extrabold tracking-tight sm:text-[32px]', n === 2 && 'serif-accent !font-normal text-[34px] sm:text-[38px]')}>{t(`landing.promise${n}`)}</span>
+    <section id="how" className="mx-auto max-w-[1240px] scroll-mt-20 px-4 py-20 sm:px-6 lg:px-10 lg:py-28">
+      <Reveal className="max-w-3xl">
+        <Kicker>{t('landing.howKicker')}</Kicker>
+        <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[52px]">{t('landing.howTitle')}</h2>
+      </Reveal>
+      <ol className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((s, k) => (
+          <Reveal key={s.n} delay={k * 0.06}>
+            <li className="list-none">
+              <Rule index={s.n} />
+              <Mascot pose={s.pose} size={118} className="mt-5" />
+              <h3 className="mt-3 font-display text-[26px] font-extrabold tracking-[-0.03em]">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-ink/75">{s.body}</p>
+            </li>
           </Reveal>
         ))}
-      </div>
+      </ol>
     </section>
   );
 }
 
-/* ───────── frustrations ───────── */
-function Frustrations() {
+function Tailoring() {
   const { t } = useI18n();
   return (
-    <section className="bg-ink text-bg">
-      <div className="container-x py-20 lg:py-28">
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-          <Reveal>
-            <Eyebrow className="!text-bg/60">{t('landing.frustEyebrow')}</Eyebrow>
-            <h2 className="display-xl text-[42px] sm:text-[56px] lg:text-[64px]">{t('landing.frustTitle')}</h2>
-          </Reveal>
-          <div className="space-y-1">
-            {[1, 2, 3, 4].map((n) => (
-              <Reveal key={n} delay={n * 0.08}>
-                <p className={clsx('border-b border-bg/15 py-5 font-display text-[22px] font-bold leading-snug sm:text-[26px]', n === 4 ? 'text-coral' : 'text-bg/85')}>{t(`landing.frust${n}`)}</p>
-              </Reveal>
-            ))}
-            <Reveal delay={0.4}>
-              <p className="pt-8 font-serif text-[32px] italic leading-tight text-lime sm:text-[40px]">{t('landing.frustTurn')}</p>
-            </Reveal>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── steps ───────── */
-function Steps() {
-  const { t } = useI18n();
-  const visuals = [
-    <div key="1" className="flex items-center gap-3" aria-hidden>
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-surface ring-1 ring-line"><Icon name="x" size={20} /></span>
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-surface ring-1 ring-line"><Icon name="bookmark" size={18} /></span>
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-iris text-white"><Icon name="heart" size={22} filled /></span>
-    </div>,
-    <div key="2" className="space-y-1.5 text-[12.5px] font-semibold" aria-hidden>
-      <p className="w-fit rounded-md bg-lime px-2 py-0.5 text-lime-ink">+ {t('landing.persoTag1')}</p>
-      <p className="w-fit rounded-md bg-lavender px-2 py-0.5 text-iris-ink">↑ {t('landing.persoTag2')}</p>
-    </div>,
-    <div key="3" className="flex items-center gap-2" aria-hidden>
-      <span className="grid h-7 w-7 place-items-center rounded-[9px] bg-iris text-white"><Icon name="check" size={14} strokeWidth={3} /></span>
-      <span className="h-2 w-16 rounded-full bg-ink/10"><span className="block h-full w-full rounded-full bg-forest" /></span>
-      <span className="text-[12.5px] font-bold text-forest">✓</span>
-    </div>,
-  ];
-  return (
-    <section id="how" className="scroll-mt-20">
-      <div className="container-x py-20 lg:py-28">
-        <Reveal className="max-w-2xl">
-          <Eyebrow>{t('landing.stepsEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[40px] sm:text-[54px]">{t('landing.stepsTitle')}</h2>
+    <section className="border-y border-ink/10 bg-surface/60">
+      <div className="mx-auto grid max-w-[1240px] gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-10 lg:py-28">
+        <Reveal>
+          <Kicker>{t('landing.cvKicker')}</Kicker>
+          <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[52px]">{t('landing.cvTitle')}</h2>
+          <p className="mt-5 max-w-md text-[16.5px] leading-relaxed text-ink/80">{t('landing.cvBody')}</p>
+          <p className="mt-5 flex items-center gap-2 text-[14px] font-semibold"><Icon name="check" size={17} className="text-accent-ink" />{t('landing.cvNote')}</p>
         </Reveal>
-        <div className="mt-14 grid gap-5 md:grid-cols-3 md:gap-6">
-          {[1, 2, 3].map((n, k) => (
-            <Reveal key={n} delay={k * 0.1} className={clsx(k === 1 && 'md:mt-16', k === 2 && 'md:mt-32')}>
-              <article className={clsx('group flex h-full flex-col rounded-xl3 p-7 transition-transform duration-300 hover:-translate-y-1', k === 1 ? 'bg-lavender' : 'card')}>
-                <span className="font-display text-[64px] font-extrabold leading-none tracking-tighter text-ink/10 tabular">0{n}</span>
-                <h3 className="mt-4 font-display text-[26px] font-extrabold">{t(`landing.step${n}T`)}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-ink/70">{t(`landing.step${n}B`)}</p>
-                <div className="mt-8 pt-2">{visuals[k]}</div>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── passport ───────── */
-function Passport() {
-  const { t } = useI18n();
-  return (
-    <section className="bg-surface">
-      <div className="container-x grid items-center gap-14 py-20 lg:grid-cols-2 lg:py-28">
-        <Reveal className="order-2 lg:order-1">
-          <div className="relative mx-auto max-w-md" aria-hidden>
-            <div className="absolute inset-0 translate-x-4 translate-y-4 rotate-3 rounded-xl3 bg-lime" />
-            <div className="relative rounded-xl3 bg-ink p-7 text-bg">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-bg/50">Career Passport</span>
-                <AgentMark state="idle" size={26} label="" />
-              </div>
-              <div className="mt-6 flex items-center gap-4">
-                <div className="grid h-16 w-16 place-items-center rounded-2xl bg-lavender font-display text-xl font-extrabold text-iris-ink">CD</div>
-                <div>
-                  <p className="font-display text-xl font-extrabold">Camille D.</p>
-                  <p className="text-[13px] text-bg/60">{t('landing.illustrative')}</p>
-                </div>
-              </div>
-              <div className="mt-6 space-y-2.5">
-                {[88, 64, 76].map((w, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <span className="h-2 w-2 rounded-full bg-lime" />
-                    <span className="h-2 rounded-full bg-bg/15" style={{ width: `${w}%` }} />
-                  </div>
-                ))}
-              </div>
-              <div className="mt-7 rounded-2xl bg-bg/10 p-4">
-                <div className="flex justify-between text-[12.5px] font-semibold"><span>{t('landing.passCard')}</span><span className="tabular text-lime">82%</span></div>
-                <div className="mt-2 h-2 rounded-full bg-bg/15"><motion.div className="h-full rounded-full bg-lime" initial={{ width: 0 }} whileInView={{ width: '82%' }} viewport={{ once: true }} transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }} /></div>
-              </div>
+        <Reveal delay={0.1}>
+          {/* A paper page with a tracked change */}
+          <div className="relative mx-auto max-w-[520px] rotate-[-1.2deg] rounded-[6px] border border-ink/15 bg-[#FFFDF8] p-7 text-[#2A1A14] shadow-[8px_8px_0_rgb(var(--ink)/0.1)] sm:p-9">
+            <div className="h-3 w-28 rounded-full bg-[#2A1A14]/80" />
+            <div className="mt-2 h-2 w-44 rounded-full bg-[#2A1A14]/25" />
+            <div className="mt-7 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B22E0A]">{t('landing.cvBefore')}</div>
+            <p className="mt-1.5 text-[15px] leading-snug text-[#2A1A14]/55 line-through decoration-[#B22E0A]/60">{t('landing.cvLineBefore')}</p>
+            <div className="mt-5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#4A6538]">{t('landing.cvAfter')}</div>
+            <p className="mt-1.5 text-[16px] font-medium leading-snug"><span className="marker">{t('landing.cvLineAfter')}</span></p>
+            <div className="mt-6 space-y-2">{[90, 76, 84].map((w) => <div key={w} className="h-2 rounded-full bg-[#2A1A14]/12" style={{ width: `${w}%` }} />)}</div>
+            <div className="mt-7 flex flex-wrap gap-1.5">
+              {[t('landing.cvTag1'), t('landing.cvTag2'), t('landing.cvTag3')].map((x) => <span key={x} className="rounded-full border border-[#2A1A14]/20 px-2.5 py-1 text-[11.5px] font-semibold">{x}</span>)}
             </div>
+            <div className="absolute -bottom-10 -right-4 sm:-right-10"><Mascot pose="prepare" size={110} /></div>
           </div>
         </Reveal>
-        <Reveal className="order-1 lg:order-2">
-          <Eyebrow>{t('landing.passEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.passTitle')}</h2>
-          <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-muted">{t('landing.passBody')}</p>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {[1, 2, 3, 4].map((n) => (
-              <li key={n} className="flex items-start gap-3 text-[15px] font-medium">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-lavender text-iris-ink"><Icon name="check" size={13} strokeWidth={2.8} /></span>
-                {t(`landing.pass${n}`)}
-              </li>
-            ))}
-          </ul>
-        </Reveal>
       </div>
     </section>
   );
 }
 
-/* ───────── personalization diff ───────── */
-function Personalization() {
+function Authorize() {
   const { t } = useI18n();
-  return (
-    <section>
-      <div className="container-x py-20 lg:py-28">
-        <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-          <Reveal>
-            <Eyebrow>{t('landing.persoEyebrow')}</Eyebrow>
-            <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.persoTitle')}</h2>
-            <p className="mt-5 text-[16.5px] leading-relaxed text-muted">{t('landing.persoBody')}</p>
-            <p className="mt-6 flex gap-3 rounded-2xl border border-line p-4 text-[14px] font-medium leading-relaxed">
-              <Icon name="shield" size={20} className="shrink-0 text-forest" /> {t('landing.persoNever')}
-            </p>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <div className="card overflow-hidden" aria-label={t('landing.illustrative')}>
-              <div className="flex items-center justify-between border-b border-line/70 px-5 py-3">
-                <span className="text-[12px] font-bold uppercase tracking-wider text-muted">CV · Atelier Nova</span>
-                <span className="text-[11.5px] font-semibold text-muted">{t('landing.illustrative')}</span>
-              </div>
-              <div className="space-y-6 p-5 sm:p-7">
-                <div>
-                  <p className="eyebrow mb-2">{t('landing.persoBefore')}</p>
-                  <p className="text-[15px] text-muted line-through decoration-ink/30">{t('landing.persoLine1')}</p>
-                </div>
-                <div>
-                  <p className="eyebrow mb-2">{t('landing.persoAfter')}</p>
-                  <motion.p initial={{ backgroundSize: '0% 100%' }} whileInView={{ backgroundSize: '100% 100%' }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.2 }} className="inline bg-no-repeat text-[16px] font-semibold" style={{ backgroundImage: 'linear-gradient(rgb(var(--lime)), rgb(var(--lime)))' }}>
-                    <span className="text-ink">{t('landing.persoLine1b')}</span>
-                  </motion.p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-lime/60 px-2.5 py-1 text-[12px] font-bold text-lime-ink">{t('landing.persoTag1')}</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 rounded-2xl bg-lavender p-4">
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-iris text-white"><Icon name="arrowRight" size={13} className="-rotate-90" /></span>
-                  <div>
-                    <p className="text-[15px] font-semibold">{t('landing.persoLine2')}</p>
-                    <p className="mt-1 text-[12.5px] font-bold text-iris-ink">{t('landing.persoTag2')}</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-line/70 pt-5">
-                  <button tabIndex={-1} aria-hidden className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-bg">✓ {t('common.confirm')}</button>
-                  <button tabIndex={-1} aria-hidden className="h-9 rounded-full border border-line px-4 text-[13px] font-semibold">{t('common.cancel')}</button>
-                  <span className="ml-auto text-[12px] font-semibold text-forest">✓ {t('landing.persoTag3')}</span>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── sending (interactive checkboxes) ───────── */
-function Sending() {
-  const { t } = useI18n();
-  const items = [
-    { co: 'Quartz Santé', role: t('landing.sendItem1'), score: 69 },
-    { co: 'Atelier Nova', role: t('landing.sendItem2'), score: 86 },
-    { co: 'Helio Mobility', role: t('landing.sendItem3'), score: 74 },
-  ];
-  const [sel, setSel] = useState<boolean[]>([false, false, false]);
+  const items = [t('landing.authItem1'), t('landing.authItem2'), t('landing.authItem3')];
+  const [checked, setChecked] = useState<boolean[]>([false, false, false]);
   const [sent, setSent] = useState(false);
-  const n = sel.filter(Boolean).length;
-  const s = n > 1 ? 's' : '';
+  const n = checked.filter(Boolean).length;
+  const label = n === 0 ? t('landing.authBtnNone') : n === 1 ? t('landing.authBtnOne') : t('landing.authBtn', { n });
   return (
-    <section className="bg-lavender/60">
-      <div className="container-x grid items-center gap-12 py-20 lg:grid-cols-2 lg:py-28">
+    <section className="bg-plum text-on-plum">
+      <div className="mx-auto grid max-w-[1240px] gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-10 lg:py-28">
         <Reveal>
-          <Eyebrow>{t('landing.sendEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.sendTitle')}</h2>
-          <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-ink/70">{t('landing.sendBody')}</p>
-          <div className="mt-8 flex max-w-lg gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
-            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-bg"><Icon name="pause" size={14} /></span>
-            <p className="text-[14px] leading-relaxed">{t('landing.sendHonest')}</p>
-          </div>
+          <Kicker className="!text-butter">{t('landing.authKicker')}</Kicker>
+          <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[52px]">{t('landing.authTitle')}</h2>
+          <p className="mt-5 max-w-md text-[16.5px] leading-relaxed opacity-85">{t('landing.authBody')}</p>
+          <p className="mt-6 max-w-md border-l-2 border-butter/60 pl-4 text-[14.5px] leading-relaxed opacity-80">{t('landing.authBlocked')}</p>
         </Reveal>
         <Reveal delay={0.1}>
-          <div className="rounded-xl3 bg-bg p-5 shadow-lift ring-1 ring-line sm:p-6">
-            <div className="mb-4 flex items-baseline justify-between">
-              <p className="font-display text-lg font-extrabold">{t('landing.sendCard')}</p>
-              <p className="text-[12px] font-semibold text-muted">{t('landing.sendTry')}</p>
+          <div className="rounded-[22px] bg-bg p-5 text-ink sm:p-6">
+            <div className="mb-3 flex items-center justify-between">
+              <Kicker>{t('landing.authExample')}</Kicker>
+              {sent && <Mascot pose="send" size={56} />}
             </div>
-            <ul className="space-y-2">
-              {items.map((it, k) => (
-                <li key={it.co}>
-                  <label className={clsx('flex cursor-pointer items-center gap-4 rounded-2xl p-3.5 transition-colors', sel[k] ? 'bg-lavender' : 'bg-surface hover:bg-raised')}>
-                    <button
-                      type="button" role="checkbox" aria-checked={sel[k]} aria-label={`${it.co} · ${it.role}`}
-                      onClick={() => { setSent(false); setSel(sel.map((v, j) => (j === k ? !v : v))); }}
-                      className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-[9px] border-2 transition-all', sel[k] ? 'border-iris bg-iris text-white' : 'border-ink/25 bg-surface')}
-                    >
-                      {sel[k] && <Icon name="check" size={15} strokeWidth={3} />}
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-bold">{it.role}</p>
-                      <p className="truncate text-[13px] text-muted">{it.co}</p>
-                    </div>
-                    <span className="rounded-full bg-raised px-2.5 py-1 text-[12px] font-bold tabular">{it.score}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <button
-              disabled={n === 0}
-              onClick={() => setSent(true)}
-              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-iris text-[15px] font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
-            >
-              <Icon name="send" size={17} />
-              {n === 0 ? t('landing.sendNone') : t('landing.sendBtn', { n, s })}
-            </button>
-            <AnimatePresence>
-              {sent && n > 0 && (
-                <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-center text-[13px] font-semibold text-forest" role="status">
-                  {t('landing.sendDone', { n, s })}
-                </motion.p>
-              )}
-            </AnimatePresence>
-            <p className="mt-3 text-center text-[11.5px] text-muted">{t('landing.sendFictional')}</p>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── tracking ───────── */
-function Tracking() {
-  const { t } = useI18n();
-  const rows = [
-    { k: 1, d: 0, tone: 'bg-ink/20' },
-    { k: 2, d: 0, tone: 'bg-iris' },
-    { k: 3, d: 0, tone: 'bg-forest' },
-    { k: 4, d: 6, tone: 'bg-lime' },
-    { k: 5, d: 6, tone: 'bg-lime' },
-  ];
-  return (
-    <section>
-      <div className="container-x grid gap-12 py-20 lg:grid-cols-2 lg:py-28">
-        <Reveal>
-          <Eyebrow>{t('landing.trackEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.trackTitle')}</h2>
-          <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-muted">{t('landing.trackBody')}</p>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <ol className="relative ml-3 border-l-2 border-dashed border-line pl-8" aria-label={t('landing.illustrative')}>
-            {rows.map((r, i) => (
-              <motion.li key={r.k} initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12 }} className="relative pb-7 last:pb-0">
-                <span className={clsx('absolute -left-[42px] top-0.5 h-5 w-5 rounded-full border-4 border-bg', r.tone)} />
-                <p className="text-[12px] font-bold uppercase tracking-wider text-muted tabular">{t('landing.trackDays', { n: r.d })}</p>
-                <p className={clsx('mt-0.5 font-display text-[19px] font-bold', r.k === 4 && 'text-iris-ink')}>{t(`landing.track${r.k}`)}</p>
-              </motion.li>
-            ))}
-          </ol>
-          <p className="mt-6 text-[12px] text-muted">{t('landing.illustrative')}</p>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── who ───────── */
-function Who() {
-  const { t } = useI18n();
-  return (
-    <section className="bg-surface">
-      <div className="container-x py-20 lg:py-28">
-        <Reveal className="max-w-3xl">
-          <Eyebrow>{t('landing.whoEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[38px] sm:text-[54px]">{t('landing.whoTitle')}</h2>
-        </Reveal>
-        <div className="mt-12 grid gap-5 lg:grid-cols-[1fr_1.15fr]">
-          <Reveal>
-            <article className="flex h-full flex-col rounded-xl3 bg-lime p-8 text-lime-ink sm:p-10">
-              <Icon name="compass" size={30} />
-              <h3 className="mt-8 font-display text-[28px] font-extrabold leading-tight">{t('landing.whoStudentT')}</h3>
-              <p className="mt-3 text-[15.5px] leading-relaxed opacity-80">{t('landing.whoStudentB')}</p>
-              <ul className="mt-8 flex flex-wrap gap-2">{[1, 2, 3].map((n) => <li key={n} className="rounded-full bg-lime-ink/10 px-3 py-1.5 text-[13px] font-bold">{t(`landing.whoStudent${n}`)}</li>)}</ul>
-            </article>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <article className="flex h-full flex-col rounded-xl3 bg-ink p-8 text-bg sm:p-10 lg:mt-12">
-              <Icon name="briefcase" size={30} />
-              <h3 className="mt-8 font-display text-[28px] font-extrabold leading-tight">{t('landing.whoProT')}</h3>
-              <p className="mt-3 text-[15.5px] leading-relaxed text-bg/70">{t('landing.whoProB')}</p>
-              <ul className="mt-8 flex flex-wrap gap-2">{[1, 2, 3].map((n) => <li key={n} className="rounded-full bg-bg/10 px-3 py-1.5 text-[13px] font-bold">{t(`landing.whoPro${n}`)}</li>)}</ul>
-            </article>
-          </Reveal>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── security ───────── */
-function Security() {
-  const { t } = useI18n();
-  const icons = ['eye', 'pause', 'download', 'lock'];
-  return (
-    <section id="security" className="scroll-mt-20">
-      <div className="container-x py-20 lg:py-28">
-        <div className="grid gap-12 lg:grid-cols-[0.75fr_1.25fr]">
-          <Reveal>
-            <Eyebrow>{t('landing.secEyebrow')}</Eyebrow>
-            <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.secTitle')}</h2>
-            <p className="mt-6 text-[13.5px] leading-relaxed text-muted">{t('landing.secLegal')}</p>
-          </Reveal>
-          <div className="grid gap-px overflow-hidden rounded-xl3 border border-line bg-line sm:grid-cols-2">
-            {[1, 2, 3, 4].map((n, k) => (
-              <Reveal key={n} delay={k * 0.06} className="bg-bg p-7">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lavender text-iris-ink"><Icon name={icons[k]} size={20} /></span>
-                <h3 className="mt-5 font-display text-[18px] font-extrabold">{t(`landing.sec${n}T`)}</h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{t(`landing.sec${n}B`)}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── pricing (configurable) ───────── */
-function Pricing() {
-  const { t, locale } = useI18n();
-  const fmt = (p: number, cur: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(p);
-  return (
-    <section id="pricing" className="scroll-mt-20 bg-surface">
-      <div className="container-x py-20 lg:py-28">
-        <Reveal className="max-w-2xl">
-          <Eyebrow>{t('landing.priceEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.priceTitle')}</h2>
-          <p className="mt-4 text-[16.5px] text-muted">{t('landing.priceBody')}</p>
-        </Reveal>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {PRICING.map((p, k) => (
-            <Reveal key={p.id} delay={k * 0.08}>
-              <article className={clsx('flex h-full flex-col rounded-xl3 p-7', p.highlight ? 'bg-ink text-bg' : 'border border-line bg-bg')}>
-                <h3 className="font-display text-[20px] font-extrabold">{p.name[locale]}</h3>
-                <p className="mt-5 font-display text-[34px] font-extrabold tracking-tight">
-                  {p.price === null ? <span className="font-serif text-[30px] font-normal italic">{t('landing.priceSoon')}</span> : p.price === 0 ? t('landing.priceFree') : <>{fmt(p.price, p.currency)}<span className="text-base font-semibold opacity-60"> {t('landing.perMonth')}</span></>}
-                </p>
-                <ul className="mt-6 flex-1 space-y-3">
-                  {p.features.map((f) => (
-                    <li key={f.en} className="flex gap-2.5 text-[14.5px]">
-                      <Icon name="check" size={17} strokeWidth={2.4} className={p.highlight ? 'text-lime' : 'text-forest'} /> <span className={p.highlight ? 'text-bg/85' : ''}>{f[locale]}</span>
+            {!sent ? (
+              <>
+                <ul className="divide-y divide-ink/10">
+                  {items.map((it, k) => (
+                    <li key={it} className="flex items-center gap-3 py-3.5">
+                      <Checkbox checked={checked[k]} onChange={(v) => setChecked((c) => c.map((x, j) => (j === k ? v : x)))} label={it} />
+                      <span className="text-[15px] font-semibold">{it}</span>
                     </li>
                   ))}
                 </ul>
-                {p.price === 0 && (
-                  <Link to="/signup" className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-iris px-5 text-[14.5px] font-semibold text-white">{t('landing.priceCta')}</Link>
-                )}
-              </article>
+                <Button full size="lg" className="mt-4" disabled={n === 0} onClick={() => setSent(true)}>{label}</Button>
+              </>
+            ) : (
+              <div className="py-6 text-center">
+                <Mascot pose="send" size={120} className="mx-auto" />
+                <p className="mt-3 text-[16px] font-semibold">{t('landing.authSent')}</p>
+                <button className="link mt-3 text-[13.5px]" onClick={() => { setSent(false); setChecked([false, false, false]); }}>{t('landing.demoAgain')}</button>
+              </div>
+            )}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Sources() {
+  const { t } = useI18n();
+  return (
+    <section id="offers" className="mx-auto max-w-[1240px] scroll-mt-20 px-4 py-20 sm:px-6 lg:px-10 lg:py-28">
+      <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+        <Reveal>
+          <Kicker>{t('landing.srcKicker')}</Kicker>
+          <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[48px]">{t('landing.srcTitle')}</h2>
+          <p className="mt-5 max-w-md text-[16.5px] leading-relaxed text-ink/80">{t('landing.srcBody')}</p>
+          <Mascot pose="analyze" size={130} className="mt-8 hidden lg:block" />
+        </Reveal>
+        <Reveal delay={0.1} className="space-y-8">
+          <div>
+            <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-forest"><span className="h-2 w-2 rounded-full bg-forest" />{t('landing.srcOn')}</p>
+            <p className="mt-3 text-[18px] leading-relaxed">{t('landing.srcOnList')}</p>
+          </div>
+          <Rule />
+          <div>
+            <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-muted"><span className="h-2 w-2 rounded-full border border-muted" />{t('landing.srcSoon')}</p>
+            <p className="mt-3 text-[18px] leading-relaxed text-ink/80">{t('landing.srcSoonList')}</p>
+          </div>
+          <Rule />
+          <p className="font-serif text-[22px] italic leading-snug text-accent-ink">{t('landing.srcNever')}</p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Trust() {
+  const { t } = useI18n();
+  const rows = [1, 2, 3, 4].map((k) => ({ title: t(`landing.trust${k}T`), body: t(`landing.trust${k}B`) }));
+  return (
+    <section id="trust" className="scroll-mt-20 border-t border-ink/10">
+      <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+        <Reveal className="flex items-end justify-between gap-6">
+          <div>
+            <Kicker>{t('landing.trustKicker')}</Kicker>
+            <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[52px]">{t('landing.trustTitle')}</h2>
+          </div>
+          <Mascot pose="idle" size={96} className="hidden sm:block" />
+        </Reveal>
+        <dl className="mt-12 grid gap-x-10 sm:grid-cols-2">
+          {rows.map((r, k) => (
+            <Reveal key={r.title} delay={k * 0.05}>
+              <div className="flex gap-5 border-t border-ink/15 py-6">
+                <span className="font-display text-[15px] font-extrabold tabular text-accent-ink">{String(k + 1).padStart(2, '0')}</span>
+                <div>
+                  <dt className="font-display text-[22px] font-extrabold tracking-[-0.02em]">{r.title}</dt>
+                  <dd className="mt-1.5 text-[15px] leading-relaxed text-ink/75">{r.body}</dd>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function Pricing() {
+  const { t, locale } = useI18n();
+  return (
+    <section className="bg-butter/45">
+      <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+        <Reveal>
+          <Kicker>{t('landing.priceKicker')}</Kicker>
+          <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[48px]">{t('landing.priceTitle')}</h2>
+          <p className="mt-3 text-[15px] text-ink/75">{t('landing.priceNote')}</p>
+        </Reveal>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {PRICING.map((p, k) => (
+            <Reveal key={p.id} delay={k * 0.06}>
+              <div className={clsx('flex h-full flex-col rounded-[22px] p-6', p.highlight ? 'bg-ink text-bg' : 'border border-ink/15 bg-bg')}>
+                <h3 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">{p.name[locale]}</h3>
+                <p className="mt-4 font-display text-[30px] font-extrabold tracking-[-0.03em]">
+                  {p.price === null ? <span className="font-serif text-[24px] font-medium italic">{t('landing.priceSoon')}</span> : p.price === 0 ? t('landing.priceFree') : <>{p.price} € <span className="text-[14px] font-semibold opacity-70">{t('landing.perMonth')}</span></>}
+                </p>
+                <ul className="mt-5 space-y-2.5 text-[14.5px]">
+                  {p.features.map((f) => <li key={f.fr} className="flex gap-2.5"><Icon name="check" size={17} className={clsx('mt-0.5 shrink-0', p.highlight ? 'text-butter' : 'text-accent-ink')} />{f[locale]}</li>)}
+                </ul>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -546,65 +306,49 @@ function Pricing() {
   );
 }
 
-/* ───────── FAQ ───────── */
 function Faq() {
   const { t } = useI18n();
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(1);
   return (
-    <section id="faq" className="scroll-mt-20">
-      <div className="container-x grid gap-12 py-20 lg:grid-cols-[0.7fr_1.3fr] lg:py-28">
-        <Reveal>
-          <Eyebrow>{t('landing.faqEyebrow')}</Eyebrow>
-          <h2 className="display-xl text-[38px] sm:text-[50px]">{t('landing.faqTitle')}</h2>
-        </Reveal>
-        <div className="divide-y divide-line border-y border-line">
-          {[1, 2, 3, 4, 5, 6].map((n) => {
-            const isOpen = open === n;
-            return (
-              <div key={n}>
-                <h3>
-                  <button
-                    id={`faq-q-${n}`} aria-expanded={isOpen} aria-controls={`faq-a-${n}`} onClick={() => setOpen(isOpen ? null : n)}
-                    className="flex w-full items-center justify-between gap-4 py-5 text-left font-display text-[17px] font-bold sm:text-[19px]"
-                  >
-                    {t(`landing.faq${n}Q`)}
-                    <span className={clsx('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all', isOpen ? 'rotate-45 bg-ink text-bg' : 'bg-raised')}><Icon name="plus" size={16} /></span>
-                  </button>
-                </h3>
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div id={`faq-a-${n}`} role="region" aria-labelledby={`faq-q-${n}`} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
-                      <p className="max-w-2xl pb-6 text-[15.5px] leading-relaxed text-muted">{t(`landing.faq${n}A`)}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </div>
+    <section id="faq" className="mx-auto max-w-[900px] scroll-mt-20 px-4 py-20 sm:px-6 lg:py-28">
+      <Reveal>
+        <Kicker>{t('landing.faqKicker')}</Kicker>
+        <h2 className="mt-3 font-display text-[36px] font-extrabold leading-[1] tracking-[-0.035em] sm:text-[48px]">{t('landing.faqTitle')}</h2>
+      </Reveal>
+      <div className="mt-10 border-b border-ink/15">
+        {[1, 2, 3, 4, 5].map((k) => {
+          const isOpen = open === k;
+          return (
+            <div key={k} className="border-t border-ink/15">
+              <h3>
+                <button onClick={() => setOpen(isOpen ? null : k)} aria-expanded={isOpen} aria-controls={`faq-${k}`} className="flex w-full items-center justify-between gap-4 py-5 text-left font-display text-[19px] font-bold tracking-[-0.015em] sm:text-[21px]">
+                  {t(`landing.q${k}`)}
+                  <span className={clsx('grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink/20 transition-transform', isOpen && 'rotate-45 bg-ink text-bg')}><Icon name="plus" size={16} /></span>
+                </button>
+              </h3>
+              <div id={`faq-${k}`} hidden={!isOpen} className="pb-6 pr-12 text-[15.5px] leading-relaxed text-ink/80">{t(`landing.a${k}`)}</div>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
 }
 
-/* ───────── final CTA + footer ───────── */
-function FinalCta() {
+function Final() {
   const { t } = useI18n();
   const { me } = useSession();
   return (
-    <section className="container-x pb-16">
-      <Reveal>
-        <div className="relative overflow-hidden rounded-[36px] bg-iris px-7 py-16 text-white sm:px-14 sm:py-20">
-          <div aria-hidden className="absolute -right-16 -top-16 h-72 w-72 bg-white/10" style={{ borderRadius: '58% 42% 55% 45% / 48% 56% 44% 52%' }} />
-          <div aria-hidden className="absolute bottom-10 right-16 hidden h-20 w-20 rounded-full bg-lime sm:block" />
-          <div className="relative max-w-3xl">
-            <h2 className="display-xl text-[36px] sm:text-[56px]">{t('landing.finalTitle')}</h2>
-            <Link to={me ? '/app/discover' : '/signup'} className="mt-10 inline-flex h-14 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-ink transition hover:bg-lime">
-              {me ? t('landing.openApp') : t('landing.finalCta')} <Icon name="arrowRight" size={18} />
-            </Link>
-          </div>
+    <section className="px-4 pb-10 sm:px-6 lg:px-10">
+      <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[30px] bg-ink px-6 py-16 text-bg sm:px-12 lg:py-20">
+        <div className="relative z-10 max-w-2xl">
+          <h2 className="font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[64px]">
+            {t('landing.finalA')} <span className="font-serif font-medium italic text-butter">{t('landing.finalB')}</span>
+          </h2>
+          <Link to={me ? '/app/discover' : '/signup'} className="mt-8 inline-block"><Button size="lg" icon={<Icon name="arrowRight" size={18} />}>{me ? t('landing.openApp') : t('landing.finalCta')}</Button></Link>
         </div>
-      </Reveal>
+        <div className="mt-10 flex justify-end sm:absolute sm:bottom-6 sm:right-10 sm:mt-0"><Mascot pose="celebrate" size={170} /></div>
+      </div>
     </section>
   );
 }
@@ -612,17 +356,17 @@ function FinalCta() {
 function Footer() {
   const { t, locale, setLocale } = useI18n();
   return (
-    <footer className="border-t border-line/70">
-      <div className="container-x flex flex-col gap-6 py-10 text-[13.5px] text-muted md:flex-row md:items-center md:justify-between">
+    <footer className="mx-auto max-w-[1240px] px-4 pb-12 pt-6 sm:px-6 lg:px-10">
+      <div className="flex flex-col gap-6 border-t border-ink/15 pt-8 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Wordmark className="text-ink" />
-          <p className="mt-2 text-[12px]">{t('landing.footerName')} · {BRAND.tagline[locale]}</p>
+          <Wordmark />
+          <p className="mt-2 text-[13px] text-muted">{BRAND.tagline[locale]} · {t('landing.footMade')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <span>{t('landing.footerLegal')}</span>
-          <span>{t('landing.footerPrivacy')}</span>
-          <span>{t('landing.footerTerms')}</span>
-          <button onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} className="inline-flex items-center gap-1.5 font-semibold text-ink"><Icon name="globe" size={15} /> {locale === 'fr' ? 'English' : 'Français'}</button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted">
+          <span>{t('landing.footLegal')}</span>
+          <span>{t('landing.footPrivacy')}</span>
+          <span>{t('landing.footTerms')}</span>
+          <button onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} className="font-semibold text-ink">{t('landing.switchLang')}</button>
         </div>
       </div>
     </footer>
@@ -631,22 +375,19 @@ function Footer() {
 
 export default function Landing() {
   return (
-    <div className="min-h-dvh overflow-x-clip bg-bg">
+    <div className="min-h-dvh overflow-x-clip">
       <Header />
       <main>
         <Hero />
-        <Promise />
-        <Frustrations />
-        <Steps />
-        <Passport />
-        <Personalization />
-        <Sending />
-        <Tracking />
-        <Who />
-        <Security />
+        <Band />
+        <How />
+        <Tailoring />
+        <Authorize />
+        <Sources />
+        <Trust />
         <Pricing />
         <Faq />
-        <FinalCta />
+        <Final />
       </main>
       <Footer />
     </div>
