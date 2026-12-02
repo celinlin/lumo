@@ -4,7 +4,8 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { q, uid } from './db';
 import { env } from './env';
 
-const COOKIE = 'lumo_sid';
+// In production the __Host- prefix forces Secure + Path=/ + no Domain (no subdomain can overwrite the session).
+const COOKIE = env.isProd ? '__Host-lumo_sid' : 'lumo_sid';
 const SESSION_DAYS = 30;
 
 export function hashPassword(pw: string) {

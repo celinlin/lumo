@@ -1,3 +1,4 @@
+import { assertPublicUrl } from '../security/protect';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { q, uid, json, audit } from '../db';
@@ -105,6 +106,7 @@ adminRoutes.post('/api/admin/boards', async (c) => {
   const b = z.object({ url: z.string().min(3).max(500), company: z.string().max(120).optional(), domain: z.string().max(120).optional() }).parse(await c.req.json());
   let det;
   try {
+    await assertPublicUrl(b.url.trim().startsWith('http') ? b.url.trim() : `https://${b.url.trim()}`);
     det = await detectAts(b.url.trim());
   } catch (e: any) {
     return c.json({ error: 'unreachable', detail: String(e.message).slice(0, 160) }, 422);

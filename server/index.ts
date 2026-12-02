@@ -7,6 +7,8 @@ import path from 'node:path';
 import { env } from './env';
 import './db';
 import { csrfGuard } from './auth';
+import { bodyLimit } from 'hono/body-limit';
+import { rateLimit, extraHeaders } from './security/protect';
 import { authRoutes } from './routes/auth';
 import { profileRoutes } from './routes/profile';
 import { jobsRoutes } from './routes/jobs';
@@ -33,6 +35,10 @@ app.use('*', secureHeaders({
   } : undefined,
   crossOriginResourcePolicy: false,
 }));
+app.use('*', extraHeaders(env.isProd));
+app.use('*', rateLimit);
+// Request size caps: JSON bodies are small; uploads (CV, documents) up to 12 MB.
+app.use('/api/*', bodyLimit({ maxSize: 12 * 1024 * 1024, onError: (c) => c.json({ error: 'payload_too_large' }, 413) }));
 app.use('*', csrfGuard);
 app.onError((err, c) => {
   console.error('[api]', c.req.method, c.req.path, err);

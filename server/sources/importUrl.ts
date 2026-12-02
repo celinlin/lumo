@@ -1,3 +1,4 @@
+import { assertPublicUrl } from '../security/protect';
 import type { RawPosting } from './types';
 import { getText, boardConnectors } from './connectors';
 import { detectFromUrl } from './detect';
@@ -22,7 +23,7 @@ export async function importFromUrl(rawUrl: string): Promise<RawPosting> {
     throw new Error('invalid_url');
   }
   if (!/^https?:$/.test(url.protocol)) throw new Error('invalid_url');
-  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(url.hostname) || url.hostname.endsWith('.internal')) throw new Error('invalid_url'); // SSRF guard
+  await assertPublicUrl(url.toString()); // SSRF guard: public hosts resolving to public IPs only
 
   // 1. A known ATS: read the posting through that ATS's official/public connector (exact data + real apply link).
   const det = detectFromUrl(url.toString());

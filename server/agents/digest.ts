@@ -70,12 +70,12 @@ export function buildDigest(userId: string) {
   const offerRows = offers
     .map(({ job, score }) => {
       const meta = [job.location, job.contract === 'apprenticeship' ? (fr ? 'Alternance' : 'Apprenticeship') : job.contract === 'internship' ? (fr ? 'Stage' : 'Internship') : job.contract === 'permanent' ? (fr ? 'CDI' : 'Permanent') : null].filter(Boolean).join(' · ');
-      return `<tr><td style="padding:14px 0;border-top:1px solid #E4D8C6">
-        <a href="${app}/app/discover" style="text-decoration:none;color:#4A1A0E">
+      return `<tr><td style="padding:14px 0;border-top:1px solid #E2D8C2">
+        <a href="${app}/app/discover" style="text-decoration:none;color:#302B27">
           <div style="font:600 16px/1.3 Arial,Helvetica,sans-serif">${esc(job.title)}</div>
-          <div style="font:14px/1.4 Arial,Helvetica,sans-serif;color:#806054;margin-top:2px">${esc(job.company.name.replace(/\s*\((démo|demo)\)$/i, ''))}${meta ? ` · ${esc(meta)}` : ''}</div>
+          <div style="font:14px/1.4 Arial,Helvetica,sans-serif;color:#6E655C;margin-top:2px">${esc(job.company.name.replace(/\s*\((démo|demo)\)$/i, ''))}${meta ? ` · ${esc(meta)}` : ''}</div>
         </a></td>
-        <td style="padding:14px 0 14px 12px;border-top:1px solid #E4D8C6;text-align:right;vertical-align:top;font:700 15px Arial,Helvetica,sans-serif;color:#B22E0A;white-space:nowrap">${score}%</td></tr>`;
+        <td style="padding:14px 0 14px 12px;border-top:1px solid #E2D8C2;text-align:right;vertical-align:top;font:700 15px Arial,Helvetica,sans-serif;color:#A04224;white-space:nowrap">${score}%</td></tr>`;
     })
     .join('');
   const lines = [
@@ -84,15 +84,15 @@ export function buildDigest(userId: string) {
   ].filter(Boolean);
   const hello = fr ? `Bonjour${first ? ` ${esc(first)}` : ''},` : `Hi${first ? ` ${esc(first)}` : ''},`;
   const intro = n ? (fr ? `J'ai repéré ${n} offre${n > 1 ? 's' : ''} qui te ressemble${n > 1 ? 'nt' : ''}.` : `I found ${n} offer${n > 1 ? 's' : ''} that fit you.`) : (fr ? 'Pas de nouvelle offre ce matin, mais tes dossiers avancent.' : 'No new offers this morning, but your dossiers are moving.');
-  const html = `<!doctype html><html><body style="margin:0;background:#F7F3EA">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F3EA"><tr><td align="center" style="padding:28px 16px">
+  const html = `<!doctype html><html><body style="margin:0;background:#F5EFDF">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5EFDF"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td style="padding-bottom:18px"><img src="${app}/icon-192.png" width="40" height="40" alt="" style="vertical-align:middle;border:0"> <span style="font:800 22px Arial,Helvetica,sans-serif;color:#4A1A0E;vertical-align:middle">${esc(BRAND.name.toLowerCase())}</span></td></tr>
-<tr><td style="font:15px/1.5 Arial,Helvetica,sans-serif;color:#4A1A0E">${hello}<br>${intro}</td></tr>
+<tr><td style="padding-bottom:18px"><img src="${app}/icon-192.png" width="40" height="40" alt="" style="vertical-align:middle;border:0"> <span style="font:800 22px Arial,Helvetica,sans-serif;color:#302B27;vertical-align:middle">${esc(BRAND.name.toLowerCase())}</span></td></tr>
+<tr><td style="font:15px/1.5 Arial,Helvetica,sans-serif;color:#302B27">${hello}<br>${intro}</td></tr>
 ${n ? `<tr><td style="padding-top:12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${offerRows}</table></td></tr>` : ''}
-${lines.length ? `<tr><td style="padding-top:16px;font:15px/1.5 Arial,Helvetica,sans-serif;color:#4A1A0E">${lines.join('<br>')}</td></tr>` : ''}
-<tr><td style="padding:22px 0"><a href="${app}/app/${n ? 'discover' : 'apply'}" style="display:inline-block;background:#D33A0F;color:#F7F3EA;font:700 15px Arial,Helvetica,sans-serif;text-decoration:none;padding:13px 22px;border-radius:999px">${n ? (fr ? 'Voir mes offres' : 'See my offers') : (fr ? 'Voir mes dossiers' : 'See my dossiers')}</a></td></tr>
-<tr><td style="font:12px/1.5 Arial,Helvetica,sans-serif;color:#806054;border-top:1px solid #E4D8C6;padding-top:14px">${fr ? 'Rien ne part sans ton feu vert.' : 'Nothing is sent without your go-ahead.'} · <a href="${unsubscribeUrl(userId)}" style="color:#806054">${fr ? 'Ne plus recevoir ce mail' : 'Stop these emails'}</a></td></tr>
+${lines.length ? `<tr><td style="padding-top:16px;font:15px/1.5 Arial,Helvetica,sans-serif;color:#302B27">${lines.join('<br>')}</td></tr>` : ''}
+<tr><td style="padding:22px 0"><a href="${app}/app/${n ? 'discover' : 'apply'}" style="display:inline-block;background:#B9502E;color:#F5EFDF;font:700 15px Arial,Helvetica,sans-serif;text-decoration:none;padding:13px 22px;border-radius:999px">${n ? (fr ? 'Voir mes offres' : 'See my offers') : (fr ? 'Voir mes dossiers' : 'See my dossiers')}</a></td></tr>
+<tr><td style="font:12px/1.5 Arial,Helvetica,sans-serif;color:#6E655C;border-top:1px solid #E2D8C2;padding-top:14px">${fr ? 'Rien ne part sans ton feu vert.' : 'Nothing is sent without your go-ahead.'} · <a href="${unsubscribeUrl(userId)}" style="color:#6E655C">${fr ? 'Ne plus recevoir ce mail' : 'Stop these emails'}</a></td></tr>
 </table></td></tr></table></body></html>`;
   const text = [hello.replace(/&amp;/g, '&'), intro, '', ...offers.map(({ job, score }) => `- ${job.title} · ${job.company.name} (${score}%)`), '', ...lines, '', `${app}/app/discover`, '', `${fr ? 'Ne plus recevoir ce mail' : 'Unsubscribe'} : ${unsubscribeUrl(userId)}`].join('\n');
   return { to: u.email as string, subject, html, text, offers: n };
@@ -169,7 +169,7 @@ digestRoutes.put('/api/digest/settings', requireAuth, async (c) => {
 /** What the email would look like right now (doesn't send, doesn't record). */
 digestRoutes.get('/api/digest/preview', requireAuth, (c) => {
   const d = buildDigest(c.get('user').id);
-  if (!d) return c.html('<p style="font-family:Arial;padding:24px;color:#4A1A0E">Rien de neuf pour l\'instant : je n\'enverrais pas de mail ce matin.</p>');
+  if (!d) return c.html('<p style="font-family:Arial;padding:24px;color:#302B27">Rien de neuf pour l\'instant : je n\'enverrais pas de mail ce matin.</p>');
   return c.html(d.html);
 });
 digestRoutes.post('/api/digest/send-now', requireAuth, async (c) => c.json(await runDigest(c.get('user').id, { force: true })));
@@ -178,7 +178,7 @@ digestRoutes.get('/api/digest/unsubscribe', (c) => {
   const ok = !!u && !!s && s.length === sign(u).length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(sign(u)));
   if (!ok) return c.html('<p style="font-family:Arial;padding:24px">Lien invalide.</p>', 400);
   if (q.get('SELECT 1 FROM users WHERE id=?', [u])) saveDigestSettings(u, { ...getDigestSettings(u), enabled: false });
-  return c.html('<div style="font-family:Arial;padding:40px;color:#4A1A0E;background:#F7F3EA;min-height:100vh"><h1 style="margin:0 0 8px">C\'est noté.</h1><p>Tu ne recevras plus le mot du matin. Tu peux le réactiver dans ton profil.</p></div>');
+  return c.html('<div style="font-family:Arial;padding:40px;color:#302B27;background:#F5EFDF;min-height:100vh"><h1 style="margin:0 0 8px">C\'est noté.</h1><p>Tu ne recevras plus le mot du matin. Tu peux le réactiver dans ton profil.</p></div>');
 });
 digestRoutes.post('/api/digest/unsubscribe', (c) => {
   const { u, s } = c.req.query();

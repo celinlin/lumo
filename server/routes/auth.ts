@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { q, audit } from '../db';
 import { createSession, destroySession, newUser, requireAuth, sessionUser, verifyPassword, type AuthEnv } from '../auth';
 import { env } from '../env';
+import { loginLocked, loginFailed, loginSucceeded } from '../security/protect';
 import { getProfile } from '../engines/passport';
 
 export const authRoutes = new Hono<AuthEnv>();
@@ -34,8 +35,13 @@ authRoutes.post('/api/auth/login', async (c) => {
   if (limited(ipOf(c))) return c.json({ error: 'rate_limited' }, 429);
   const body = z.object({ email: z.string().email(), password: z.string().min(1) }).safeParse(await c.req.json().catch(() => ({})));
   if (!body.success) return c.json({ error: 'invalid' }, 400);
+  if (loginLocked(body.data.email)) return c.json({ error: 'rate_limited' }, 429);
   const u = q.get<any>('SELECT id,password_hash FROM users WHERE email=?', [body.data.email.toLowerCase()]);
-  if (!u || !verifyPassword(body.data.password, u.password_hash)) return c.json({ error: 'bad_credentials' }, 401);
+  if (!u || !verifyPassword(body.data.password, u.password_hash)) {
+    loginFailed(body.data.email);
+    return c.json({ error: 'bad_credentials' }, 401);
+  }
+  loginSucceeded(body.data.email);
   createSession(c, u.id);
   audit(u.id, 'auth.login', u.id, null, ipOf(c));
   return c.json({ ok: true });

@@ -30,7 +30,7 @@ export interface CvContent {
 export interface CvDocument { settings: CvSettings; base: CvContent; changes: Change[] }
 
 export const DEFAULT_CV_SETTINGS: CvSettings = {
-  template: 'editorial', font: 'inter', fontSize: 10, margins: 16, accent: '#9A3A1D', lang: 'fr',
+  template: 'editorial', font: 'inter', fontSize: 10, margins: 16, accent: '#683D46', lang: 'fr',
   order: ['summary', 'experience', 'education', 'skills', 'languages', 'projects'], hiddenSections: [],
 };
 

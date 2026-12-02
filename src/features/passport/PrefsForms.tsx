@@ -297,11 +297,11 @@ export function AppPrefsForm({ value: w, onChange, part = 'all' }: { value: Writ
 }
 
 function TemplateThumb({ kind }: { kind: 'editorial' | 'classic' | 'compact' }) {
-  const accent = kind === 'editorial' ? '#D33A0F' : '#4A1A0E';
+  const accent = kind === 'editorial' ? '#B9502E' : '#302B27';
   const gap = kind === 'compact' ? 3 : 5;
   return (
     <svg viewBox="0 0 60 78" className="w-full rounded-md bg-white ring-1 ring-line" aria-hidden>
-      <rect x="7" y="7" width="28" height="5" rx="1.5" fill="#4A1A0E" />
+      <rect x="7" y="7" width="28" height="5" rx="1.5" fill="#302B27" />
       <rect x="7" y="15" width="20" height="2.5" rx="1" fill={accent} />
       <rect x="7" y="21" width="46" height={kind === 'editorial' ? 1.2 : 0.6} fill={accent} />
       {[0, 1, 2, 3, 4].map((i) => (

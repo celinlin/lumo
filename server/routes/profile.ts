@@ -1,3 +1,4 @@
+import { assertPublicUrl } from '../security/protect';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import fs from 'node:fs';
@@ -252,7 +253,8 @@ profileRoutes.post('/api/import/linkedin', async (c) => {
 profileRoutes.post('/api/import/portfolio', async (c) => {
   const u = c.get('user');
   const b = z.object({ url: z.string().url().max(500) }).parse(await c.req.json());
-  const url = new URL(b.url);
+  const url = await assertPublicUrl(b.url).catch(() => null);
+  if (!url) return c.json({ error: 'invalid_url' }, 400);
   if (!/^https?:$/.test(url.protocol) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(url.hostname)) return c.json({ error: 'invalid_url' }, 400);
   let title = url.hostname.replace(/^www\./, '');
   let description = '';

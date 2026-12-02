@@ -19,7 +19,7 @@ const Ctx = createContext<{ me: Me | null; loading: boolean; refresh: () => Prom
 export function applyTheme(theme: 'system' | 'light' | 'dark') {
   const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1E120E' : '#F7F3EA');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#211D1B' : '#F5EFDF');
   try { localStorage.setItem('lumo.theme', theme); } catch {}
 }
 

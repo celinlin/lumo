@@ -10,61 +10,62 @@
    ──────────────────────────────────────────────────────────── */
 @layer base {
   /* ────────────────────────────────────────────────────────────
-     Brand palette — "ember": crème, vermillon, bordeaux, caramel, une touche de pervenche.
-     Contrast-checked (WCAG AA) on crème #F7F3EA:
-     · Bordeaux #4A1A0E (text) → 13.6:1 · muted #806054 → 5.1:1
-     · Vermillon #D33A0F is the action colour; crème text on it → 4.7:1 (bold labels). As text: #B22E0A → 6.0:1.
-     · Caramel #9C7233 and pervenche #B7C9F2 are decorative surfaces; text on them uses bordeaux.
-     Legacy token names stay as aliases: iris=vermillon, plum=bordeaux block, lavender=vermillon tint,
-     lime=caramel clair (progress/highlights), forest=success, coral=argile. Dark mode = warm bordeaux night.
+     Brand palette — "paprika & oatmeal" (character-led identity; see docs/MASCOT.md).
+     Contrast-checked (WCAG AA) on oatmeal #F5EFDF:
+     · Deep ink #302B27 (text) → 12.4:1 · muted #6E655C → 5.3:1
+     · Paprika #D96845 is the CHARACTER colour. Actions use a deeper paprika #B9502E with oatmeal text (4.6:1);
+       paprika as text → #A04224 (5.7:1).
+     · Burgundy #683D46 carries identity blocks (oatmeal on it → 7.6:1). Honey #EED18B and sage #B9C1A0 are
+       decorative surfaces; text on them is deep ink.
+     Legacy token names stay as aliases: iris=action paprika, plum=burgundy, lime=honey, sky=sage, coral=soft paprika.
+     Dark mode = a warm ink night (#211D1B), not black.
      ──────────────────────────────────────────────────────────── */
   :root {
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.15 0 0 0 0 0.13 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    --bg: 247 243 234;          /* crème */
-    --surface: 252 250 245;
-    --raised: 239 232 218;
-    --ink: 74 26 14;            /* bordeaux (texte) */
-    --muted: 128 96 84;
-    --line: 228 216 198;
-    --iris: 211 58 15;          /* vermillon — action */
-    --iris-ink: 178 46 10;
-    --on-accent: 247 243 234;
-    --plum: 85 27 12;           /* bordeaux profond — blocs d'identité */
-    --on-plum: 247 243 234;
-    --lavender: 245 221 208;    /* teinte vermillon douce (états sélectionnés) */
-    --lime: 231 198 138;        /* caramel clair */
-    --lime-ink: 92 63 18;
-    --ochre: 156 114 51;        /* caramel */
-    --sky: 183 201 242;         /* pervenche (mascotte, petites touches) */
-    --forest: 74 101 56;        /* succès */
-    --olive: 131 143 105;
-    --coral: 216 166 156;       /* argile */
-    --coral-ink: 139 58 43;
-    --ring: 211 58 15;
+    --bg: 245 239 223;          /* warm oatmeal */
+    --surface: 251 248 240;
+    --raised: 236 228 208;
+    --ink: 48 43 39;            /* deep ink */
+    --muted: 110 101 92;
+    --line: 226 216 194;
+    --iris: 185 80 46;          /* action paprika */
+    --iris-ink: 160 66 36;
+    --on-accent: 245 239 223;
+    --plum: 104 61 70;          /* deep burgundy — identity blocks */
+    --on-plum: 245 239 223;
+    --lavender: 246 224 212;    /* paprika tint (selected states) */
+    --lime: 238 209 139;        /* soft honey */
+    --lime-ink: 92 70 18;
+    --ochre: 176 136 58;
+    --sky: 185 193 160;         /* muted sage */
+    --forest: 84 99 64;         /* success */
+    --olive: 185 193 160;
+    --coral: 233 168 148;
+    --coral-ink: 145 52 30;
+    --ring: 104 61 70;
     color-scheme: light;
   }
   :root[data-theme='dark'] {
-    --bg: 30 18 14;
-    --surface: 41 26 21;
-    --raised: 53 35 29;
-    --ink: 247 236 222;
-    --muted: 196 170 156;
-    --line: 72 49 41;
-    --iris: 232 85 45;
-    --iris-ink: 247 150 115;
-    --on-accent: 30 18 14;
-    --plum: 92 37 22;
-    --on-plum: 247 236 222;
-    --lavender: 70 38 30;
-    --lime: 231 198 138;
-    --lime-ink: 50 34 10;
-    --ochre: 196 150 82;
-    --sky: 183 201 242;
-    --forest: 169 190 139;
-    --olive: 131 143 105;
-    --coral: 216 166 156;
-    --coral-ink: 240 194 184;
-    --ring: 231 198 138;
+    --bg: 33 29 27;
+    --surface: 43 38 35;
+    --raised: 54 48 44;
+    --ink: 245 239 223;
+    --muted: 190 180 166;
+    --line: 70 62 56;
+    --iris: 228 124 92;
+    --iris-ink: 240 160 130;
+    --on-accent: 33 29 27;
+    --plum: 104 61 70;
+    --on-plum: 245 239 223;
+    --lavender: 74 48 44;
+    --lime: 238 209 139;
+    --lime-ink: 60 46 12;
+    --ochre: 210 170 96;
+    --sky: 185 193 160;
+    --forest: 185 200 150;
+    --olive: 185 193 160;
+    --coral: 233 168 148;
+    --coral-ink: 245 190 172;
+    --ring: 238 209 139;
     color-scheme: dark;
   }
 
