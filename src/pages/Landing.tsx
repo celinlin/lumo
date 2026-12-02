@@ -110,7 +110,7 @@ function Hero() {
           <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.5] text-muted sm:text-[19px]">{t('landing.heroSub')}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             {me ? <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/signup" icon={<Icon name="arrowRight" size={18} />}>{t('landing.heroCta')}</CtaLink>}
-            <button type="button" onClick={() => scrollToDemo(reduce)} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] px-5 text-[16px] font-semibold text-ink underline decoration-ink/25 decoration-2 underline-offset-[6px] hover:decoration-accent">
+            <button type="button" onClick={() => scrollToDemo(reduce)} className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-[16px] px-5 text-[16px] font-semibold text-ink underline decoration-ink/25 decoration-2 underline-offset-[6px] hover:decoration-accent">
               {t('landing.heroDemo')} <Icon name="chevronDown" size={18} />
             </button>
           </div>
