@@ -1,14 +1,29 @@
 {
   "name": "Lumo",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
-  "hostRequirements": { "cpus": 2, "memory": "4gb" },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "4gb"
+  },
   "postCreateCommand": "npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium && npm run build",
-  "postStartCommand": "nohup npm run start:demo > /tmp/lumo.log 2>&1 &",
-  "forwardPorts": [8787],
+  "forwardPorts": [
+    8787
+  ],
   "portsAttributes": {
-    "8787": { "label": "Lumo", "onAutoForward": "openBrowser" }
+    "8787": {
+      "label": "Lumo",
+      "onAutoForward": "openBrowser"
+    }
   },
   "customizations": {
-    "codespaces": { "openFiles": ["README.md"] }
-  }
+    "codespaces": {
+      "openFiles": [
+        "README.md"
+      ]
+    }
+  },
+  "postAttachCommand": {
+    "lumo": "npm run start:demo"
+  },
+  "waitFor": "postCreateCommand"
 }
