@@ -10,7 +10,7 @@ import { feltMaterial, addFuzz } from './felt';
  * along an integrated-curvature curve (bend + curl), bead eyes in glossy black, felt everywhere else.
  */
 export const COLORS = {
-  paprika: '#D4572F', paprikaSheen: '#F29673', freckle: '#B4502F',
+  paprika: '#D4572F', paprikaSheen: '#F29673', freckle: '#F39A78',
   oatmeal: '#F5EFDF', ink: '#211C19', sage: '#B9C1A0', honey: '#EED18B', burgundy: '#683D46', coral: '#F2877A',
 };
 
@@ -91,6 +91,7 @@ class Tube {
 
 // ---------- body ----------
 const BODY_Y = 1.02;
+const LOBE = new THREE.Vector3(0.68, 0.62, -0.28).normalize();
 function bodyGeometry() {
   const g = new THREE.SphereGeometry(1, 128, 96);
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -101,6 +102,16 @@ function bodyGeometry() {
     if (v.y < 0) { v.y *= 0.72; v.x *= 1 + 0.08 * -v.y; v.z *= 1 + 0.08 * -v.y; }
     else { v.y *= 1.06; v.z -= 0.08 * v.y * v.y; }
     v.x *= 1.0; v.z *= 0.92;
+    // la mèche, sculpted in one piece with the mantle (no seam): a soft lobe toward the back-right that droops over
+    const n = new THREE.Vector3().fromBufferAttribute(p, i).normalize();
+    // plateau weight: the cap around the axis is translated as a whole, so the lobe stays round, never pointy
+    const x = THREE.MathUtils.clamp((n.dot(LOBE) - 0.62) / 0.34, 0, 1);
+    const w = x * x * (3 - 2 * x);
+    if (w > 1e-4) {
+      v.addScaledVector(LOBE, w * 0.42);
+      v.y -= w * 0.3;
+      v.x += w * 0.16;
+    }
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
@@ -238,7 +249,7 @@ export class OctoModel {
     const ink = new THREE.MeshPhysicalMaterial({ color: COLORS.ink, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
     this.mats = {
       felt, armFelt, ink,
-      freckle: feltMaterial(COLORS.freckle, '#E58D6C', 6),
+      freckle: feltMaterial(COLORS.freckle, '#FFD0B8', 6),
       oatmeal: feltMaterial(COLORS.oatmeal, '#FFFFFF', 3),
       oatmealShade: feltMaterial('#E6DCC4', '#FFFFFF', 3),
       burgundy: feltMaterial(COLORS.burgundy, '#B07A86', 3),
@@ -253,15 +264,12 @@ export class OctoModel {
     mantle.castShadow = true;
     addFuzz(mantle, COLORS.paprika, { repeat: [22, 22] });
     this.body.add(mantle);
-    const m = meche(felt);
-    m.traverse((o) => { o.castShadow = true; });
-    this.body.add(m);
 
     // freckles: little darker felt dots on the crown
     for (const [x, y, z, r] of [[-0.42, 0.62, 0.55, 0.05], [-0.3, 0.74, 0.5, 0.036], [-0.52, 0.48, 0.62, 0.032]] as const) {
       const f = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), this.mats.freckle);
-      f.position.copy(surface(new THREE.Vector3(x, y, z)));
-      f.scale.set(1, 1, 0.35);
+      f.position.copy(surface(new THREE.Vector3(x, y, z))).multiplyScalar(1.018);
+      f.scale.set(1, 1, 0.45);
       f.lookAt(f.position.clone().multiplyScalar(2));
       this.body.add(f);
     }
@@ -269,10 +277,10 @@ export class OctoModel {
     // eyes
     for (const side of [-1, 1]) {
       const g = new THREE.Group();
-      const p = surface(new THREE.Vector3(side * 0.3, -0.02, 0.95));
+      const p = surface(new THREE.Vector3(side * 0.29, -0.1, 0.95));
       g.position.copy(p).multiplyScalar(1.012); // sits on top of the fuzz
       g.lookAt(p.clone().multiplyScalar(3).add(new THREE.Vector3(0, 0, 2)));
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 24), ink);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.094, 48, 32), ink);
       dot.scale.set(1, 1.18, 0.7);
       const wide = new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 24), ink);
       wide.scale.set(1, 1.2, 0.7);
@@ -289,7 +297,7 @@ export class OctoModel {
       this.body.add(g);
       // cheek: a soft coral felt patch
       const ch = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 16), this.mats.coral);
-      const cp = surface(new THREE.Vector3(side * 0.5, -0.2, 0.84));
+      const cp = surface(new THREE.Vector3(side * 0.5, -0.26, 0.84));
       ch.position.copy(cp).multiplyScalar(1.01);
       ch.scale.set(1.25, 0.8, 0.25);
       ch.lookAt(cp.clone().multiplyScalar(3));
@@ -297,7 +305,7 @@ export class OctoModel {
       this.body.add(ch);
     }
     // mouths
-    const mp = surface(new THREE.Vector3(0, -0.22, 1));
+    const mp = surface(new THREE.Vector3(0, -0.27, 1));
     const mouthGroup = new THREE.Group();
     mouthGroup.position.copy(mp).multiplyScalar(1.02);
     mouthGroup.lookAt(mp.clone().multiplyScalar(3));
@@ -347,7 +355,7 @@ export class OctoModel {
       const p = base.clone().addScaledVector(out, s).addScaledVector(up, h);
       const tangent = new THREE.Vector3(-out.z, 0, out.x);
       p.addScaledVector(tangent, side);
-      const r = 0.2 * Math.pow(1 - t, 1.25) + 0.035;
+      const r = 0.18 * Math.pow(1 - t, 1.05) + 0.06;
       // rest on the floor (soft contact rather than a hard clamp)
       if (p.y < r) p.y = r + (p.y - r) * 0.08;
       pts.push(p);
@@ -413,11 +421,13 @@ export function makeStage(renderer: THREE.WebGLRenderer) {
   key.position.set(-3.2, 6, 4.5);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
-  key.shadow.radius = 9;
+  key.shadow.radius = 16;
   key.shadow.blurSamples = 16;
   key.shadow.bias = -0.0008;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 16 });
   scene.add(key);
+  // warm bounce from the floor: keeps the underside clean and saturated instead of muddy
+  scene.add(new THREE.HemisphereLight('#FFF6EA', '#F2A27E', 0.9));
   const fill = new THREE.DirectionalLight('#E4EEDA', 0.55);
   fill.position.set(4, 2, 3);
   scene.add(fill);
@@ -429,7 +439,7 @@ export function makeStage(renderer: THREE.WebGLRenderer) {
   scene.add(rim2);
   scene.add(rim);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.12 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);

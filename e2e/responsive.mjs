@@ -19,6 +19,8 @@ const PRIVATE = ['/onboarding', '/app/discover', '/app/apply', '/app/apply/:id',
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ deviceScaleFactor: 1 });
+// Public pages are audited logged out (a signed-in visitor is redirected from /login and /signup).
+const anon = await browser.newContext({ deviceScaleFactor: 1 });
 const req = ctx.request;
 const h = { 'x-requested-with': 'lumo', 'content-type': 'application/json' };
 

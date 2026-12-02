@@ -4,7 +4,7 @@ import type { Arm3, Pose3 } from './model';
 const AZ = [-22, -62, -108, -150, 22, 62, 108, 150];
 const rest = (i: number, o: Partial<Arm3> = {}): Arm3 => {
   const back = i % 4 >= 2;
-  return { az: AZ[i], raise: -68, bend: 52 + (back ? 6 : 0), curl: 150 + (i % 2) * 30, len: back ? 1.25 : 1.15, twist: (i < 4 ? -1 : 1) * 14, ...o };
+  return { az: AZ[i], raise: -66, bend: 58 + (back ? 6 : 0), curl: 75 + (i % 2) * 15, len: back ? 1.25 : 1.15, twist: (i < 4 ? -1 : 1) * 14, ...o };
 };
 const arms = (over: Record<number, Partial<Arm3>> = {}) => Array.from({ length: 8 }, (_, i) => rest(i, over[i]));
 const base = (o: Partial<Pose3> = {}): Pose3 => ({
