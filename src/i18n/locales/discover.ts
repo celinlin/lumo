@@ -1,5 +1,16 @@
 export default {
   fr: {
+    // Search, "because", workspace (inspired by school career platforms)
+    searchTitle: 'Rechercher une offre', searchLabel: 'Mots-clés', searchPlaceholder: 'Métier, entreprise, compétence…', searchCta: 'Rechercher',
+    contractFilter: 'Type de contrat', allContracts: 'Tous',
+    resultsCount: '{n} offre(s) trouvée(s) · les {shown} plus pertinentes', searchEmpty: 'Aucune offre ne correspond', searchEmptyBody: 'Essaie un mot plus large, ou ajuste tes critères.',
+    editCriteria: 'Ajuster mes critères', because: 'Car tu cherches : {what}', simplified: 'Envoi simplifié', simplifiedTip: 'Ton agent peut envoyer ce dossier lui-même, une fois que tu l\'as validé.',
+    alreadyIn: 'Déjà dans tes candidatures', prepareShort: 'Préparer',
+    savedListTitle: 'Offres gardées', savedCount: '{n} offre(s) gardée(s)', savedEmpty: 'Aucune offre gardée', savedEmptyBody: 'Touche le marque-page sur une carte pour la mettre de côté.', backToDeck: 'Retour aux offres',
+    spaceTitle: 'Ton espace', spaceSaved: 'gardée(s)', spaceSavedEmpty: 'Garde ta première offre', spaceApplied: 'candidature(s)', spaceAppliedEmpty: 'Prépare ta première candidature',
+    spaceInterviews: 'entretien(s)', spaceInterviewsEmpty: 'Tes entretiens apparaîtront ici',
+    prefsReminder: 'Précise ce que tu cherches pour des offres mieux ciblées', prefsReminderCta: 'Mettre à jour',
+    searchOpen: 'Rechercher',
     eyebrow: 'Daily Drop',
     hello: 'Bonjour {name},',
     helloNoName: 'Bonjour,',
@@ -106,6 +117,16 @@ export default {
     remaining: '{n} offres restantes',
   },
   en: {
+    searchTitle: 'Search offers', searchLabel: 'Keywords', searchPlaceholder: 'Role, company, skill…', searchCta: 'Search',
+    contractFilter: 'Contract type', allContracts: 'All',
+    resultsCount: '{n} offer(s) found · the {shown} most relevant', searchEmpty: 'No matching offers', searchEmptyBody: 'Try a broader word, or adjust your criteria.',
+    editCriteria: 'Adjust my criteria', because: 'Because you\'re looking for: {what}', simplified: 'Simplified sending', simplifiedTip: 'Your agent can send this dossier itself once you approve it.',
+    alreadyIn: 'Already in your applications', prepareShort: 'Prepare',
+    savedListTitle: 'Saved offers', savedCount: '{n} saved offer(s)', savedEmpty: 'No saved offers', savedEmptyBody: 'Tap the bookmark on a card to keep it for later.', backToDeck: 'Back to offers',
+    spaceTitle: 'Your space', spaceSaved: 'saved', spaceSavedEmpty: 'Save your first offer', spaceApplied: 'application(s)', spaceAppliedEmpty: 'Prepare your first application',
+    spaceInterviews: 'interview(s)', spaceInterviewsEmpty: 'Your interviews will show up here',
+    prefsReminder: 'Tell us what you\'re looking for to get better-targeted offers', prefsReminderCta: 'Update',
+    searchOpen: 'Search',
     eyebrow: 'Daily Drop',
     hello: 'Hi {name},',
     helloNoName: 'Hi,',

@@ -52,7 +52,12 @@ export function JobCardBody({ card, compact }: { card: DiscoverCard; compact?: b
             </p>
           </div>
           <div className="flex flex-col items-end gap-1.5">
-            {card.isDemo && <Badge tone="lime">{t('discover.demo')}</Badge>}
+            {card.isDemo && <Badge tone="outline">{t('discover.demo')}</Badge>}
+            {card.simplified && (
+              <Tooltip content={t('discover.simplifiedTip')}>
+                <Badge tone="lime" icon={<Icon name="send" size={11} />}>{t('discover.simplified')}</Badge>
+              </Tooltip>
+            )}
             {card.discovery && (
               <Tooltip content={t('discover.discoveryTip')}>
                 <Badge tone="iris" icon={<Icon name="compass" size={12} />}>{t('discover.discovery')}</Badge>
@@ -86,10 +91,13 @@ export function JobCardBody({ card, compact }: { card: DiscoverCard; compact?: b
               <p className="mt-0.5 line-clamp-2 font-serif text-[17px] italic leading-snug">{card.reason}</p>
             </div>
           </div>
+          {!!card.because?.length && (
+            <p className="mt-2 flex items-center gap-1.5 truncate px-1 text-[12.5px] text-muted"><Icon name="target" size={14} className="shrink-0" />{t('discover.because', { what: card.because.join(' · ') })}</p>
+          )}
           {skills.length > 0 && !compact && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {skills.map((s) => (
-                <span key={s} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium capitalize">{s}</span>
+                <span key={s} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium first-letter:uppercase">{s}</span>
               ))}
             </div>
           )}

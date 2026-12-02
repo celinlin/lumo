@@ -54,7 +54,13 @@ export interface Match {
   score: number; breakdown: MatchBreakdown[]; explanation: string; strengths: string[]; gaps: string[];
   eligibility: { ok: boolean; blockers: string[] }; atsReadability?: number;
 }
-export interface DiscoverCard extends Job { match: Match; reason: string; discovery?: boolean }
+export interface DiscoverCard extends Job {
+  match: Match; reason: string; discovery?: boolean;
+  /** Which of the user's own criteria this offer meets ("Tu cherches : CDI · Paris"). */
+  because?: string[];
+  /** The agent can submit it end-to-end (sandbox or enabled connector) vs. assisted sending. */
+  simplified?: boolean;
+}
 
 export interface Change {
   id: string; kind: 'added' | 'rephrased' | 'moved' | 'removed'; section: string;

@@ -14,10 +14,13 @@ import { AgentMark } from '@/components/Agent';
 import { SwipeDeck, type DeckHandle, type SwipeAction } from '@/features/discover/SwipeDeck';
 import { JobDetailSheet } from '@/features/discover/JobDetailSheet';
 import { ImportSheet } from '@/features/discover/ImportSheet';
+import { SearchSheet } from '@/features/discover/SearchSheet';
 
 interface DiscoverData {
   firstName: string;
-  counts: { available: number; newToday: number; toReview: number; actionRequired: number; preparing: number; swipedToday: number };
+  prefsStale: boolean;
+  criteria: string[];
+  counts: { available: number; newToday: number; toReview: number; actionRequired: number; preparing: number; swipedToday: number; saved: number; applied: number; interviews: number };
   deadlines: { id: string; at: string; kind: string | null; applicationId: string; company: string; title: string }[];
   completeness: number;
   cards: DiscoverCard[];
@@ -81,6 +84,9 @@ export default function Discover() {
   const [history, setHistory] = useState<{ card: DiscoverCard; action: SwipeAction }[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [search, setSearch] = useState<{ open: boolean; mode: 'search' | 'saved'; q: string }>({ open: false, mode: 'search', q: '' });
+  const [searchDraft, setSearchDraft] = useState('');
+  const openSearch = (q = '') => setSearch({ open: true, mode: 'search', q });
   const [whyNot, setWhyNot] = useState<string | null>(null);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [refreshing, setRefreshing] = useState(false);
@@ -185,7 +191,7 @@ export default function Discover() {
   // Keyboard: ← pass · → prepare · ↑ save · Enter details · Backspace undo
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (detailId || importOpen) return;
+      if (detailId || importOpen || search.open) return;
       const el = e.target as HTMLElement;
       if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -197,7 +203,7 @@ export default function Discover() {
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [act, undo, cards, detailId, importOpen]);
+  }, [act, undo, cards, detailId, importOpen, search.open]);
 
   const sendReason = async (jobId: string, reason: string) => {
     setWhyNot(null);
@@ -264,7 +270,7 @@ export default function Discover() {
             </h1>
           )}
 
-          {counts && (counts.toReview > 0 || counts.actionRequired > 0 || counts.preparing > 0 || deadline) && (
+          {counts && (counts.toReview > 0 || counts.actionRequired > 0 || counts.preparing > 0 || deadline || data?.prefsStale) && (
             <div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-8 lg:flex-wrap lg:px-0">
               {counts.toReview > 0 && (
                 <Link to="/app/apply" className="chip shrink-0 !border-transparent !bg-lavender !text-iris-ink">
@@ -281,6 +287,11 @@ export default function Discover() {
                   <AgentMark state="preparing" size={16} label="" />{t('discover.preparing', { n: counts.preparing })}
                 </Link>
               )}
+              {data?.prefsStale && (
+                <Link to="/app/settings" className="chip shrink-0 !border-dashed" title={t('discover.prefsReminder')}>
+                  <Icon name="target" size={15} />{t('discover.prefsReminderCta')} · <span className="max-w-[180px] truncate font-normal text-muted lg:max-w-none">{t('discover.prefsReminder')}</span>
+                </Link>
+              )}
               {deadline && (
                 <Link to={`/app/interviews/${deadline.id}`} className="chip shrink-0 !border-transparent !bg-lime !text-lime-ink">
                   <Icon name="calendar" size={15} />{deadline.company} · {fmtDate(deadline.at, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
@@ -289,8 +300,41 @@ export default function Discover() {
             </div>
           )}
 
+          {/* Desktop: search is the n°1 action, always one keystroke away */}
+          <form
+            role="search"
+            onSubmit={(e) => { e.preventDefault(); openSearch(searchDraft); }}
+            className="mt-10 hidden max-w-md lg:flex"
+          >
+            <label className="field flex flex-1 items-center gap-2 !rounded-r-none !py-2.5">
+              <Icon name="discover" size={18} className="text-muted" />
+              <span className="sr-only">{t('discover.searchLabel')}</span>
+              <input value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} placeholder={t('discover.searchPlaceholder')} className="min-w-0 flex-1 bg-transparent outline-none" type="search" />
+            </label>
+            <Button type="submit" variant="ink" className="!h-auto !rounded-l-none !rounded-r-xl">{t('discover.searchCta')}</Button>
+          </form>
+
+          {counts && (
+            <div className="mt-6 hidden max-w-md lg:block">
+              <p className="eyebrow mb-2.5">{t('discover.spaceTitle')}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { n: counts.saved, label: t('discover.spaceSaved'), empty: t('discover.spaceSavedEmpty'), onClick: () => setSearch({ open: true, mode: 'saved', q: '' }) },
+                  { n: counts.applied, label: t('discover.spaceApplied'), empty: t('discover.spaceAppliedEmpty'), to: '/app/apply' },
+                  { n: counts.interviews, label: t('discover.spaceInterviews'), empty: t('discover.spaceInterviewsEmpty'), to: '/app/activity' },
+                ].map((x) => {
+                  const inner = x.n > 0
+                    ? <><span className="block font-display text-[22px] font-extrabold tabular leading-none">{x.n}</span><span className="mt-1 block text-[12px] text-muted">{x.label}</span></>
+                    : <span className="block text-[12.5px] font-medium leading-snug text-ink/80">{x.empty} <Icon name="arrowRight" size={13} className="inline" /></span>;
+                  const cls = clsx('block min-h-[72px] rounded-2xl p-3 text-left ring-1 ring-line/70 transition hover:ring-ink/25', x.n > 0 ? 'bg-surface' : 'bg-transparent');
+                  return x.to ? <Link key={x.label} to={x.to} className={cls}>{inner}</Link> : <button key={x.label} onClick={x.onClick} className={cls}>{inner}</button>;
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Desktop-only secondary block: calm session progress + tools */}
-          <div className="mt-12 hidden max-w-md lg:block">
+          <div className="mt-8 hidden max-w-md lg:block">
             <div className="flex items-baseline justify-between">
               <p className="text-[13px] font-semibold">{t('discover.session')}</p>
               <p className="font-display text-[13px] font-bold tabular text-muted">{t('discover.sessionProgress', { x: Math.min(swiped, sessionN), n: sessionN })}</p>
@@ -310,6 +354,11 @@ export default function Discover() {
           <div className="mb-2.5 flex items-center gap-3 lg:hidden">
             <ProgressBar value={sessionPct} tone="lime" className="!h-1" label={t('discover.session')} />
             <span className="shrink-0 font-display text-[12px] font-bold tabular text-muted">{t('discover.sessionProgress', { x: Math.min(swiped, sessionN), n: sessionN })}</span>
+            <button onClick={() => openSearch()} aria-label={t('discover.searchOpen')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full ring-1 ring-line"><Icon name="discover" size={17} /></button>
+            <button onClick={() => setSearch({ open: true, mode: 'saved', q: '' })} aria-label={t('discover.savedListTitle')} className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full ring-1 ring-line">
+              <Icon name="bookmark" size={16} />
+              {!!counts?.saved && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-iris px-1 text-[10px] font-bold text-white">{counts.saved}</span>}
+            </button>
             <button onClick={() => setImportOpen(true)} aria-label={t('discover.addOffer')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full ring-1 ring-line"><Icon name="plus" size={17} /></button>
           </div>
 
@@ -374,6 +423,7 @@ export default function Discover() {
         </section>
       </div>
 
+      <SearchSheet open={search.open} mode={search.mode} initialQuery={search.q} onClose={() => { setSearch((x) => ({ ...x, open: false })); reload(); }} onOpenJob={(id) => setDetailId(id)} />
       <JobDetailSheet jobId={detailId} onClose={() => setDetailId(null)} onDecide={cards.some((c) => c.id === detailId) ? fromDetail : undefined} />
       <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} onImported={onImported} />
     </div>

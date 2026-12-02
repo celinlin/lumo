@@ -11,6 +11,7 @@ import { analyzeJob, researchCompany, type CompanyResearch } from '../engines/wr
 import { importFromUrl, importFromText } from '../sources/importUrl';
 import { startApplication, saveForLater } from '../agents/applications';
 import { enqueue, cancelTasks } from '../agents/queue';
+import { channelFor } from '../agents/apply/connectors';
 import type { DiscoverCard, Job, Locale, Match, Passport, Preferences } from '../../shared/types';
 
 export const jobsRoutes = new Hono<AuthEnv>();
@@ -36,8 +37,31 @@ function matchFor(userId: string, job: Job, p: Passport, prefs: Preferences, lea
   return fresh;
 }
 
-function toCard(job: Job, m: Match, loc: Locale, discovery = false): DiscoverCard {
-  return { ...job, descriptionText: job.descriptionText.slice(0, 600), match: m, reason: cardReason(m, loc), discovery };
+const CONTRACT_TXT: Record<string, [string, string]> = { permanent: ['CDI', 'Permanent'], fixed_term: ['CDD', 'Fixed-term'], internship: ['Stage', 'Internship'], apprenticeship: ['Alternance', 'Apprenticeship'], vie: ['VIE', 'VIE'], freelance: ['Freelance', 'Freelance'] };
+const REMOTE_TXT: Record<string, [string, string]> = { remote: ['Télétravail', 'Remote'], hybrid: ['Hybride', 'Hybrid'], onsite: ['Sur site', 'On-site'] };
+
+/** The user's own criteria this offer satisfies — makes every recommendation explainable at a glance. */
+function becauseOf(job: Job, prefs: Preferences, loc: Locale): string[] {
+  const i = loc === 'fr' ? 0 : 1;
+  const out: string[] = [];
+  const fam = titleFamily(job.title);
+  const role = prefs.roles.find((r) => norm(job.title).includes(norm(r)) || (fam && titleFamily(r) === fam));
+  if (role) out.push(role);
+  const where = norm(`${job.location} ${job.country || ''}`);
+  const city = prefs.locations.find((l) => l && where.includes(norm(l)));
+  if (city) out.push(city);
+  else if (job.remote === 'remote' && prefs.locations.some((l) => /remote|t[ée]l[ée]travail/i.test(l))) out.push(REMOTE_TXT.remote[i]);
+  if (job.contract && prefs.contracts.includes(job.contract)) out.push(CONTRACT_TXT[job.contract]?.[i] || job.contract);
+  if (job.remote && prefs.remote !== 'any' && job.remote === prefs.remote && !out.includes(REMOTE_TXT[job.remote][i])) out.push(REMOTE_TXT[job.remote][i]);
+  return out.slice(0, 3);
+}
+
+function toCard(job: Job, m: Match, loc: Locale, discovery = false, prefs?: Preferences): DiscoverCard {
+  return {
+    ...job, descriptionText: job.descriptionText.slice(0, 600), match: m, reason: cardReason(m, loc), discovery,
+    because: prefs ? becauseOf(job, prefs, loc) : undefined,
+    simplified: channelFor(job).channel !== 'assisted',
+  };
 }
 
 /* ───────────── Daily Drop ───────────── */
@@ -87,7 +111,7 @@ jobsRoutes.get('/api/discover', (c) => {
   const add = (s: { job: Job; m: Match }, d = false) => {
     if (pushed.has(s.job.id) || out.length >= limit) return;
     pushed.add(s.job.id);
-    out.push(toCard(s.job, s.m, loc, d));
+    out.push(toCard(s.job, s.m, loc, d, prefs));
   };
   for (const s of demo.slice(0, Math.min(demo.length, Math.ceil(limit / 2)))) add(s);
   let mi = 0, di = 0;
@@ -115,10 +139,19 @@ jobsRoutes.get('/api/discover', (c) => {
     [u.id],
   ).map((d) => ({ id: d.id, at: d.scheduled_at, kind: d.kind, applicationId: d.application_id, company: d.company, title: d.title }));
 
+  const saved = count("SELECT COUNT(*) n FROM applications WHERE user_id=? AND status='saved'", [u.id]);
+  const applied = count("SELECT COUNT(*) n FROM applications WHERE user_id=? AND status NOT IN ('saved','discovered','closed')", [u.id]);
+  const interviews = count("SELECT COUNT(*) n FROM interviews WHERE user_id=?", [u.id]);
+  const prefRow = q.get<any>('SELECT updated_at FROM preferences WHERE user_id=?', [u.id]);
+  // Gentle reminder only when criteria are missing or haven't been looked at for 60 days.
+  const prefsStale = !prefs.roles.length || (prefRow?.updated_at && prefRow.updated_at < new Date(Date.now() - 60 * 864e5).toISOString().replace('T', ' ').slice(0, 19));
+
   const prof = getProfile(u.id);
   return c.json({
     firstName: prof.firstName || u.name.split(' ')[0] || '',
-    counts: { available: scored.length, newToday, toReview, actionRequired, preparing, swipedToday },
+    prefsStale: !!prefsStale,
+    criteria: [...prefs.roles.slice(0, 2), ...prefs.locations.slice(0, 2)],
+    counts: { available: scored.length, newToday, toReview, actionRequired, preparing, swipedToday, saved, applied, interviews },
     deadlines,
     completeness: p.completeness.score,
     cards: out,
@@ -195,7 +228,7 @@ jobsRoutes.get('/api/jobs/saved', (c) => {
   const loc = locOf(u);
   const p = getPassport(u.id), prefs = getPreferences(u.id), learned = getLearned(u.id);
   const rows = q.all<any>(`${JOB_SELECT} JOIN applications a ON a.job_id=j.id WHERE a.user_id=? AND a.status='saved' ORDER BY a.created_at DESC`, [u.id]);
-  return c.json({ items: rows.map((r) => { const job = rowToJob(r); return toCard(job, matchFor(u.id, job, p, prefs, learned, loc), loc); }) });
+  return c.json({ items: rows.map((r) => { const job = rowToJob(r); return toCard(job, matchFor(u.id, job, p, prefs, learned, loc), loc, false, prefs); }) });
 });
 
 jobsRoutes.post('/api/jobs/refresh', (c) => {
@@ -241,6 +274,34 @@ jobsRoutes.post('/api/jobs/:id/prepare', (c) => {
   if (!job) return c.json({ error: 'not_found' }, 404);
   const r = startApplication(u.id, job.id);
   return c.json({ ok: true, applicationId: r.id });
+});
+
+/* ───────────── Search (the n°1 student action) ───────────── */
+jobsRoutes.get('/api/jobs/search', (c) => {
+  const u = c.get('user');
+  const loc = locOf(u);
+  const Q = z.object({ q: z.string().max(120).default(''), contract: z.string().max(30).optional(), remote: z.enum(['remote', 'hybrid', 'onsite']).optional(), location: z.string().max(80).optional() }).parse(c.req.query());
+  const terms = norm(Q.q).split(' ').filter((w) => w.length > 1).slice(0, 6);
+  const where: string[] = ["j.status != 'expired'", '(j.owner_user_id IS NULL OR j.owner_user_id = ?)'];
+  const params: any[] = [u.id];
+  for (const w of terms) {
+    where.push('(lower(j.title) LIKE ? OR lower(c.name) LIKE ? OR lower(j.description) LIKE ?)');
+    params.push(`%${w}%`, `%${w}%`, `%${w}%`);
+  }
+  if (Q.contract) { where.push('j.contract = ?'); params.push(Q.contract); }
+  if (Q.remote) { where.push('j.remote = ?'); params.push(Q.remote); }
+  if (Q.location) { where.push('lower(j.location) LIKE ?'); params.push(`%${norm(Q.location)}%`); }
+  const total = q.get<any>(`SELECT COUNT(*) n FROM jobs j JOIN companies c ON c.id=j.company_id WHERE ${where.join(' AND ')}`, params)?.n || 0;
+  const rows = q.all<any>(`${JOB_SELECT} WHERE ${where.join(' AND ')} ORDER BY COALESCE(j.published_at, j.created_at) DESC LIMIT 200`, params);
+  const p = getPassport(u.id), prefs = getPreferences(u.id), learned = getLearned(u.id);
+  const decided = new Map(q.all<any>("SELECT job_id, status FROM applications WHERE user_id=?", [u.id]).map((r) => [r.job_id, r.status]));
+  // Title hits rank above description-only hits, then compatibility.
+  const items = rows
+    .map((r) => { const job = rowToJob(r); const m = matchFor(u.id, job, p, prefs, learned, loc); const inTitle = terms.every((w) => norm(`${job.title} ${job.company.name}`).includes(w)); return { card: toCard(job, m, loc, false, prefs), rank: (inTitle ? 100 : 0) + m.score }; })
+    .sort((a, b) => b.rank - a.rank)
+    .slice(0, 30)
+    .map((x) => ({ ...x.card, applicationStatus: decided.get(x.card.id) || null }));
+  return c.json({ total, items });
 });
 
 /* ───────────── Detail ───────────── */
