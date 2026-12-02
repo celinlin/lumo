@@ -89,16 +89,21 @@ export function canonicalSkill(s: string) {
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Compiled once (this runs for every offer × every user during matching).
+const aliasRes: [RegExp, string][] = [...aliasIndex].filter(([alias]) => alias.length >= 2).map(([alias, canon]) => [new RegExp(`[ /(,]${escapeRe(alias)}[ /),.]`), canon]);
+const skillCache = new Map<string, string[]>();
 /** Find canonical skills mentioned in free text. */
 export function extractSkills(text: string): string[] {
+  const key = text.length > 200 ? `${text.length}:${text.slice(0, 100)}:${text.slice(-100)}` : text;
+  const hit = skillCache.get(key);
+  if (hit) return [...hit];
   const t = ` ${norm(text)} `;
   const found = new Set<string>();
-  for (const [alias, canon] of aliasIndex) {
-    if (alias.length < 2) continue;
-    const re = new RegExp(`[ /(,]${escapeRe(alias)}[ /),.]`);
-    if (re.test(t)) found.add(canon);
-  }
-  return [...found];
+  for (const [re, canon] of aliasRes) if (!found.has(canon) && re.test(t)) found.add(canon);
+  const out = [...found];
+  if (skillCache.size > 20000) skillCache.clear();
+  skillCache.set(key, out);
+  return [...out];
 }
 
 /** Feminine / inclusive French forms → base form, so "Cheffe de projet" and "Chargée de projet" resolve like the masculine. */
@@ -136,7 +141,7 @@ export function contractOf(text: string): string | null {
   if (/\b(stage|internship|intern)\b/.test(t)) return 'internship';
   if (/\b(alternance|apprentissage|apprenticeship|work study)\b/.test(t)) return 'apprenticeship';
   if (/\bv\.?i\.?e\b|volontariat international/.test(t)) return 'vie';
-  if (/\b(cdd|fixed term|temporary|contract role)\b/.test(t)) return 'fixed_term';
+  if (/\b(cdd|fixed term|temporary|contract role|short term contract|short term|temporary contract|interim|maternity cover|parental leave cover|remplacement|contrat court|mission de \d+ mois)\b/.test(t)) return 'fixed_term';
   if (/\b(freelance|independant|contractor)\b/.test(t)) return 'freelance';
   if (/\b(cdi|full time|full-time|permanent|temps plein)\b/.test(t)) return 'permanent';
   return null;

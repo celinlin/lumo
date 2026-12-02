@@ -105,7 +105,7 @@ if (ref) {
 
 // 7. Tracking
 await page.goto(`${BASE}/app/activity`);
-await page.getByText(/Candidature envoyée à/).first().waitFor({ timeout: 10000 });
+await page.getByText(/C'est envoyé à|Candidature envoyée à/).first().waitFor({ timeout: 10000 });
 ok(true, 'activity feed shows the confirmed submission');
 await shot('j-activity');
 
@@ -122,6 +122,13 @@ for (const [re, label] of [[/Quartz/, 'CAPTCHA'], [/Maison/, 'unknown question']
   await waitFor((x) => x.some((y) => y.id === appId && y.status === 'pending_review'), 40);
   await page.request.put(`${BASE}/api/applications/${appId}/answers`, { headers: H, data: { answers: [{ key: 'availability', answer: 'Disponible sous 1 mois' }, { key: 'work_authorization', answer: 'Oui' }] } });
   const cur = (await apps()).find((y) => y.id === appId);
+  if (label === 'unknown question') {
+    // The recruiter's own question is read from the official form while preparing: it is asked BEFORE authorization.
+    ok(cur?.missing?.some((m) => /campagne/i.test(m.question)), `unknown question → asked before authorization: ${cur?.missing?.map((m) => m.question).join(' | ').slice(0, 90)}`);
+    const auth = await (await page.request.post(`${BASE}/api/applications/authorize`, { headers: H, data: { items: [{ id: appId, hash: cur?.dossierHash, checked: true }] } })).json();
+    ok(auth.authorized === 0 && auth.results?.[0]?.error === 'incomplete', 'unknown question → cannot be authorized until answered');
+    continue;
+  }
   await page.request.post(`${BASE}/api/applications/authorize`, { headers: H, data: { items: [{ id: appId, hash: cur?.dossierHash, checked: true }] } });
   const fin = await waitFor((x) => x.some((y) => y.id === appId && ['action_required', 'sent_confirmed'].includes(y.status)), 90);
   const app = fin.find((y) => y.id === appId);

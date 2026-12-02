@@ -1,124 +1,225 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, animate, type PanInfo } from 'motion/react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
+import { Button, Checkbox, Segmented } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { Mascot } from '@/components/Mascot';
-import { MatchRing } from '@/components/ui';
+import { Mascot, type Pose } from '@/components/Mascot';
+import { CtaLink } from './CtaLink';
 
-/** Illustrative cards only — fictional companies, always labelled « Exemple ». */
-const CARDS = [
-  { company: 'Atelier Nova', title: { fr: 'Chef de projet digital', en: 'Digital Project Manager' }, meta: { fr: 'Paris · CDI · Hybride', en: 'Paris · Permanent · Hybrid' }, pay: '45–52 k€', mission: { fr: 'Piloter la refonte de l\'inscription des commerçants, de la discovery au lancement.', en: 'Lead the merchant sign-up redesign, from discovery to launch.' }, score: 88, why: { fr: 'Tu as déjà piloté une refonte de parcours.', en: 'You\'ve already led a journey redesign.' }, tone: 'bg-accent-tint' },
-  { company: 'Helio', title: { fr: 'Data Analyst', en: 'Data Analyst' }, meta: { fr: 'Lyon · CDI', en: 'Lyon · Permanent' }, pay: null, mission: { fr: 'Construire les tableaux de bord de la flotte de vélos et guider les choix produit.', en: 'Build the bike-fleet dashboards and guide product decisions.' }, score: 74, why: { fr: 'SQL et tableaux de bord : c\'est ton quotidien.', en: 'SQL and dashboards: your daily bread.' }, tone: 'bg-butter/70' },
-  { company: 'Studio Pivot', title: { fr: 'Product Designer', en: 'Product Designer' }, meta: { fr: 'Bordeaux · CDI · Hybride', en: 'Bordeaux · Permanent · Hybrid' }, pay: '42–50 k€', mission: { fr: 'Concevoir des applis pour des marques culturelles et sportives.', en: 'Design apps for cultural and sports brands.' }, score: 69, why: { fr: 'Une piste à explorer, hors de tes habitudes.', en: 'Worth exploring, a bit off your usual path.' }, tone: 'bg-sky/50' },
-];
+/**
+ * Landing demo — the whole promise in four moves, played by the visitor:
+ * Lumo finds an offer → tailors the CV (before/after) → the visitor ticks an EMPTY box and authorizes → simulated send.
+ * Everything here is fictional and labelled « Démo — rien n'est envoyé ». No request ever leaves this component.
+ */
 
-function Card({ i, top, onDecide }: { i: number; top: boolean; onDecide: (d: 'like' | 'pass') => void }) {
-  const { t, locale } = useI18n();
-  const c = CARDS[i];
-  const x = useMotionValue(0);
-  const rotate = useTransform(x, [-220, 220], [-12, 12]);
-  const like = useTransform(x, [30, 120], [0, 1]);
-  const pass = useTransform(x, [-120, -30], [1, 0]);
-  const end = (_: unknown, info: PanInfo) => {
-    const v = info.offset.x + info.velocity.x * 0.2;
-    if (Math.abs(v) > 110) {
-      animate(x, Math.sign(v) * 520, { type: 'spring', stiffness: 260, damping: 30 });
-      setTimeout(() => onDecide(v > 0 ? 'like' : 'pass'), 160);
-    } else animate(x, 0, { type: 'spring', stiffness: 500, damping: 32 });
-  };
-  return (
-    <motion.article
-      style={{ x, rotate }}
-      drag={top ? 'x' : false}
-      dragElastic={0.9}
-      onDragEnd={end}
-      initial={{ scale: 0.95, y: 14, opacity: 0 }}
-      animate={{ scale: top ? 1 : 0.95, y: top ? 0 : 14, opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.15 } }}
-      className={clsx('absolute inset-0 flex cursor-grab touch-pan-y select-none flex-col overflow-hidden rounded-[26px] border border-ink/15 bg-surface shadow-[5px_5px_0_rgb(var(--ink)/0.1)] active:cursor-grabbing', !top && 'pointer-events-none')}
-      aria-hidden={!top}
-    >
-      <div className={clsx('relative px-5 pb-4 pt-5', c.tone)}>
-        <div className="flex items-center justify-between">
-          <span className="text-[14px] font-semibold">{c.company}</span>
-          <span className="rounded-full border border-ink/20 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink/70">{t('landing.demoLabel')}</span>
-        </div>
-        <h3 className="mt-6 font-display text-[27px] font-extrabold leading-[1.02] tracking-[-0.005em]">{c.title[locale]}</h3>
-        <p className="mt-2 text-[13.5px] text-ink/75">{c.meta[locale]}{c.pay ? ` · ${c.pay}` : ''}</p>
-        <motion.span style={{ opacity: like }} className="absolute right-4 top-14 rotate-[8deg] rounded-[10px] border-2 border-accent px-2.5 py-1 font-display text-[15px] font-extrabold uppercase text-accent-ink">{t('landing.demoLike')}</motion.span>
-        <motion.span style={{ opacity: pass }} className="absolute left-4 top-14 -rotate-[8deg] rounded-[10px] border-2 border-ink/60 px-2.5 py-1 font-display text-[15px] font-extrabold uppercase text-ink/70">{t('landing.demoPass')}</motion.span>
-      </div>
-      <p className="px-5 pt-4 text-[14px] leading-relaxed text-ink/75"><span className="mr-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">{locale === 'fr' ? 'Mission' : 'Role'}</span>{c.mission[locale]}</p>
-      <div className="mt-auto flex items-center gap-3 px-5 pb-5 pt-4">
-        <MatchRing score={c.score} size={50} label={`${c.score}% ${t('landing.demoMatch')}`} />
-        <p className="font-serif text-[16px] italic leading-snug">{c.why[locale]}</p>
-      </div>
-    </motion.article>
-  );
+type L = { fr: string; en: string };
+interface Offer {
+  company: string; initial: string; title: L; meta: L; pay?: string; why: L; mission: L;
+  cv: { before: L; after: L; reason: L }[];
 }
 
+const OFFERS: Offer[] = [
+  {
+    company: 'Atelier Nova', initial: 'N',
+    title: { fr: 'Chef·fe de projet digital', en: 'Digital project manager' },
+    meta: { fr: 'Paris · CDI · Hybride', en: 'Paris · Permanent · Hybrid' }, pay: '45–52 k€',
+    mission: { fr: 'Piloter la refonte de l\'inscription des commerçants, de la discovery au lancement.', en: 'Lead the merchant sign-up redesign, from discovery to launch.' },
+    why: { fr: 'Tu as déjà piloté une refonte de parcours, et l\'offre parle de SQL.', en: 'You\'ve already led a journey redesign, and the offer mentions SQL.' },
+    cv: [
+      { before: { fr: 'Chargée de projet web', en: 'Web project officer' }, after: { fr: 'Cheffe de projet digital · parcours & conversion', en: 'Digital project manager · journeys & conversion' }, reason: { fr: 'Titre aligné sur l\'annonce', en: 'Title aligned with the offer' } },
+      { before: { fr: 'Participation à la refonte du site', en: 'Took part in the website redesign' }, after: { fr: 'Pilotage de la refonte de l\'inscription, de la discovery au lancement', en: 'Led the sign-up redesign, from discovery to launch' }, reason: { fr: 'Ton rôle réel, dit plus clairement', en: 'Your actual role, said more clearly' } },
+      { before: { fr: 'Bonne maîtrise des outils', en: 'Good command of tools' }, after: { fr: 'SQL, Looker, Jira', en: 'SQL, Looker, Jira' }, reason: { fr: 'Compétences de ton profil citées dans l\'offre', en: 'Skills from your profile named in the offer' } },
+    ],
+  },
+  {
+    company: 'Helio', initial: 'H',
+    title: { fr: 'Data analyst produit', en: 'Product data analyst' },
+    meta: { fr: 'Lyon · CDI', en: 'Lyon · Permanent' },
+    mission: { fr: 'Construire les tableaux de bord de la flotte de vélos et guider les choix produit.', en: 'Build the bike-fleet dashboards and guide product decisions.' },
+    why: { fr: 'SQL et tableaux de bord : c\'est déjà ton quotidien.', en: 'SQL and dashboards: already your daily bread.' },
+    cv: [
+      { before: { fr: 'Chargée de projet web', en: 'Web project officer' }, after: { fr: 'Chargée de projet web · analyse & tableaux de bord', en: 'Web project officer · analytics & dashboards' }, reason: { fr: 'Ce que tu faisais vraiment, mis en avant', en: 'What you actually did, brought forward' } },
+      { before: { fr: 'Suivi des indicateurs', en: 'KPI follow-up' }, after: { fr: 'Tableaux de bord Looker suivis chaque semaine par l\'équipe produit', en: 'Looker dashboards used weekly by the product team' }, reason: { fr: 'Précision tirée de ton profil', en: 'Detail taken from your profile' } },
+      { before: { fr: 'Bonne maîtrise des outils', en: 'Good command of tools' }, after: { fr: 'SQL, Looker, Google Sheets', en: 'SQL, Looker, Google Sheets' }, reason: { fr: 'Compétences de ton profil citées dans l\'offre', en: 'Skills from your profile named in the offer' } },
+    ],
+  },
+];
+
+const STEP_POSE: Pose[] = ['explore', 'write', 'wait', 'send'];
+
 export function SwipeDemo() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const reduce = useReducedMotion();
-  const [idx, setIdx] = useState(0);
-  const [prep, setPrep] = useState<{ company: string; step: number } | null>(null);
+  const [stage, setStage] = useState(0);
+  const [offerIdx, setOfferIdx] = useState(0);
+  const [view, setView] = useState<'before' | 'after'>('after');
+  const [checked, setChecked] = useState(false);
+  const [sendStep, setSendStep] = useState(0);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+  const hintId = useId();
+  const offer = OFFERS[offerIdx];
 
+  // Simulated sending: three lines tick by, then the "simulated" receipt. Nothing leaves the page.
   useEffect(() => {
-    if (!prep || prep.step >= 3) return;
-    const id = setTimeout(() => setPrep((p) => (p ? { ...p, step: p.step + 1 } : p)), reduce ? 300 : 900);
+    if (stage !== 3 || sendStep >= 3) return;
+    const id = setTimeout(() => setSendStep((s) => s + 1), reduce ? 250 : 850);
     return () => clearTimeout(id);
-  }, [prep, reduce]);
+  }, [stage, sendStep, reduce]);
 
-  const decide = (d: 'like' | 'pass') => {
-    if (idx >= CARDS.length) return;
-    if (d === 'like') setPrep({ company: CARDS[idx].company, step: 0 });
-    setIdx((i) => i + 1);
-  };
-  const done = idx >= CARDS.length;
-  const steps = [t('landing.demoStep1'), t('landing.demoStep2'), t('landing.demoStep3')];
+  // Move focus to the new panel so keyboard and screen-reader users follow the story.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    panelRef.current?.focus({ preventScroll: true });
+  }, [stage]);
+
+  const restart = () => { setStage(0); setChecked(false); setSendStep(0); setView('after'); setOfferIdx((i) => (i + 1) % OFFERS.length); };
+  const done = stage === 3 && sendStep >= 3;
+  const say = stage === 0 ? t('landing.demoSay1') : stage === 1 ? t('landing.demoSay2') : stage === 2 ? t('landing.demoSay3') : done ? t('landing.demoSay5') : t('landing.demoSay4');
+  const pose: Pose = done ? 'celebrate' : STEP_POSE[stage];
+  const steps = [t('landing.demoS1'), t('landing.demoS2'), t('landing.demoS3'), t('landing.demoS4')];
+  const fade = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -6 } };
 
   return (
-    <div className="w-full max-w-[360px]">
-      <div className="relative h-[330px]">
-        <AnimatePresence>
-          {!done && CARDS.slice(idx, idx + 2).reverse().map((_, k, arr) => {
-            const i = idx + (arr.length - 1 - k);
-            return <Card key={i} i={i} top={i === idx} onDecide={decide} />;
-          })}
-        </AnimatePresence>
-        {done && (
-          <div className="absolute inset-0 grid place-items-center rounded-[26px] border border-dashed border-ink/25 text-center">
-            <div className="px-6">
-              <Mascot pose="write" size={110} className="mx-auto" />
-              <p className="mt-2 text-[14.5px] font-semibold">{t('landing.demoDone')}</p>
-              <button onClick={() => { setIdx(0); setPrep(null); }} className="link mt-3 text-[13.5px]">{t('landing.demoAgain')}</button>
-            </div>
+    <div className="overflow-hidden rounded-[24px] border-[1.5px] border-ink bg-surface">
+      {/* Hazard tape: this is a demonstration, always visible. */}
+      <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-butter px-4 py-2 text-butter-ink">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em]"><span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-ink align-middle" />{t('landing.demoBadge')}</p>
+        <p className="hidden font-mono text-[11px] uppercase tracking-[0.12em] sm:block" aria-hidden>{t('landing.demoStep', { n: stage + 1 })}</p>
+      </div>
+
+      <div className="grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        {/* Lumo's side: who's talking + where we are */}
+        <div className="flex flex-col gap-5 border-b border-line p-5 sm:p-6 md:border-b-0 md:border-r">
+          <div className="flex items-center gap-3 md:flex-col md:items-start">
+            <Mascot pose={pose} size={reduce ? 96 : 112} className="md:!h-[150px] md:!w-[150px]" />
+            <AnimatePresence mode="wait">
+              <motion.p key={say} {...fade} transition={{ duration: 0.2 }} aria-live="polite" className="t-say !text-[19px] sm:!text-[22px]">{say}</motion.p>
+            </AnimatePresence>
           </div>
-        )}
-      </div>
+          <ol className="mt-auto grid grid-cols-4 gap-1.5 md:grid-cols-1 md:gap-0" aria-label={t('landing.demoStep', { n: stage + 1 })}>
+            {steps.map((s, i) => (
+              <li key={s} aria-current={i === stage ? 'step' : undefined} className={clsx('md:flex md:items-center md:gap-3 md:border-t md:border-line md:py-2.5', i > stage && 'opacity-45')}>
+                <span className={clsx('block h-1 rounded-full md:hidden', i <= stage ? 'bg-accent' : 'bg-ink/15')} aria-hidden />
+                <span className="sr-only md:not-sr-only md:font-mono md:text-[11px] md:text-muted">0{i + 1}</span>
+                <span className={clsx('sr-only md:not-sr-only md:text-[14px]', i === stage && 'md:font-semibold')}>{s}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-      <div className="mt-5 flex items-center justify-center gap-4">
-        <button onClick={() => decide('pass')} disabled={done} aria-label={t('landing.demoPass')} className="grid h-14 w-14 place-items-center rounded-full border-[1.5px] border-ink/70 bg-surface transition active:translate-y-[1px] disabled:opacity-40">
-          <Icon name="x" size={22} strokeWidth={2.2} />
-        </button>
-        <button onClick={() => decide('like')} disabled={done} aria-label={t('landing.demoLike')} className="grid h-16 w-16 place-items-center rounded-full bg-accent text-on-accent shadow-[inset_0_-3px_0_rgb(0_0_0/0.18)] transition active:translate-y-[1px] disabled:opacity-40">
-          <Icon name="heart" size={25} filled />
-        </button>
-      </div>
-      <p className="mt-3 text-center text-[12.5px] text-muted">{t('landing.demoHint')}</p>
+        {/* The visitor's side: one action per stage */}
+        <div ref={panelRef} tabIndex={-1} className="min-h-[420px] p-5 outline-none sm:p-6" aria-label={steps[stage]} role="group">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={`${stage}-${offerIdx}`} {...fade} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
+              {stage === 0 && (
+                <div>
+                  <article className="rounded-[18px] border border-line bg-bg">
+                    <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-ink font-display text-[18px] font-bold text-bg" aria-hidden>{offer.initial}</span>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold">{offer.company}</p>
+                        <p className="t-label !text-[10px]">{t('landing.demoSource')} · {t('landing.example')}</p>
+                      </div>
+                    </div>
+                    <div className="px-4 py-4">
+                      <h3 className="font-display text-[28px] font-bold uppercase leading-[0.98]">{offer.title[locale]}</h3>
+                      <p className="mt-2 text-[14px] text-muted">{offer.meta[locale]}{offer.pay ? ` · ${offer.pay}` : ''}</p>
+                      <p className="mt-3 text-[14.5px] leading-relaxed">{offer.mission[locale]}</p>
+                      <p className="mt-4 border-l-[3px] border-accent pl-3 text-[14.5px] leading-snug"><span className="t-label mb-0.5 block">{t('landing.demoWhy')}</span>{offer.why[locale]}</p>
+                    </div>
+                  </article>
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <Button variant="secondary" onClick={() => setOfferIdx((i) => (i + 1) % OFFERS.length)} icon={<Icon name="x" size={18} />}>{t('landing.demoPass')}</Button>
+                    <Button onClick={() => setStage(1)} icon={<Icon name="heart" size={18} />}>{t('landing.demoLike')}</Button>
+                  </div>
+                </div>
+              )}
 
-      {/* What Lumo does after a right swipe */}
-      <div className="mt-4 min-h-[52px]" aria-live="polite">
-        <AnimatePresence mode="wait">
-          {prep && (
-            <motion.div key={prep.company} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3 rounded-[14px] bg-ink px-3.5 py-2.5 text-bg">
-              <span className="font-wordmark text-[14px] leading-none text-butter">lumo</span>
-              <span className="text-[13px] font-medium">{prep.company} · {steps[Math.min(prep.step, 2)]}</span>
-              <span className="ml-auto flex gap-1">{[0, 1, 2].map((k) => <span key={k} className={clsx('h-1.5 w-4 rounded-full', k <= prep.step - 1 || prep.step >= 3 ? 'bg-butter' : 'bg-bg/20')} />)}</span>
+              {stage === 1 && (
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Segmented label={t('landing.demoCvLabel')} value={view} onChange={setView} options={[{ value: 'before', label: t('landing.demoBefore') }, { value: 'after', label: t('landing.demoAfter') }]} size="sm" />
+                    <p className="t-small">{t('landing.demoChanges', { n: offer.cv.length })}</p>
+                  </div>
+                  <div className="mt-4 rounded-[6px] border border-line bg-surface px-4 py-4 shadow-card" aria-live="polite">
+                    <p className="font-display text-[18px] font-bold uppercase leading-none">Camille Martin</p>
+                    <p className="t-label mt-1 !text-[10px]">{t('landing.example')}</p>
+                    <ul className="mt-4 space-y-3">
+                      {offer.cv.map((c, i) => (
+                        <li key={i} className="text-[14.5px] leading-snug">
+                          {view === 'before' ? (
+                            <span className="text-muted">{c.before[locale]}</span>
+                          ) : (
+                            <>
+                              <span className="marker font-medium">{c.after[locale]}</span>
+                              <span className="mt-1 block text-[12.5px] text-muted"><span className="line-through decoration-ink/40">{c.before[locale]}</span> · {c.reason[locale]}</span>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="mt-5 flex justify-between gap-3">
+                    <Button variant="ghost" onClick={() => setStage(0)} icon={<Icon name="arrowLeft" size={17} />}>{t('landing.demoBack')}</Button>
+                    <Button onClick={() => setStage(2)} icon={<Icon name="arrowRight" size={17} />}>{t('landing.demoToDossier')}</Button>
+                  </div>
+                </div>
+              )}
+
+              {stage === 2 && (
+                <div>
+                  <p className="t-label">{t('landing.demoDossier', { company: offer.company })}</p>
+                  <ul className="mt-2">
+                    {[[t('landing.demoDoc1'), t('landing.demoDoc1d')], [t('landing.demoDoc2'), t('landing.demoDoc2d')], [t('landing.demoDoc3'), t('landing.demoDoc3d')]].map(([a, b]) => (
+                      <li key={a} className="row">
+                        <Icon name="file" size={18} className="shrink-0 text-muted" />
+                        <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{a}</span><span className="block text-[13px] text-muted">{b}</span></span>
+                        <Icon name="check" size={17} className="shrink-0 text-success" />
+                      </li>
+                    ))}
+                  </ul>
+                  <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-ink/20 bg-bg p-4">
+                    <Checkbox checked={checked} onChange={setChecked} label={t('landing.demoConsent', { company: offer.company })} describedBy={hintId} />
+                    <span className="pt-0.5 text-[14.5px] font-medium leading-snug" aria-hidden>{t('landing.demoConsent', { company: offer.company })}</span>
+                  </label>
+                  <p id={hintId} className={clsx('mt-2 text-[12.5px]', checked ? 'invisible' : 'text-muted')}>{t('landing.demoConsentHint')}</p>
+                  <div className="mt-3 flex justify-between gap-3">
+                    <Button variant="ghost" onClick={() => setStage(1)} icon={<Icon name="arrowLeft" size={17} />}>{t('landing.demoBack')}</Button>
+                    <Button disabled={!checked} onClick={() => { setSendStep(0); setStage(3); }} icon={<Icon name="send" size={17} />}>{t('landing.demoAuthorize')}</Button>
+                  </div>
+                </div>
+              )}
+
+              {stage === 3 && (
+                <div>
+                  <ol className="space-y-0" aria-live="polite">
+                    {[t('landing.demoSend1'), t('landing.demoSend2'), t('landing.demoSend3')].map((s, i) => (
+                      <li key={s} className={clsx('row transition-opacity', i < sendStep ? 'opacity-100' : i === sendStep ? 'opacity-70' : 'opacity-30')}>
+                        <span className={clsx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px]', i < sendStep ? 'border-ink bg-ink text-bg' : 'border-ink/30')}>
+                          {i < sendStep && <Icon name="check" size={13} strokeWidth={2.8} />}
+                        </span>
+                        <span className="text-[14.5px]">{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {done && (
+                    <motion.div {...fade} className="mt-5 rounded-[16px] border-[1.5px] border-dashed border-ink/40 bg-bg p-5">
+                      <p className="t-label">{t('landing.demoBadge')}</p>
+                      <p className="mt-2 font-display text-[26px] font-bold uppercase leading-none">{t('landing.demoSentTitle')}</p>
+                      <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{t('landing.demoSentBody')}</p>
+                      <div className="mt-5 flex flex-wrap gap-3">
+                        <Button variant="secondary" onClick={restart} icon={<Icon name="refresh" size={17} />}>{t('landing.demoAgain')}</Button>
+                        <CtaLink to="/signup" size="md">{t('landing.demoReal')}</CtaLink>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              )}
             </motion.div>
-          )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

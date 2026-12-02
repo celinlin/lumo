@@ -119,11 +119,12 @@ export async function politeText(url: string, o: FetchOpts = {}): Promise<{ body
  * refuses HEAD. Polite (same per-host cap/spacing), SSRF-guarded on every hop, never retried aggressively.
  * Returns the final status, final URL and (for GET) the first 200 kB of the body.
  */
-export async function probeUrl(url: string, timeoutMs = 12000): Promise<{ status: number; finalUrl: string; body: string }> {
+export async function probeUrl(url: string, timeoutMs = 12000): Promise<{ status: number; finalUrl: string; body: string; chain: string[] }> {
   const host = new URL(url).host;
   await acquire(host);
   try {
     const signal = AbortSignal.timeout(timeoutMs);
+    const chain: string[] = [url];
     const go = async (method: 'HEAD' | 'GET') => {
       let current = url;
       for (let hop = 0; ; hop++) {
@@ -133,6 +134,7 @@ export async function probeUrl(url: string, timeoutMs = 12000): Promise<{ status
         if (!loc || hop >= MAX_REDIRECTS) return { r, current };
         await r.body?.cancel().catch(() => {});
         current = new URL(loc, current).toString();
+        if (!chain.includes(current)) chain.push(current);
       }
     };
     let { r, current } = await go('HEAD');
@@ -142,7 +144,7 @@ export async function probeUrl(url: string, timeoutMs = 12000): Promise<{ status
       ({ r, current } = await go('GET'));
     }
     const body = r.ok ? (await r.text()).slice(0, 200_000) : (await r.body?.cancel().catch(() => {}), '');
-    return { status: r.status, finalUrl: current, body };
+    return { status: r.status, finalUrl: current, body, chain };
   } finally {
     release(host);
   }

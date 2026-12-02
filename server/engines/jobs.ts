@@ -223,7 +223,9 @@ export async function checkOfferUrl(url: string): Promise<UrlVerdict> {
     const r = await probeUrl(url);
     if (r.status === 404 || r.status === 410) return { verdict: 'expired', reason: `http_${r.status}`, httpStatus: r.status };
     if (r.status >= 200 && r.status < 300) {
-      if (/[?&]error=true\b/.test(r.finalUrl)) return { verdict: 'expired', reason: 'redirected_to_listing', httpStatus: r.status };
+      // Closed ATS postings redirect to the board (Greenhouse: ?error=true, sometimes then on to the employer's site).
+      if (r.chain.some((u) => /[?&]error=true\b/.test(u))) return { verdict: 'expired', reason: 'redirected_to_listing', httpStatus: r.status };
+      if (redirectedAway(url, r.finalUrl)) return { verdict: 'expired', reason: 'redirected_away', httpStatus: r.status };
       const jp = extractJobPostings(r.body)[0] as any;
       if (jp?.validThrough && !isNaN(Date.parse(jp.validThrough)) && Date.parse(jp.validThrough) < Date.now()) return { verdict: 'expired', reason: 'valid_through_past', httpStatus: r.status };
       if (GONE_MARKERS.test(r.body.replace(/<[^>]+>/g, ' '))) return { verdict: 'expired', reason: 'gone_marker', httpStatus: r.status };
@@ -232,6 +234,18 @@ export async function checkOfferUrl(url: string): Promise<UrlVerdict> {
     return { verdict: 'unknown', reason: `http_${r.status}`, httpStatus: r.status };
   } catch (e: any) {
     return { verdict: 'unknown', reason: String(e?.message || e).slice(0, 80) };
+  }
+}
+
+/** The offer URL carried a job id, and we landed on a page without it at the root / careers index: the offer is gone. */
+function redirectedAway(original: string, final: string) {
+  try {
+    const a = new URL(original), b = new URL(final);
+    const id = (a.pathname + a.search).match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{5,})/i)?.[1];
+    if (!id || (b.pathname + b.search).includes(id)) return false;
+    return b.pathname.split('/').filter(Boolean).length <= 1;
+  } catch {
+    return false;
   }
 }
 

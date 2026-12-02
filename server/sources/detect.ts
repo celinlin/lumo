@@ -90,18 +90,44 @@ export function slugCandidates(input: string): string[] {
  */
 export async function probeSlugs(input: string): Promise<Detected | null> {
   const enc = encodeURIComponent;
-  const probes: { ats: string; test: (s: string) => Promise<boolean> }[] = [
-    { ats: 'greenhouse', test: async (s) => ((await politeJSON(`https://boards-api.greenhouse.io/v1/boards/${enc(s)}/jobs`, { retries: 0, timeoutMs: 8000 })).jobs || []).length > 0 },
-    { ats: 'lever', test: async (s) => ((await politeJSON(`https://api.lever.co/v0/postings/${enc(s)}?mode=json&limit=1`, { retries: 0, timeoutMs: 8000 })) || []).length > 0 },
-    { ats: 'ashby', test: async (s) => ((await politeJSON(`https://api.ashbyhq.com/posting-api/job-board/${enc(s)}`, { retries: 0, timeoutMs: 8000 })).jobs || []).length > 0 },
-    { ats: 'smartrecruiters', test: async (s) => ((await politeJSON(`https://api.smartrecruiters.com/v1/companies/${enc(s)}/postings?limit=1`, { retries: 0, timeoutMs: 8000 })).totalFound || 0) > 0 },
-    { ats: 'recruitee', test: async (s) => ((await politeJSON(`https://${enc(s)}.recruitee.com/api/offers/`, { retries: 0, timeoutMs: 8000 })).offers || []).length > 0 },
-    { ats: 'teamtailor', test: async (s) => /<item>/.test((await politeText(`https://${enc(s)}.teamtailor.com/jobs.rss`, { retries: 0, timeoutMs: 8000, accept: 'application/rss+xml' })).body) },
+  const opts = { retries: 0, timeoutMs: 8000 };
+  // Each probe returns the board's own words (board name, titles, descriptions — never its URLs) or null when empty.
+  const probes: { ats: string; read: (s: string) => Promise<string | null> }[] = [
+    { ats: 'greenhouse', read: async (s) => {
+      const jobs = (await politeJSON(`https://boards-api.greenhouse.io/v1/boards/${enc(s)}/jobs?content=true`, opts)).jobs || [];
+      if (!jobs.length) return null;
+      const board = await politeJSON(`https://boards-api.greenhouse.io/v1/boards/${enc(s)}`, opts).catch(() => null);
+      return [board?.name, ...jobs.slice(0, 5).flatMap((j: any) => [j.company_name, j.title, String(j.content || '').slice(0, 3000)])].join(' ');
+    } },
+    { ats: 'lever', read: async (s) => {
+      const list = (await politeJSON(`https://api.lever.co/v0/postings/${enc(s)}?mode=json&limit=5`, opts)) || [];
+      return list.length ? list.map((j: any) => `${j.text} ${j.descriptionPlain || ''} ${j.additionalPlain || ''}`).join(' ') : null;
+    } },
+    { ats: 'ashby', read: async (s) => {
+      const jobs = (await politeJSON(`https://api.ashbyhq.com/posting-api/job-board/${enc(s)}`, opts)).jobs || [];
+      return jobs.length ? jobs.slice(0, 5).map((j: any) => `${j.title} ${String(j.descriptionPlain || '').slice(0, 3000)}`).join(' ') : null;
+    } },
+    { ats: 'smartrecruiters', read: async (s) => {
+      const r = await politeJSON(`https://api.smartrecruiters.com/v1/companies/${enc(s)}/postings?limit=5`, opts);
+      return (r.content || []).length ? (r.content || []).map((p: any) => `${p.company?.name || ''} ${p.name}`).join(' ') : null;
+    } },
+    { ats: 'recruitee', read: async (s) => {
+      const offers = (await politeJSON(`https://${enc(s)}.recruitee.com/api/offers/`, opts)).offers || [];
+      return offers.length ? offers.slice(0, 5).map((o: any) => `${o.company_name || ''} ${o.title} ${String(o.description || '').slice(0, 2000)}`).join(' ') : null;
+    } },
+    { ats: 'teamtailor', read: async (s) => {
+      const body = (await politeText(`https://${enc(s)}.teamtailor.com/jobs.rss`, { ...opts, accept: 'application/rss+xml' })).body;
+      return /<item>/.test(body) ? body.replace(/<link>[^<]*<\/link>|<guid>[^<]*<\/guid>/g, ' ').slice(0, 20000) : null;
+    } },
   ];
+  const compact = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   for (const slug of slugCandidates(input)) {
+    const needle = compact(slug);
     for (const p of probes) {
       try {
-        if (await p.test(slug)) return { ats: p.ats, token: slug, evidence: 'slug-probe' };
+        const words = await p.read(slug);
+        // The board must name the company itself: a slug alone is not proof ("example" on Greenhouse is a demo company).
+        if (words && needle.length >= 3 && compact(words).includes(needle)) return { ats: p.ats, token: slug, evidence: 'slug-probe' };
       } catch {}
     }
   }

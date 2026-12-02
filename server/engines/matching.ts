@@ -27,6 +27,8 @@ const LANG_FR: Record<string, [string, string]> = { english: ['anglais', 'Englis
 const lbl = (m: Record<string, [string, string]>, v: string | null | undefined, loc: Locale) => (v && m[v] ? m[v][loc === 'fr' ? 0 : 1] : v || '');
 
 const SENIORITY_RANK = { intern: 0, apprentice: 0, junior: 1, mid: 2, senior: 3, lead: 4 } as const;
+const GENERIC_SKILLS = new Set(['sales', 'marketing', 'finance', 'hr', 'legal', 'communication', 'leadership', 'research', 'writing', 'strategy', 'consulting', 'customer success', 'stakeholder management', 'problem solving', 'negotiation', 'event management', 'supply chain', 'digital transformation', 'accounting']);
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /* ───────────── Tiers (what the UI shows instead of a percentage) ───────────── */
 export type TierKey = 'strong' | 'check' | 'stretch';
@@ -85,6 +87,19 @@ const duration = (months: number, loc: Locale) => {
   const y = Math.round(months / 12);
   return L(loc, `${y} an${y > 1 ? 's' : ''}`, `${y} year${y > 1 ? 's' : ''}`);
 };
+
+const factsCache = new WeakMap<Passport, { candRaw: string[]; candText: string; cand: Set<string>; months: Map<string, number>; speaks: Set<string>; seniority: number }>();
+/** Candidate-side facts, computed once per passport object (matching runs over hundreds of offers). */
+function candidateFacts(p: Passport) {
+  let f = factsCache.get(p);
+  if (!f) {
+    const candRaw = candidateSkillSet(p);
+    const candText = [p.profile.headline, p.profile.summary, ...p.experiences.flatMap((e) => [e.title, e.description || '', ...e.achievements])].join('\n');
+    f = { candRaw, candText, cand: new Set([...candRaw.map(canonicalSkill), ...extractSkills(candText)]), months: skillMonths(p), speaks: candidateLanguages(p), seniority: candidateSeniority(p) };
+    factsCache.set(p, f);
+  }
+  return f;
+}
 
 /** Languages the candidate can work in: documented ones + the language their own passport is written in. */
 function candidateLanguages(p: Passport): Set<string> {
@@ -269,7 +284,7 @@ export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale
     if (mode.ok === false && !location.viaRemote) add('remote', L(loc, `Poste ${lbl(REMOTE_FR, job.remote, loc)}, tu cherches ${lbl(REMOTE_FR, prefs.remote, loc)}`, `${lbl(REMOTE_FR, job.remote, loc)} role, you want ${lbl(REMOTE_FR, prefs.remote, loc)}`), mode.close);
   }
   // Must-have language: required by the posting (explicitly, or by being written in it) and absent from the profile.
-  const speaks = candidateLanguages(p);
+  const speaks = candidateFacts(p).speaks;
   const required = new Set(requiredLanguages(job.descriptionText));
   const written = postingLanguage(job.descriptionText);
   if (written && written !== 'english' && written !== 'french') required.add(written);
@@ -309,10 +324,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const jobText = `${job.title}\n${job.descriptionText}`;
   const { required, mentioned } = requiredSkillsOf(job);
   const jobSkills = [...required, ...mentioned].filter((s) => !LANG_FR[s]);
-  const candRaw = candidateSkillSet(p);
-  const candText = [p.profile.headline, p.profile.summary, ...p.experiences.flatMap((e) => [e.title, e.description || '', ...e.achievements])].join('\n');
-  const cand = new Set([...candRaw.map(canonicalSkill), ...extractSkills(candText)]);
-  const months = skillMonths(p);
+  const { candRaw, candText, cand, months } = candidateFacts(p);
 
   // Own wording for skills the candidate has, the posting's wording for the ones they lack.
   const candLabel = new Map<string, string>();
@@ -328,7 +340,10 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
     if (from) transfer.set(s, from);
   }
   const missingKeys = jobSkills.filter((s) => !cand.has(s) && !transfer.has(s));
-  const missingRequired = missingKeys.filter((s) => reqSet.has(s));
+  // Function words ("work with Sales", "report to Finance") are often team names, not skills asked of the candidate:
+  // they only count as a missing requirement when the title itself names them.
+  const titleSkills = new Set(extractSkills(job.title));
+  const missingRequired = missingKeys.filter((s) => reqSet.has(s) && (!GENERIC_SKILLS.has(s) || titleSkills.has(s)));
   const matched = matchedKeys.map((s) => label(s, true));
   const missingSkills = missingKeys.map((s) => label(s, false));
   // Required skills weigh 1, merely mentioned ones 0.4; transferable skills earn half credit.
@@ -350,7 +365,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   // Seniority
   const jobSen = seniorityOf(job.title, job.descriptionText);
   const js = SENIORITY_RANK[jobSen];
-  const cs = candidateSeniority(p);
+  const cs = candidateFacts(p).seniority;
   const diff = js - cs;
   const senScore = diff <= 0.5 && diff >= -1.5 ? 1 : diff > 0.5 ? Math.max(0, 1 - diff * 0.35) : 0.7;
 
@@ -408,9 +423,11 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
     const m = months.get(s);
     const name = label(s, true);
     const asked = reqSet.has(s) ? L(loc, 'demandé ici', 'asked for here') : L(loc, 'mentionné dans l\'annonce', 'mentioned in the posting');
-    return m && m >= 3 ? L(loc, `Tu as ${duration(m, loc)} en ${name}, ${asked}`, `You have ${duration(m, loc)} of ${name}, ${asked}`) : L(loc, `${name} figure dans ton profil, ${asked}`, `${name} is in your profile, ${asked}`);
+    return m && m >= 3 ? L(loc, `Tu as ${duration(m, loc)} en ${name}, ${asked}`, `You have ${duration(m, loc)} of ${name}, ${asked}`) : L(loc, `${cap(name)} figure dans ton profil, ${asked}`, `${cap(name)} is in your profile, ${asked}`);
   };
-  const orderedMatched = [...matchedKeys].sort((a, b) => Number(reqSet.has(b)) - Number(reqSet.has(a)) || (months.get(b) || 0) - (months.get(a) || 0));
+  // Lead with the strongest fact: a requested skill practised the longest (a year+ beats a short internship).
+  const weight = (s: string) => (reqSet.has(s) ? 1 : 0.5) * (1 + Math.min(months.get(s) || 0, 60) / 12) * (GENERIC_SKILLS.has(s) && !titleSkills.has(s) ? 0.5 : 1);
+  const orderedMatched = [...matchedKeys].sort((a, b) => weight(b) - weight(a));
   if (orderedMatched[0]) strengths.push(skillReason(orderedMatched[0]));
   const relevantExp = p.experiences.find((e) => jobFam && titleFamily(e.title) === jobFam);
   if (relevantExp) strengths.push(L(loc, `Ton poste de ${relevantExp.title} chez ${relevantExp.company} est le même métier`, `Your ${relevantExp.title} role at ${relevantExp.company} is the same line of work`));
@@ -425,8 +442,8 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   if (top && prefs.salaryMin && top >= prefs.salaryMin) strengths.push(L(loc, `Salaire affiché au-dessus de ton minimum`, `Stated salary above your minimum`));
   if (sectorHit) strengths.push(L(loc, 'Dans un secteur que tu as choisi', 'In a sector you picked'));
 
-  const gaps = missingRequired.slice(0, 3).map((s) => L(loc, `${label(s, false)} est demandé et n'apparaît pas encore dans ton profil`, `${label(s, false)} is required and isn't in your profile yet`));
-  for (const s of missingKeys.filter((x) => !reqSet.has(x)).slice(0, Math.max(0, 2 - gaps.length))) gaps.push(L(loc, `${label(s, false)} est mentionné, pas encore dans ton profil`, `${label(s, false)} is mentioned, not in your profile yet`));
+  const gaps = missingRequired.slice(0, 3).map((s) => L(loc, `${cap(label(s, false))} est demandé et n'apparaît pas encore dans ton profil`, `${cap(label(s, false))} is required and isn't in your profile yet`));
+  for (const s of missingKeys.filter((x) => !reqSet.has(x) && !GENERIC_SKILLS.has(x)).slice(0, Math.max(0, 2 - gaps.length))) gaps.push(L(loc, `${cap(label(s, false))} est mentionné, pas encore dans ton profil`, `${cap(label(s, false))} is mentioned, not in your profile yet`));
   if (diff > 0.5) gaps.push(L(loc, 'Le poste demande plus d\'expérience que ton parcours actuel', 'The role asks for more experience than your track record'));
   if (langMissing.length && !hard.blockers.some((b) => b.key === 'language')) gaps.push(L(loc, `Demande ${langMissing.map((l) => lbl(LANG_FR, l, loc)).join(', ')}`, `Requires ${langMissing.map((l) => lbl(LANG_FR, l, loc)).join(', ')}`));
 
