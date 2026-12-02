@@ -40,7 +40,9 @@ export async function rateLimit(c: Context, next: Next) {
   const path = c.req.path;
   if (!path.startsWith('/api/') || path === '/api/health') return next();
   const rule = RULES.find((r) => (!r.m || r.m === c.req.method) && r.p.test(path))!;
-  const r = hit(`${rule.name}:${clientIp(c)}`, rule.limit, rule.windowMs);
+  // Local development drives every page from one IP (HMR, audits, e2e): relax only the general budget there.
+  const limit = rule.name === 'default' && process.env.NODE_ENV !== 'production' ? rule.limit * 20 : rule.limit;
+  const r = hit(`${rule.name}:${clientIp(c)}`, limit, rule.windowMs);
   if (!r.ok) {
     c.header('Retry-After', String(r.retry));
     return c.json({ error: 'rate_limited', retryAfter: r.retry }, 429);

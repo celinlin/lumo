@@ -1,0 +1,20 @@
+// node scripts/octo3d/sheet.mjs [out.png] [poses,comma] — quick review sheet of 3D poses on oatmeal
+import { build } from 'esbuild';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PW || 'playwright');
+const out = process.argv[2] || '/tmp/claude-0/octo3d.png';
+const poses = (process.argv[3] || 'idle,wave,explore,write,send,celebrate,blocked,rest').split(',');
+const r = await build({ entryPoints: ['scripts/octo3d/entry.ts'], bundle: true, write: false, format: 'iife', target: 'es2020' });
+const js = r.outputFiles[0].text;
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 300 * Math.min(4, poses.length), height: 300 * Math.ceil(poses.length / 4) } });
+p.on('console', (m) => m.type() === 'error' && console.error(m.text()));
+p.on('pageerror', (e) => console.error(e.message));
+await p.setContent('<html><body style="margin:0;background:#F5EFDF;display:flex;flex-wrap:wrap"></body></html>');
+await p.addScriptTag({ content: js });
+await p.evaluate((poses) => { for (const n of poses) { const i = new Image(); i.src = window.renderPose(n, 600); i.width = i.height = 300; document.body.appendChild(i); } }, poses);
+await p.waitForTimeout(300);
+await p.screenshot({ path: out });
+await b.close();
+console.log('ok', out);
