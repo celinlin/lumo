@@ -31,8 +31,9 @@ import crypto from 'node:crypto';
  *  5. "sent_confirmed" only after a confirmation is observed on the destination; proof (screenshot + reference) stored.
  */
 
-interface FillContext {
-  firstName: string; lastName: string; email: string; phone: string; city: string; linkedin?: string; website?: string;
+export interface FillContext {
+  firstName: string; lastName: string; email: string; phone: string; city: string; country?: string;
+  linkedin?: string; website?: string; currentCompany?: string; currentTitle?: string;
   cvPath: string; letterPath?: string | null; letterText?: string | null;
   answers: { key: string; question: string; answer: string | null }[];
 }
@@ -41,120 +42,255 @@ const KEY_HINTS: Record<string, RegExp> = {
   why_company: /(why .*(join|work|company|us)|pourquoi .*(rejoindre|entreprise|nous))/i,
   why_role: /(why .*(role|position|job)|pourquoi .*(poste|ce r[oô]le))/i,
   relevant_experience: /(relevant experience|exp[ée]riences? pertinentes?|tell us about your experience)/i,
-  availability: /(start date|available|availability|notice period|disponibilit|date de d[ée]but|pr[ée]avis)/i,
-  work_authorization: /(authori[sz]ed to work|eligible to work|right to work|work permit|visa|sponsorship|autorisation de travail|permis de travail|autoris\S*\s+(à|a)\s+travailler)/i,
+  availability: /(start date|can you start|when (could|can|would) you (start|join)|available|availability|notice period|disponibilit|date de d[ée]but|pr[ée]avis|commencer)/i,
+  work_authorization: /(authori[sz]ed to work|eligible to work|right to work|work permit|autorisation de travail|permis de travail|autoris\S*\s+(à|a)\s+travailler)/i,
   salary_expectations: /(salary|compensation|pr[ée]tentions?|r[ée]mun[ée]ration|salaire)/i,
   linkedin: /linkedin/i,
 };
 
+const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+
 function answerFor(label: string, ctx: FillContext): string | null {
+  const l = norm(label);
+  // 1. exact question match (answers the user gave for this very form, remembered on retry)
+  for (const a of ctx.answers) if (a.answer && a.question && norm(a.question).slice(0, 40) && l.includes(norm(a.question).slice(0, 40))) return a.answer;
+  // 2. known question families
   for (const a of ctx.answers) {
-    if (!a.answer) continue;
-    if (KEY_HINTS[a.key]?.test(label)) return a.answer;
-    if (a.question && label.toLowerCase().includes(a.question.toLowerCase().slice(0, 30))) return a.answer;
+    if (!a.answer || !KEY_HINTS[a.key]?.test(label)) continue;
+    // Work authorization is country-specific: a validated answer about France/EU never answers "…to work in the UK/US…".
+    if (a.key === 'work_authorization' && mentionsOtherCountry(label)) continue;
+    // Visa sponsorship is a different question from authorization: never infer it.
+    if (a.key === 'work_authorization' && /sponsor/i.test(label)) continue;
+    return a.answer;
   }
   return null;
 }
 
+const OTHER_COUNTRIES = /\b(uk|u\.k\.|united kingdom|england|britain|us|u\.s\.|usa|united states|america|canada|australia|ireland|germany|deutschland|netherlands|spain|italy|switzerland|singapore|india|japan|brazil|mexico|israel|uae|dubai|royaume-uni|etats-unis|états-unis|allemagne|pays-bas|espagne|italie|suisse)\b/i;
+function mentionsOtherCountry(label: string) {
+  return OTHER_COUNTRIES.test(label) && !/\b(france|french|fran[cç]ais|eu|european union|union europ[ée]enne)\b/i.test(label);
+}
+
+/** Identity fields, recognised by their label in FR/EN (incl. "legal"/"preferred" variants). */
+function identityFor(label: string, ctx: FillContext): string | null {
+  const l = norm(label).replace(/\*/g, '');
+  const full = `${ctx.firstName} ${ctx.lastName}`.trim();
+  if (/(first|given|preferred first|legal first) ?name|^prenom|prenom/.test(l)) return ctx.firstName || null;
+  if (/(last|family|sur|legal last) ?name|^nom de famille|^nom$|^nom /.test(l)) return ctx.lastName || null;
+  if (/^(full )?name$|nom complet|^nom et prenom|^name |_systemfield_name/.test(l)) return full || null;
+  if (/e-?mail|courriel/.test(l)) return ctx.email || null;
+  if (/phone|telephone|mobile|portable/.test(l)) return ctx.phone || null;
+  if (/linkedin/.test(l)) return ctx.linkedin || null;
+  if (/(website|portfolio|site web|personal site|github)/.test(l)) return ctx.website || null;
+  if (/(current|present|actuel(le)?) (company|employer|entreprise|employeur)|^(company|organisation|organization)$/.test(l)) return ctx.currentCompany || null;
+  if (/(current|actuel) (title|role|poste)/.test(l)) return ctx.currentTitle || null;
+  if (/^country|^pays/.test(l)) return ctx.country || null;
+  if (/(location|city|ville|localisation|ou habites|where are you based)/.test(l) && !/relocat/.test(l)) return ctx.city || null;
+  return null;
+}
+
 async function detectBlockers(page: any) {
-  const captcha = await page.locator('iframe[src*="recaptcha"][title*="challenge" i], iframe[src*="hcaptcha"], .h-captcha, #px-captcha, [data-sandbox-captcha]').first().isVisible().catch(() => false);
-  if (captcha) throw new BlockedError('captcha', 'Le site demande une vérification humaine (CAPTCHA). Ouvre le lien officiel pour terminer toi-même : tes documents sont prêts.');
+  const captcha = await page.locator('iframe[src*="recaptcha"][title*="challenge" i], iframe[src*="hcaptcha"][title*="challenge" i], iframe[title*="hCaptcha challenge" i], #px-captcha, [data-sandbox-captcha]').first().isVisible().catch(() => false);
+  if (captcha) throw new BlockedError('captcha', 'Le site demande une vérification humaine (CAPTCHA). Je te laisse la main : ouvre le lien officiel, tes documents sont prêts.');
   const login = await page.locator('input[type="password"]').first().isVisible().catch(() => false);
   if (login) throw new BlockedError('auth_required', 'Le site demande de se connecter à un compte candidat. Connecte-toi sur le site officiel, puis relance l\'envoi.');
 }
 
-/** Generic hosted-form filler (Greenhouse-compatible markup; also used by the sandbox ATS). */
-async function fillAndSubmit(url: string, ctx: FillContext, proofDir: string) {
+/** Where the application form lives for each hosted ATS (posting URL → form URL). */
+export function formUrlFor(url: string) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'jobs.lever.co' && !/\/apply\/?$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/$/, '') + '/apply';
+    if (u.hostname === 'jobs.ashbyhq.com' && !/\/application\/?$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/$/, '') + '/application';
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+/** Label of a form control: <label for>, aria-labelledby, aria-label, wrapping label, or the nearest question container. */
+/**
+ * Label reader injected into every page as plain JS (addInitScript). Inline arrow functions given to
+ * evaluate() get wrapped by the TS toolchain with helpers that don't exist in the page, so the logic lives here.
+ */
+const LABEL_SCRIPT = String.raw`window.__lumoLabel = function (e) {
+  function t(n) { return ((n && (n.innerText || n.textContent)) || '').replace(/\s+/g, ' ').trim(); }
+  if (e.id) { var l = document.querySelector('label[for="' + CSS.escape(e.id) + '"]'); if (l && t(l)) return t(l); }
+  var by = e.getAttribute('aria-labelledby');
+  if (by) { var s = by.split(' ').map(function (id) { return t(document.getElementById(id)); }).join(' ').trim(); if (s) return s; }
+  if (e.getAttribute('aria-label')) return e.getAttribute('aria-label');
+  var wrap = e.closest('label'); if (wrap && t(wrap)) return t(wrap);
+  var box = e.closest('fieldset, [role="group"], .field, .application-question, .select__container, [class*="Field"], [class*="field-entry"], [class*="question" i]');
+  var lg = box && box.querySelector('legend, label, [class*="label" i], [class*="title" i]');
+  if (lg && t(lg)) return t(lg);
+  return e.getAttribute('placeholder') || e.getAttribute('name') || '';
+};`;
+
+async function labelOf(el: any): Promise<string> {
+  // A plain arrow with no inner named function survives the toolchain; the real logic is the injected script.
+  return ((await el.evaluate((e: any) => ((window as any).__lumoLabel ? (window as any).__lumoLabel(e) : ''), undefined, { timeout: 3000 }).catch(() => '')) as string) || '';
+}
+
+/**
+ * Generic hosted-form filler for official ATS application forms (Greenhouse, Lever, Ashby, sandbox) and
+ * similar. Fills only from validated data; unknown required questions → BlockedError (the user answers once,
+ * it's remembered). In rehearsal mode (APPLY_LIVE_SUBMISSIONS=false) it fills everything and stops before submit.
+ */
+export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: string, opts: { rehearsal?: boolean } = {}) {
+  const rehearsal = opts.rehearsal ?? !env.apply.liveSubmissions;
   const b = await browser();
-  const context = await b.newContext({ locale: 'fr-FR', userAgent: 'Mozilla/5.0 (LumoApplyAgent; +authorized-by-candidate)' });
+  const context = await b.newContext({ locale: 'fr-FR', userAgent: 'Mozilla/5.0 (X11; Linux x86_64) LumoApplyAgent/1.0 (+applying-on-behalf-of-candidate)' });
+  await context.addInitScript(LABEL_SCRIPT);
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   const log: string[] = [];
   let submitted = false;
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.waitForTimeout(600);
+    await page.goto(formUrlFor(url), { waitUntil: 'domcontentloaded', timeout: 40000 });
+    // Some boards show the posting first and the form behind an "Apply" button.
+    if (!(await page.locator('input[type="file"]').count())) {
+      const applyBtn = page.locator('a:has-text("Apply for this job"), a:has-text("Apply"), button:has-text("Apply"), a:has-text("Postuler"), button:has-text("Postuler")').first();
+      if (await applyBtn.count()) await applyBtn.click().catch(() => {});
+    }
+    await page.waitForSelector('input[type="file"]', { state: 'attached', timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(800);
     await detectBlockers(page);
-    const form = page.locator('form').filter({ has: page.locator('input[type="file"], input[name*="email" i], #email') }).first();
-    if (!(await form.count())) throw new BlockedError('form_not_found', 'Formulaire de candidature introuvable sur la page (site incompatible ou offre fermée).');
+    // Pin the form by position NOW: some ATS replace the file input once a CV is attached (Greenhouse),
+    // so a locator defined by "the form that has a file input" would stop matching after the upload.
+    const formIdx: number = await page.evaluate(() => Array.from(document.forms).findIndex((f) => !!f.querySelector('input[type="file"]')));
+    const scope = formIdx >= 0 ? page.locator('form').nth(formIdx) : page.locator('body');
+    if (!(await scope.locator('input[type="file"]').count())) throw new BlockedError('form_not_found', 'Je ne trouve pas le formulaire de candidature sur la page (site incompatible ou offre fermée).');
 
-    const fillIf = async (sel: string, value: string | undefined | null, name: string) => {
-      if (!value) return;
-      const el = form.locator(sel).first();
-      if ((await el.count()) && (await el.isVisible().catch(() => false))) {
-        await el.fill(value);
-        log.push(`champ ${name}`);
-      }
-    };
-    await fillIf('#first_name, input[name="first_name"], input[autocomplete="given-name"]', ctx.firstName, 'prénom');
-    await fillIf('#last_name, input[name="last_name"], input[autocomplete="family-name"]', ctx.lastName, 'nom');
-    await fillIf('#email, input[name="email"], input[type="email"]', ctx.email, 'email');
-    await fillIf('#phone, input[name="phone"], input[type="tel"]', ctx.phone, 'téléphone');
-    await fillIf('#candidate-location, input[name="location"]', ctx.city, 'ville');
-
-    // Uploads
-    const resume = form.locator('#resume, input[type="file"][name*="resume" i], input[type="file"][id*="resume" i]').first();
-    if (await resume.count()) {
-      await resume.setInputFiles(ctx.cvPath).catch(() => { throw new BlockedError('upload_failed', 'Le site a refusé le téléversement du CV. Réessaie ou envoie-le depuis le lien officiel.'); });
-      log.push('CV téléversé');
-    } else throw new BlockedError('no_resume_field', 'Aucun champ pour joindre le CV : formulaire non compatible.');
-    const cl = form.locator('#cover_letter, input[type="file"][name*="cover" i]').first();
-    if (ctx.letterPath && (await cl.count())) {
-      await cl.setInputFiles(ctx.letterPath);
-      log.push('lettre téléversée');
-    } else if (ctx.letterText) {
-      const clText = form.locator('textarea[name*="cover" i], #cover_letter_text').first();
-      if (await clText.count()) { await clText.fill(ctx.letterText); log.push('lettre collée'); }
+    // 1. CV upload — the file input labelled resume/CV, else the first one.
+    const files = scope.locator('input[type="file"]');
+    let resumeIdx = 0;
+    for (let i = 0; i < (await files.count()); i++) {
+      const f = files.nth(i);
+      const hint = norm(`${await f.getAttribute('id')} ${await f.getAttribute('name')} ${await labelOf(f)}`);
+      if (/resume|cv|curriculum|_systemfield_resume/.test(hint)) { resumeIdx = i; break; }
+    }
+    await files.nth(resumeIdx).setInputFiles(ctx.cvPath).catch(() => { throw new BlockedError('upload_failed', 'Le site a refusé le téléversement du CV. Réessaie ou envoie-le depuis le lien officiel.'); });
+    log.push('CV joint');
+    // Some ATS parse the CV right after upload and rewrite fields: wait until they're done before filling.
+    for (let w = 0; w < 15; w++) {
+      const busy = await page.getByText(/analy[sz]ing (your )?resume|parsing|analyse (du|de ton) cv|uploading/i).first().isVisible().catch(() => false);
+      if (!busy && w >= 2) break;
+      await page.waitForTimeout(800);
+    }
+    for (let i = 0; i < (await files.count()); i++) {
+      if (i === resumeIdx) continue;
+      const f = files.nth(i);
+      const hint = norm(`${await f.getAttribute('id')} ${await f.getAttribute('name')} ${await labelOf(f)}`);
+      if (/cover|motivation|lettre/.test(hint) && ctx.letterPath) { await f.setInputFiles(ctx.letterPath).catch(() => {}); log.push('lettre jointe'); }
     }
 
-    // Custom questions: every visible, empty, labelled control.
-    const controls = form.locator('input[type="text"], input[type="url"], input:not([type]), textarea, select');
-    const n = await controls.count();
+    // 2. Every visible text-like control, native select and combobox.
     const unknownRequired: string[] = [];
+    const filled: { el: any; value: string; label: string }[] = [];
+    const controls = scope.locator('input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="search"]), textarea, select');
+    const n = await controls.count();
     for (let i = 0; i < n; i++) {
+      try {
       const el = controls.nth(i);
-      if (!(await el.isVisible().catch(() => false))) continue;
-      const id = await el.getAttribute('id');
+      if (!(await el.count())) continue; // the form re-rendered and this control is gone
+      // Technical proxies (react-select "requiredInput", honeypots) are aria-hidden / out of the tab order.
+      if ((await el.getAttribute('aria-hidden')) === 'true' || (await el.getAttribute('tabindex')) === '-1') continue;
       const tag = await el.evaluate((e: any) => e.tagName.toLowerCase());
-      const current = tag === 'select' ? await el.inputValue().catch(() => '') : await el.inputValue().catch(() => '');
-      if (current) continue;
-      const label = ((id && (await form.locator(`label[for="${id}"]`).first().textContent().catch(() => ''))) || (await el.getAttribute('aria-label')) || (await el.getAttribute('placeholder')) || '').replace(/\s+/g, ' ').trim();
-      const required = (await el.getAttribute('required')) !== null || (await el.getAttribute('aria-required')) === 'true' || /\*\s*$/.test(label);
-      if (/linkedin/i.test(label) && ctx.linkedin) { await el.fill(ctx.linkedin); continue; }
-      if (/(website|portfolio|site)/i.test(label) && ctx.website) { await el.fill(ctx.website); continue; }
-      const ans = answerFor(label, ctx);
-      if (ans) {
+      const role = (await el.getAttribute('role')) || '';
+      const isCombo = role === 'combobox' || (await el.getAttribute('aria-autocomplete')) !== null || (await el.getAttribute('aria-haspopup')) === 'listbox';
+      // Combobox inputs can be 2–3px wide (the visible part is their container): check the box exists instead.
+      const shown = isCombo ? !!(await el.boundingBox().catch(() => null)) : await el.isVisible().catch(() => false);
+      if (process.env.LUMO_APPLY_DEBUG) console.log('[fill]', i, tag, role, 'shown=', shown, 'val=', await el.inputValue().catch(() => '?'), 'label=', (await labelOf(el)).slice(0, 50));
+      if (!shown) continue;
+      if (!isCombo && tag !== 'select' && (await el.inputValue().catch(() => ''))) continue; // already filled (e.g. CV parsing)
+      const rawLabel = (await labelOf(el)).slice(0, 200);
+      const label = rawLabel || (await el.getAttribute('name')) || (await el.getAttribute('id')) || '';
+      const required = (await el.getAttribute('required')) !== null || (await el.getAttribute('aria-required')) === 'true' || /\*/.test(label);
+      let value = identityFor(label, ctx) ?? identityFor(`${await el.getAttribute('name') || ''}`.replace(/^_systemfield_/, '').replace(/^urls\[(.+)\]$/, '$1'), ctx) ?? answerFor(label, ctx);
+      if (!value && /cover letter|lettre de motivation|additional information|informations? compl/i.test(label) && ctx.letterText && tag === 'textarea') value = ctx.letterText;
+      if (!value) { if (required) unknownRequired.push(label || '(question sans libellé)'); continue; }
+      try {
         if (tag === 'select') {
-          const opts: string[] = await el.locator('option').allTextContents();
-          const yes = /^(oui|yes|y|true)\b/i.test(ans) || /autoris|authori[sz]ed|citizen|eu/i.test(ans);
-          const pick = opts.find((o) => (yes ? /^(oui|yes)/i : /^(non|no)/i).test(o.trim()));
-          if (pick) await el.selectOption({ label: pick });
-          else if (required) unknownRequired.push(label);
-        } else await el.fill(ans);
-        log.push(`réponse « ${label.slice(0, 40)} »`);
-      } else if (required) unknownRequired.push(label || '(question sans libellé)');
+          const opts: string[] = (await el.locator('option').allTextContents()).map((o: string) => o.trim());
+          // Location dropdowns are often country lists: fall back to the candidate's country.
+          const pick = pickOption(opts, value) ?? (ctx.country && /location|country|pays|where/i.test(label) ? pickOption(opts, ctx.country) : null);
+          if (pick) await el.selectOption({ label: pick }); else if (required) unknownRequired.push(label);
+        } else if (isCombo) {
+          await el.click();
+          await el.fill(shortForCombo(value));
+          await page.waitForTimeout(900);
+          const options = page.locator('[role="option"]');
+          const texts: string[] = (await options.allTextContents()).map((o: string) => o.trim());
+          const pick = pickOption(texts, value);
+          if (pick) await options.nth(texts.indexOf(pick)).click();
+          else if (texts.length === 1) await options.first().click();
+          else { await el.fill(''); if (required) unknownRequired.push(label); continue; }
+        } else {
+          await el.fill(value);
+          filled.push({ el, value, label });
+        }
+        log.push(`« ${label.replace(/\*/g, '').slice(0, 50)} »`);
+      } catch {
+        if (required) unknownRequired.push(label);
+      }
+      } catch { /* control detached mid-render: skip it, the required check below still runs on visible fields */ }
     }
-    if (unknownRequired.length) throw new BlockedError('unknown_question', `Le formulaire pose ${unknownRequired.length} question${unknownRequired.length > 1 ? 's' : ''} obligatoire${unknownRequired.length > 1 ? 's' : ''} à laquelle je n'ai pas de réponse validée : ${unknownRequired.map((l) => `« ${l} »`).join(', ')}.`, { questions: unknownRequired });
 
-    // Consent checkboxes that are required (privacy acknowledgement) — the user consented when authorizing.
-    const boxes = form.locator('input[type="checkbox"][required]');
-    for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check().catch(() => {});
+    // 3. Radio groups (yes/no questions) — only from validated answers.
+    const groups = await scope.locator('fieldset:has(input[type="radio"]), [role="radiogroup"]').all();
+    for (const g of groups) {
+      if (!(await g.isVisible().catch(() => false))) continue;
+      if (await g.locator('input[type="radio"]:checked').count()) continue;
+      const label = ((await g.locator('legend, [class*="label" i]').first().innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+      const value = answerFor(label, ctx);
+      const radios = g.locator('label:has(input[type="radio"]), [role="radio"]');
+      const texts: string[] = (await radios.allTextContents()).map((t: string) => t.trim());
+      const pick = value ? pickOption(texts, value) : null;
+      if (pick) { await radios.nth(texts.indexOf(pick)).click(); log.push(`« ${label.slice(0, 50)} »`); }
+      else if (/\*/.test(label) || (await g.locator('input[required]').count())) unknownRequired.push(label || '(question à choix)');
+    }
+
+    if (unknownRequired.length) {
+      const uniq = [...new Set(unknownRequired.map((l) => l.replace(/\s*\*\s*$/, '').trim()))];
+      throw new BlockedError('unknown_question', `Le formulaire pose ${uniq.length} question${uniq.length > 1 ? 's' : ''} obligatoire${uniq.length > 1 ? 's' : ''} à laquelle je n'ai pas encore de réponse : ${uniq.map((l) => `« ${l} »`).join(', ')}. Réponds une fois, je m'en souviendrai.`, { questions: uniq, filled: log });
+    }
+
+    // Verify: a late script (CV parsing, re-render) must not have emptied what we typed.
+    await page.waitForTimeout(600);
+    for (const f of filled) {
+      const v = await f.el.inputValue().catch(() => null);
+      if (v === '') await f.el.fill(f.value).catch(() => {});
+    }
+
+    // 4. Required acknowledgement / consent checkboxes — the user consented when authorizing.
+    const boxes = scope.locator('input[type="checkbox"][required], input[type="checkbox"][aria-required="true"]');
+    for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check({ force: true }).catch(() => {});
 
     await detectBlockers(page);
-    const submit = form.locator('button[type="submit"], input[type="submit"], button:has-text("Submit"), button:has-text("Envoyer"), button:has-text("Postuler")').first();
-    if (!(await submit.count())) throw new BlockedError('no_submit', 'Bouton d\'envoi introuvable : formulaire non compatible.');
+    // Submit buttons are not always type=submit nor inside the <form> (Ashby, Lever): find them by their accessible name.
+    let submit = page.getByRole('button', { name: /submit( your)? application|envoyer (ma|la) candidature|soumettre|^submit$|^envoyer$|^postuler$/i }).last();
+    if (!(await submit.count())) submit = scope.locator('button[type="submit"], input[type="submit"]').last();
+    if (!(await submit.count())) throw new BlockedError('no_submit', 'Je ne trouve pas le bouton d\'envoi : formulaire non compatible.');
+
+    if (rehearsal) {
+      const shot = path.join(proofDir, `rehearsal-${Date.now()}.png`);
+      await page.screenshot({ path: shot, fullPage: true });
+      throw new BlockedError('rehearsal', 'Répétition : j\'ai rempli le formulaire officiel mais je n\'ai rien envoyé (l\'envoi réel est désactivé sur ce serveur).', { screenshot: shot, filled: log });
+    }
+
     await Promise.all([page.waitForLoadState('domcontentloaded').catch(() => {}), submit.click()]);
     submitted = true;
     // Confirmation must be observed, otherwise we do NOT claim success.
     const confirmed = await page
-      .waitForFunction(() => /thank you for applying|application (has been )?(received|submitted)|candidature (a bien été )?(reçue|envoyée|transmise)|merci pour ta candidature|merci pour votre candidature/i.test(document.body.innerText) || /confirmation|thank/i.test(location.pathname), null, { timeout: 25000 })
+      .waitForFunction(() => /thank you for (applying|your application)|application (has been )?(received|submitted)|we('ve| have) received your application|candidature (a bien été )?(reçue|envoyée|transmise)|merci pour (ta|votre) candidature/i.test(document.body.innerText) || /confirmation|thank/i.test(location.pathname), null, { timeout: 30000 })
       .then(() => true)
       .catch(() => false);
     await detectBlockers(page);
     const shot = path.join(proofDir, `proof-${Date.now()}.png`);
     await page.screenshot({ path: shot, fullPage: true });
     if (!confirmed) {
-      const errs = (await page.locator('[role="alert"], .error, .field-error').allTextContents().catch(() => [])).join(' ').trim();
-      throw new BlockedError('no_confirmation', `Envoi tenté mais aucune confirmation reçue du site${errs ? ` (message : ${errs.slice(0, 160)})` : ''}. Rien n'est marqué comme envoyé.`, { screenshot: shot });
+      const errs = (await page.locator('[role="alert"], .error, .field-error, [class*="error" i]').allTextContents().catch(() => [])).join(' ').replace(/\s+/g, ' ').trim();
+      throw new BlockedError('no_confirmation', `J'ai cliqué sur Envoyer mais le site n'a pas confirmé${errs ? ` (message : ${errs.slice(0, 160)})` : ''}. Rien n'est marqué comme envoyé.`, { screenshot: shot });
     }
     const bodyText: string = await page.evaluate(() => document.body.innerText);
     const reference = bodyText.match(/(r[ée]f[ée]rence|reference|confirmation)\s*(n[°o]\.?|#|:)?\s*([A-Z0-9-]{5,})/i)?.[3] || null;
@@ -167,6 +303,20 @@ async function fillAndSubmit(url: string, ctx: FillContext, proofDir: string) {
     await context.close();
   }
 }
+
+/** Pick the option matching a validated answer: yes/no semantics first, then text containment. */
+function pickOption(options: string[], value: string): string | null {
+  const v = norm(value);
+  const clean = options.filter((o) => o && !/^(select|choisir|sélectionner|please select|--)/i.test(o));
+  const yes = /^(oui|yes|y|true)\b/.test(v) || /(autoris|authori[sz]ed|citoyen|citizen|nationalite)/.test(v);
+  const no = /^(non|no|n|false)\b/.test(v);
+  if (yes || no) {
+    const hit = clean.find((o) => (yes ? /^(oui|yes)\b/i : /^(non|no)\b/i).test(o.trim()));
+    if (hit) return hit;
+  }
+  return clean.find((o) => norm(o) === v) || clean.find((o) => norm(o).includes(v) || v.includes(norm(o))) || null;
+}
+const shortForCombo = (v: string) => v.split(/[,(—-]/)[0].trim().slice(0, 40);
 
 async function applyHandler(t: Task) {
   const { applicationId, authorizationId } = t.payload as { applicationId: string; authorizationId: string };
@@ -234,7 +384,7 @@ async function applyHandler(t: Task) {
         await receiptPng(shot, { connector: apiConn.conn.label, company: job.company.name, title: job.title, reference: r.reference, at: new Date().toISOString(), fields: r.log, response: r.receipt });
         return { screenshot: shot, reference: r.reference, finalUrl: r.finalUrl, log: r.log, excerpt: r.excerpt };
       })()
-    : await fillAndSubmit(target, fillCtx, tmp);
+    : await fillAndSubmit(target, fillCtx, tmp, { rehearsal: ch.channel === 'sandbox' ? false : undefined }); // the test ATS is ours: always a real submit
   // ──
 
   // Persist exactly what was sent (immutable copies) + proof.

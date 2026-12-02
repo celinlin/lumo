@@ -24,10 +24,13 @@ export function channelFor(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'> & {
   // Official application API, when the employer gave us its key for this board.
   const api = job.id ? apiConnectorForJob(job.id) : null;
   if (api) return { channel: 'auto', connector: api.conn.id, label: { fr: `Envoi direct · ${api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever'}`, en: `Direct · ${api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever'}` }, reason: '' };
-  if (job.atsType === 'greenhouse') {
+  // Official hosted application forms filled by Lumo's browser (after the user's explicit authorization).
+  const HOSTED: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' };
+  if (HOSTED[job.atsType]) {
+    const n = HOSTED[job.atsType];
     if (env.apply.liveSubmissions)
-      return { channel: 'auto', connector: 'greenhouse-hosted-form', label: { fr: 'Envoi automatique · Greenhouse', en: 'Automatic · Greenhouse' }, reason: '' };
-    return { channel: 'assisted', connector: 'greenhouse-hosted-form', label: { fr: 'Envoi assisté · Greenhouse', en: 'Assisted · Greenhouse' }, reason: 'Le connecteur Greenhouse est prêt mais l\'envoi réel est désactivé sur ce serveur (APPLY_LIVE_SUBMISSIONS=false).' };
+      return { channel: 'auto', connector: `${job.atsType}-hosted-form`, label: { fr: `Envoi par Lumo · ${n}`, en: `Sent by Lumo · ${n}` }, reason: '' };
+    return { channel: 'assisted', connector: `${job.atsType}-hosted-form`, label: { fr: `Envoi assisté · ${n}`, en: `Assisted · ${n}` }, reason: `L'envoi réel est désactivé sur ce serveur (APPLY_LIVE_SUBMISSIONS=false) : ton dossier est prêt, envoie-le depuis le lien officiel.` };
   }
   const label: Record<string, string> = { lever: 'Lever', ashby: 'Ashby', workday: 'Workday', smartrecruiters: 'SmartRecruiters', teamtailor: 'Teamtailor', recruitee: 'Recruitee', personio: 'Personio', successfactors: 'SAP SuccessFactors' };
   let host = 'site';

@@ -23,7 +23,7 @@
     }
   },
   "postAttachCommand": {
-    "lumo": "npm run start:demo"
+    "lumo": "npm run start:app"
   },
   "waitFor": "postCreateCommand"
 }

@@ -13,7 +13,9 @@
     "test": "vitest run",
     "e2e": "node e2e/journey.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start:demo": "SERVE_DIST=true DEMO_MODE=true NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx server/index.ts"
+    "start:demo": "SERVE_DIST=true DEMO_MODE=true APPLY_LIVE_SUBMISSIONS=false NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx server/index.ts",
+    "start:app": "SERVE_DIST=true NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx server/index.ts",
+    "dev:demo": "DEMO_MODE=true APPLY_LIVE_SUBMISSIONS=false npm run dev"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
