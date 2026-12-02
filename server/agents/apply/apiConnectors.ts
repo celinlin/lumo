@@ -90,7 +90,8 @@ export const greenhouseApi: ApplyApiConnector = {
           } else value = ans;
         }
         if (value != null && value !== '') {
-          form.append(name, value as any, value instanceof Blob ? (name === 'resume' ? path.basename(ctx.cvPath) : 'cover_letter.pdf') : undefined);
+          if (value instanceof Blob) form.append(name, value, name === 'resume' ? path.basename(ctx.cvPath) : 'cover_letter.pdf');
+          else form.append(name, value);
           log.push(`champ ${qn.label || name}`);
         } else if (qn.required && !['resume_text', 'cover_letter_text'].includes(name)) unknown.push(qn.label || name);
       }

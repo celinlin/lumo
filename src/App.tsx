@@ -21,6 +21,7 @@ const Inbox = lazy(() => import('@/pages/Inbox'));
 const Interview = lazy(() => import('@/pages/Interview'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Settings = lazy(() => import('@/pages/Settings'));
+const Admin = lazy(() => import('@/pages/Admin'));
 
 function Splash() {
   return (
@@ -74,6 +75,7 @@ export default function App() {
                   <Route path="interviews/:id" element={<PageSuspense><Interview /></PageSuspense>} />
                   <Route path="profile" element={<PageSuspense><Profile /></PageSuspense>} />
                   <Route path="settings" element={<PageSuspense><Settings /></PageSuspense>} />
+                  <Route path="admin" element={<PageSuspense><Admin /></PageSuspense>} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

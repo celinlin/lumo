@@ -54,7 +54,7 @@ adminRoutes.get('/api/admin/connectors', (c) => {
   const apply = [
     { id: 'sandbox-ats', label: 'ATS de test (démo)', status: env.demoMode ? 'active' : 'not_allowed', requires: 'Offres de démonstration uniquement (DEMO_MODE).', configured: env.demoMode ? 1 : 0 },
     ...APPLY_APIS.map((a) => ({ id: a.id, label: a.label, status: creds[a.id] ? 'active' : 'needs_credentials', requires: a.requires, configured: creds[a.id] || 0 })),
-    { id: 'greenhouse-hosted-form', label: 'Greenhouse — formulaire public (navigateur)', status: env.apply.liveSubmissions ? 'active' : 'needs_credentials', requires: 'APPLY_LIVE_SUBMISSIONS=true sur le serveur. S\'arrête sur CAPTCHA ou question inconnue.', configured: env.apply.liveSubmissions ? 1 : 0 },
+    { id: 'greenhouse-hosted-form', label: 'Greenhouse — formulaire public (navigateur)', status: env.apply.liveSubmissions ? 'active' : 'disabled', requires: 'APPLY_LIVE_SUBMISSIONS=true sur le serveur. S\'arrête sur CAPTCHA ou question inconnue.', configured: env.apply.liveSubmissions ? 1 : 0 },
     { id: 'assisted', label: 'Envoi assisté (tous les autres sites)', status: 'active', requires: 'Dossier prêt + lien officiel ; statut « envoyée par toi ».', configured: 1 },
   ];
   return c.json({ sources, apply });
@@ -73,13 +73,14 @@ adminRoutes.get('/api/admin/boards', (c) => {
        (SELECT COUNT(*) FROM job_events e WHERE e.board_id=b.id AND e.kind='created' AND e.created_at > datetime('now','-1 day')) AS new24,
        (SELECT COUNT(*) FROM job_events e WHERE e.board_id=b.id AND e.kind='updated' AND e.created_at > datetime('now','-1 day')) AS upd24,
        (SELECT COUNT(*) FROM job_events e WHERE e.board_id=b.id AND e.kind='expired' AND e.created_at > datetime('now','-1 day')) AS exp24,
-       (SELECT kind FROM board_credentials bc WHERE bc.board_id=b.id) AS credential
+       (SELECT kind FROM board_credentials bc WHERE bc.board_id=b.id) AS credential,
+       (SELECT c.logo_url FROM jobs j JOIN companies c ON c.id=j.company_id WHERE j.board_id=b.id AND c.logo_url IS NOT NULL LIMIT 1) AS logo
      FROM scout_boards b ORDER BY b.enabled DESC, b.company_name COLLATE NOCASE`,
   );
   return c.json(rows.map((r) => ({
     id: r.id, ats: r.ats, token: r.token, company: r.company_name, domain: r.domain, enabled: !!r.enabled, platform: !r.user_id,
     lastRunAt: r.last_run_at, durationMs: r.last_duration_ms, lastError: r.last_error, failures: r.failures || 0,
-    active: r.active, new24: r.new24, updated24: r.upd24, expired24: r.exp24, credential: r.credential || null, lastResult: json(r.last_result, null),
+    logo: r.logo || null, active: r.active, new24: r.new24, updated24: r.upd24, expired24: r.exp24, credential: r.credential || null, lastResult: json(r.last_result, null),
   })));
 });
 

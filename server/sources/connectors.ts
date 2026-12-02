@@ -436,4 +436,6 @@ export const DEFAULT_BOARDS: { ats: string; token: string; company: string; doma
   { ats: 'teamtailor', token: 'homa', company: 'Homa', domain: 'homagames.com' },
   { ats: 'recruitee', token: 'livestorm', company: 'Livestorm', domain: 'livestorm.co' },
   { ats: 'smartrecruiters', token: 'believe', company: 'Believe', domain: 'believe.com' },
+  // Workday: France-based roles only (keyword filter of the public career site), volume-capped per run.
+  { ats: 'workday', token: 'nvidia.wd5/NVIDIAExternalCareerSite?q=France', company: 'NVIDIA', domain: 'nvidia.com' },
 ];
