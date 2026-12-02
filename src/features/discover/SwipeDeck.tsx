@@ -3,7 +3,7 @@ import { motion, useMotionValue, useTransform, animate, useReducedMotion, type M
 import clsx from 'clsx';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { JobCardBody, cleanCompany, tierLabel } from './JobCard';
+import { JobCardBody, cleanCompany, tierLabel, type Density } from './JobCard';
 import type { Offer, SwipeAction } from './types';
 
 export type { SwipeAction } from './types';
@@ -28,9 +28,9 @@ function Stamp({ label, tone, opacity, className }: { label: string; tone: Swipe
   );
 }
 
-type TopProps = { offer: Offer; dense?: boolean; lift: MotionValue<number>; enterFrom?: SwipeAction | null; first?: boolean; onDecided: (a: SwipeAction) => void; onInfo: () => void };
+type TopProps = { offer: Offer; density?: Density; lift: MotionValue<number>; enterFrom?: SwipeAction | null; first?: boolean; onDecided: (a: SwipeAction) => void; onInfo: () => void };
 
-const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, dense, lift, enterFrom, first, onDecided, onInfo }, ref) => {
+const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterFrom, first, onDecided, onInfo }, ref) => {
   const t = useT();
   const reduce = useReducedMotion();
   const el = useRef<HTMLElement>(null);
@@ -134,22 +134,22 @@ const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, dense, lift, enterFro
       onPanStart={() => { if (down.current) down.current.moved = true; shadow.set(HELD); }}
       onPan={onPan}
       onPanEnd={onPanEnd}
-      initial={reduce ? { opacity: 0 } : first ? { scale: 0.96, y: 14, opacity: 0 } : false}
+      initial={reduce ? { opacity: 0 } : first ? { scale: 0.96, opacity: 0 } : false}
       animate={{ scale: 1, opacity: 1 }}
       transition={reduce ? { duration: 0.18 } : { type: 'spring', stiffness: 300, damping: 30 }}
     >
       <Stamp label={t('discover.stampLike')} tone="like" opacity={likeO} className="left-4 top-[38%] -rotate-[12deg]" />
       <Stamp label={t('discover.stampPass')} tone="pass" opacity={passO} className="right-4 top-[38%] rotate-[10deg]" />
       <Stamp label={t('discover.stampSave')} tone="save" opacity={saveO} className="bottom-20 left-1/2 -translate-x-1/2 -rotate-3" />
-      <JobCardBody offer={offer} dense={dense} />
+      <JobCardBody offer={offer} density={density} />
     </motion.article>
   );
 });
 TopCard.displayName = 'TopCard';
 
 /** Two sheets peek behind the top card; the next one rises as you push the top one away. */
-export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; dense?: boolean; returning?: { id: string; action: SwipeAction } | null; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
-  ({ offers, dense, returning, onDecided, onInfo }, ref) => {
+export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Density; returning?: { id: string; action: SwipeAction } | null; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
+  ({ offers, density, returning, onDecided, onInfo }, ref) => {
     const t = useT();
     const reduce = useReducedMotion();
     const lift = useMotionValue(0);
@@ -171,7 +171,7 @@ export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; dense?: boole
               className="absolute inset-0 overflow-hidden rounded-[24px] border border-line bg-surface"
               style={i === 0 && !reduce ? { scale: nextScale, y: nextY, rotate: nextRot, zIndex: 10, boxShadow: EDGE } : { zIndex: 9, scale: 0.91, y: 24, rotate: reduce ? 0 : -1.8, boxShadow: EDGE }}
             >
-              {i === 0 ? <JobCardBody offer={o} dense={dense} /> : null}
+              {i === 0 ? <JobCardBody offer={o} density={density} /> : null}
             </motion.div>
           ))
           .reverse()}
@@ -180,7 +180,7 @@ export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; dense?: boole
             ref={ref}
             key={top.id}
             offer={top}
-            dense={dense}
+            density={density}
             lift={lift}
             first={!mounted.current}
             enterFrom={returning?.id === top.id ? returning.action : null}

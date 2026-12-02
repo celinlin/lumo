@@ -73,9 +73,9 @@ export function JobDetailSheet({ jobId, onClose, onDecide, preview }: { jobId: s
   const footer = d && onDecide && !d.application ? (
     <div>
       <div className="flex gap-2">
-        <Button variant="secondary" className="flex-1 !px-3" onClick={() => onDecide('pass')} icon={<Icon name="x" size={18} />}>{t('discover.pass')}</Button>
-        <Button variant="secondary" className="!px-3.5" onClick={() => onDecide('save')} aria-label={t('discover.save')} title={t('discover.save')} icon={<Icon name="bookmark" size={18} />} />
-        <Button className="flex-[1.5] !px-3" onClick={() => onDecide('like')} icon={<Icon name="file" size={18} />}>{t('discover.like')}</Button>
+        <Button variant="secondary" className="min-w-0 flex-1 !px-2.5" onClick={() => onDecide('pass')} icon={<Icon name="x" size={18} className="hidden min-[360px]:block" />}>{t('discover.pass')}</Button>
+        <Button variant="secondary" className="w-12 shrink-0 !px-0" onClick={() => onDecide('save')} aria-label={t('discover.save')} title={t('discover.save')} icon={<Icon name="bookmark" size={18} />} />
+        <Button className="min-w-0 flex-[1.3] !px-2.5" onClick={() => onDecide('like')} aria-label={t('discover.likeLong')} icon={<Icon name="file" size={18} className="hidden min-[360px]:block" />}>{t('discover.like')}</Button>
       </div>
       <p className="mt-2 text-center text-[12.5px] text-muted">{t('discover.likeMomentHint')}</p>
     </div>
@@ -114,12 +114,11 @@ export function JobDetailSheet({ jobId, onClose, onDecide, preview }: { jobId: s
               </div>
               <h2 className="mt-4 font-display text-[28px] font-bold uppercase leading-[1] sm:text-[32px]" style={{ textWrap: 'balance' as any }}>{job.title}</h2>
               <p className="mt-2 text-[14px] text-ink/80">
-                {metaLine(offer, locale)}
+                {metaLine(offer, locale, true)}
                 <span className="mx-1.5 text-ink/30">·</span>
                 <span className={job.salary ? 'font-semibold text-ink' : 'text-muted'}>{salaryText(job.salary, locale) || t('discover.salaryNot')}</span>
               </p>
               <Provenance offer={offer} link className="mt-3" />
-              {job.isDemo && <p className="mt-2 text-[12px] font-semibold text-ink/70">{t('common.demoBadge')}</p>}
             </div>
           </header>
 

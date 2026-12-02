@@ -9,12 +9,18 @@ export function cleanCompany(name: string) {
   return name.replace(/\s*\((démo|demo)\)\s*$/i, '');
 }
 
-export function metaLine(o: Pick<Offer, 'location' | 'contract' | 'remote'>, locale: 'fr' | 'en') {
+/** "Paris, France · London, UK · Berlin…" → "Paris, France · London, UK +5": the card stays readable. */
+export function shortLocation(loc: string) {
+  const parts = (loc || '').split(/\s+·\s+|\s*;\s*|\s+\/\s+/).filter(Boolean);
+  return parts.length > 2 ? `${parts.slice(0, 2).join(' · ')} +${parts.length - 2}` : loc;
+}
+
+export function metaLine(o: Pick<Offer, 'location' | 'contract' | 'remote'>, locale: 'fr' | 'en', full = false) {
   const contract = o.contract ? CONTRACT_LABEL[o.contract]?.[locale] ?? o.contract : null;
   let remote = o.remote ? REMOTE_LABEL[o.remote]?.[locale] ?? o.remote : null;
   // "Remote (France) · Télétravail" says the same thing twice.
   if (remote && o.remote === 'remote' && /remote|t[ée]l[ée]travail|distance/i.test(o.location || '')) remote = null;
-  return [o.location, contract, remote].filter(Boolean).join(' · ');
+  return [full ? o.location : shortLocation(o.location), contract, remote].filter(Boolean).join(' · ');
 }
 
 /** Tier → one quiet colour cue (a band, a square). Pistachio = strong, Butter = to check, Paprika tint = elsewhere. */
@@ -95,11 +101,15 @@ export function FitLines({ fit, max = 2, gapMax = 1, className }: { fit: Fit; ma
  * The offer as a small printed page. Top: the tier on a coloured band (exploration gets an espresso band).
  * Then the company, the exact title as headline, one dateline, 2 missions, the concrete reasons, and provenance.
  */
-export function JobCardBody({ offer, dense }: { offer: Offer; dense?: boolean }) {
+export type Density = 'sm' | 'md' | 'lg';
+
+export function JobCardBody({ offer, density = 'md' }: { offer: Offer; density?: Density }) {
+  const dense = density === 'sm';
+  const n = density === 'lg' ? 3 : density === 'md' ? 2 : 1;
   const { t, locale } = useI18n();
   const company = cleanCompany(offer.company.name);
   const salary = salaryText(offer.salary, locale);
-  const missions = offer.missions.slice(0, dense ? 1 : 2);
+  const missions = offer.missions.slice(0, n);
   const fit = offer.fit;
   const s = TIER_STYLE[fit.tier.key] || TIER_STYLE.check;
   const explore = fit.exploration;
@@ -117,7 +127,7 @@ export function JobCardBody({ offer, dense }: { offer: Offer; dense?: boolean })
       </div>
 
       <div className={clsx('flex min-h-0 flex-1 flex-col px-5 sm:px-6', dense ? 'pt-3.5' : 'pt-5')}>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <CompanyLogo name={company} url={offer.company.logoUrl} domain={offer.company.domain} size={dense ? 36 : 42} className="!rounded-[10px]" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold leading-tight">{company}</p>
@@ -127,10 +137,10 @@ export function JobCardBody({ offer, dense }: { offer: Offer; dense?: boolean })
           </div>
         </div>
 
-        <h3 className={clsx('mt-3 font-display font-bold uppercase leading-[0.98] tracking-[-0.003em] line-clamp-3', dense ? 'text-[23px]' : 'text-[27px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
+        <h3 className={clsx('mt-3 shrink-0 font-display font-bold uppercase leading-[0.98] tracking-[-0.003em] line-clamp-3', dense ? 'text-[23px]' : 'text-[27px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
           {offer.title}
         </h3>
-        <p className="mt-2 text-[13.5px] leading-snug text-ink/80">
+        <p className="mt-2 shrink-0 text-[13.5px] leading-snug text-ink/80 line-clamp-2">
           {metaLine(offer, locale)}
           {salary && <><span className="mx-1.5 text-ink/30">·</span><span className="font-semibold text-ink">{salary}</span></>}
         </p>
@@ -149,11 +159,11 @@ export function JobCardBody({ offer, dense }: { offer: Offer; dense?: boolean })
           </div>
         )}
 
-        <div className={clsx('mt-auto border-t border-dashed border-ink/20', dense ? 'pt-2.5' : 'pt-3.5')}>
+        <div className={clsx('shrink-0 border-t border-dashed border-ink/20', dense ? 'mt-2.5 pt-2.5' : 'mt-4 pt-3.5')}>
           <p className="t-label mb-2">{t('discover.whyYou')}</p>
-          <FitLines fit={fit} max={dense ? 1 : 2} gapMax={fit.tier.key === 'check' ? 1 : 0} />
+          <FitLines fit={fit} max={n} gapMax={fit.tier.key === 'check' ? 1 : 0} />
         </div>
-        <Provenance offer={offer} className={clsx(dense ? 'pb-3 pt-2.5' : 'pb-4 pt-3.5')} />
+        <Provenance offer={offer} className={clsx('mt-auto shrink-0', dense ? 'pb-3 pt-2.5' : 'pb-4 pt-3.5')} />
       </div>
     </div>
   );

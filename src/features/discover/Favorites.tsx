@@ -8,7 +8,7 @@ import { OfferRow, RowAction } from './ListView';
 import { offerFromCard, type Card, type Offer } from './types';
 
 /** Offers kept for later. Two moves per row: prepare the application, or take it off the list. */
-export function FavoritesView({ version, onOpen, onPrepare, onBack }: { version: number; onOpen: (o: Offer) => void; onPrepare: (o: Offer) => Promise<boolean>; onBack: () => void }) {
+export function FavoritesView({ version, onOpen, onPrepare, onBack, onRemoved }: { version: number; onOpen: (o: Offer) => void; onPrepare: (o: Offer) => Promise<boolean>; onBack: () => void; onRemoved?: (o: Offer) => boolean }) {
   const { t } = useI18n();
   const toast = useToast();
   const { data, loading, error, reload, setData } = useAsync(() => api.get<{ items: Card[] }>('/api/jobs/saved'), [version]);
@@ -21,7 +21,9 @@ export function FavoritesView({ version, onOpen, onPrepare, onBack }: { version:
     try {
       await api.del(`/api/jobs/${o.id}/save`);
       drop(o.id);
-      toast.push({ title: t('discover.unsaved') });
+      // The server puts a removed favourite from today's drop back into the selection.
+      const back = onRemoved?.(o);
+      toast.push({ title: t('discover.unsaved'), body: back ? t('discover.unsavedBack') : undefined });
     } catch {
       toast.push({ title: t('discover.swipeError'), tone: 'error' });
     } finally { setBusy(null); }

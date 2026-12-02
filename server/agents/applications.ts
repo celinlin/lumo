@@ -5,7 +5,7 @@ import { canTransition, type AppStatus } from '../../shared/status';
 import { type CvDocument, resolveCv, cvToText } from '../../shared/cv';
 import { getJob } from '../engines/jobs';
 import { getPassport, getPreferences, getWriting, getLearned } from '../engines/passport';
-import { computeMatch } from '../engines/matching';
+import { computeMatch, publicFit } from '../engines/matching';
 import { tailorCv, targetPages, summarizeChanges } from '../engines/tailor';
 import { researchCompany, writeCoverLetter, prepareAnswers, type CompanyResearch } from '../engines/writer';
 import { guardChanges, guardProse, profileFacts, qualityReport } from '../engines/quality';
@@ -330,6 +330,14 @@ export type ApplicationRow = ApplicationSummary & {
   destinationInfo: ReturnType<typeof destinationOf>;
 };
 
+/** Qualitative fit for the UI (tier + reasons), never the number. Additive: `match` stays for back-compat. */
+function fitOf(data: unknown, loc: Locale): ApplicationSummary['fit'] {
+  const m = json<any>(data as any, null);
+  if (!m || !Array.isArray(m.gaps)) return null;
+  const f = publicFit(m, loc);
+  return { tier: { key: f.tier.key, label: f.tier.label }, reasons: f.reasons.slice(0, 3) };
+}
+
 export function applicationSummary(appRow: any, loc: Locale): ApplicationRow {
   const job = getJob(appRow.job_id)!;
   const m = q.get<any>('SELECT data FROM match_results WHERE user_id=? AND job_id=?', [appRow.user_id, appRow.job_id]);
@@ -342,7 +350,7 @@ export function applicationSummary(appRow: any, loc: Locale): ApplicationRow {
   const conf = json<any>(appRow.confirmation, null);
   if (conf?.screenshotVersionId) conf.screenshotUrl = signFileUrl(conf.screenshotVersionId, appRow.user_id, 600);
   return {
-    id: appRow.id, status: appRow.status, job, match: json(m?.data, null), createdAt: appRow.created_at, updatedAt: appRow.updated_at,
+    id: appRow.id, status: appRow.status, job, match: json(m?.data, null), fit: fitOf(m?.data, loc), createdAt: appRow.created_at, updatedAt: appRow.updated_at,
     cvDocId: appRow.cv_doc_id, cvVersionId: cv?.versionId ?? null, letterDocId: appRow.letter_doc_id, letterVersionId: letter?.versionId ?? null,
     missing: json(appRow.missing, []), quality: json(appRow.quality, null), changesCount: cv ? (cv.content.changes || []).filter((c: Change) => c.status !== 'rejected').length : 0,
     channel: ch.channel, channelLabel: ch.label[loc], dossierHash: dossierHashNow, authorizedHash: auth?.dossier_hash ?? null,

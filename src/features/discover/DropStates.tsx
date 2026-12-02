@@ -40,7 +40,7 @@ function Shell({ pose, title, body, children }: { pose: 'rest' | 'blocked' | 'wa
   return (
     <div className="flex h-full flex-col items-center justify-center px-5 py-8 text-center">
       <Mascot pose={pose} size={140} />
-      <h2 className="mt-4 max-w-sm text-[22px] font-medium leading-snug sm:text-[24px]">{title}</h2>
+      <h2 className="mt-4 max-w-sm font-sans text-[22px] font-medium normal-case leading-snug tracking-[-0.01em] sm:text-[24px]">{title}</h2>
       {body && <div className="mt-2 max-w-sm text-[14.5px] leading-relaxed text-muted">{body}</div>}
       {children && <div className="mt-6 flex w-full max-w-xs flex-col gap-2.5">{children}</div>}
     </div>

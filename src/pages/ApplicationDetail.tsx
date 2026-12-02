@@ -101,7 +101,7 @@ export default function ApplicationDetail() {
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{company}{a.job.isDemo ? ` · ${t('apply.demoOffer')}` : ''}</p>
             <h1 className="mt-1 font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.005em] md:text-[44px]">{a.job.title}</h1>
             <p className="mt-2 text-[14px] text-muted">
-              {[a.job.location, a.job.publishedAt ? t('apply.published', { when: relTime(a.job.publishedAt, locale) }) : null, a.match ? t('apply.compatShort', { n: a.match.score }) : null].filter(Boolean).join(' · ')}
+              {[a.job.location, a.job.publishedAt ? t('apply.published', { when: relTime(a.job.publishedAt, locale) }) : null, a.fit?.tier.label || null].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>

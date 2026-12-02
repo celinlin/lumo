@@ -72,6 +72,8 @@ export interface QualityReport { ok: boolean; checks: { key: string; label: stri
 
 export interface ApplicationSummary {
   id: string; status: AppStatus; job: Job; match?: Match | null; createdAt: string; updatedAt: string;
+  /** Qualitative fit (tier + reasons). The UI shows this, never `match.score`. */
+  fit?: { tier: { key: 'strong' | 'check' | 'stretch'; label: string }; reasons: string[] } | null;
   cvDocId?: string | null; cvVersionId?: string | null; letterDocId?: string | null; letterVersionId?: string | null;
   missing: { key: string; question: string }[]; quality?: QualityReport | null; changesCount: number;
   channel: 'auto' | 'assisted' | 'sandbox'; channelLabel: string; dossierHash?: string | null; authorizedHash?: string | null;

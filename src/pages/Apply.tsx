@@ -293,7 +293,7 @@ function DossierRow({ a, checked, onCheck, onOpen, onPreview, menu }: { a: Row; 
             {t('apply.docCv')}
             {a.hasLetter ? ` · ${t('apply.letterShort')}` : ''}
             {a.answersCount ? ` · ${plural(t, a.answersCount, 'apply.answersOne', 'apply.answersMany')}` : ''}
-            {a.match ? ` · ${t('apply.compatShort', { n: a.match.score })}` : ''}
+            {a.fit?.tier.label ? ` · ${a.fit.tier.label}` : ''}
           </p>
           {firstMissing ? (
             <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-semibold text-accent-ink">
