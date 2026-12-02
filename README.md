@@ -1,0 +1,71 @@
+# Lumo — agent de recherche d'emploi
+
+> **You choose. We personalize. We apply.**
+> « Lumo » est un **nom de travail**. Il se change à un seul endroit : `shared/brand.ts` (+ `public/manifest.webmanifest` et le `<title>` de `index.html`).
+
+Application web responsive (mobile-first, PWA installable) : on découvre des offres en swipant, l'agent prépare un dossier hyperpersonnalisé (CV, lettre, réponses aux formulaires), on valide d'une case à cocher, l'agent postule réellement et on suit les réponses.
+
+## Lancer le projet
+
+```bash
+npm install
+npm run dev          # API http://localhost:8787 + interface http://localhost:5173
+```
+
+- Bouton **« Essayer la démo »** sur `/login` : compte de démonstration pré-rempli.
+- Tests : `npm test` (moteurs + parseur de CV), `npm run e2e` (parcours complet dans un vrai navigateur, l'app doit tourner).
+- Production : `npm run build && npm start` (sert `dist/` + API ; `DEMO_MODE` est forcé à `false`).
+- Configuration : voir `.env.example`.
+
+## Ce qui est réel, ce qui ne l'est pas (encore)
+
+| Domaine | État |
+|---|---|
+| Offres | **Réelles** : APIs publiques officielles Greenhouse, Lever, Ashby (Alan, Pennylane, Datadog…, liste éditable dans Réglages → Sources). Import par URL (schema.org `JobPosting`) ou texte collé. |
+| Offres de démo | 8 offres **fictives, marquées « Démo »**, uniquement en `DEMO_MODE`, reliées à l'ATS de test local. |
+| Envoi des candidatures | **Réel** vers l'ATS de test (navigateur automatisé, vrai formulaire, vraie confirmation + capture). Connecteur Greenhouse (formulaires hébergés) prêt mais **désactivé par défaut** (`APPLY_LIVE_SUBMISSIONS=true` pour l'activer). Autres sites : **envoi assisté** (dossier prêt + lien officiel, statut « envoyée par toi », jamais « confirmée »). |
+| France Travail, Apec, WTTJ, LinkedIn Jobs, Indeed, Workday… | Listés avec leur prérequis (clé API / partenariat). Rien n'est scrapé. |
+| IA générative | Optionnelle (`LUMO_ANTHROPIC_API_KEY`, côté serveur uniquement). Sans clé, **moteur local déterministe** — l'interface l'indique sur chaque document. |
+| Google / Apple Sign-in | Boutons présents, désactivés tant que les identifiants OAuth ne sont pas configurés. |
+| Smart Inbox | Analyse d'emails **collés/transférés** (classification, rattachement, dates). Gmail/Outlook : non connectés (OAuth + revue de sécurité Google requis). Aucun email n'est envoyé par l'app. |
+| Base de données | SQLite (`node:sqlite`) en dev/démo. Schéma Postgres/Supabase + RLS prêt : `supabase/migrations/0001_init.sql` (la couche d'accès Supabase reste à brancher). |
+
+## Garanties (déterministes, sans IA)
+
+- Un swipe à droite **ne déclenche que la préparation**. Rien ne part sans autorisation explicite (cases décochées par défaut).
+- L'autorisation porte sur un **hash du dossier exact** (CV, lettre, réponses, destination). Toute modification après coup l'annule.
+- Avant l'envoi : offre encore en ligne, pas de candidature déjà envoyée (contrainte unique), autorisation valide.
+- CAPTCHA, connexion requise, question inconnue, échec de téléversement → **pause + action précise demandée**. Aucun contournement.
+- « Envoyée et confirmée » uniquement après une confirmation observée sur le site ; preuve (capture + référence) conservée. Après un clic d'envoi incertain, **aucune relance automatique** (pas de doublon).
+- Garde-fou de véracité : toute modification introduisant un chiffre ou une compétence absents du Career Passport est écartée.
+- Contenus tiers (offres, sites, emails) traités comme des données : lignes suspectes retirées, balisage `<untrusted_*>`.
+
+## Architecture
+
+```
+shared/        types, machine à états des candidatures, modèle CV + rendu HTML unique (aperçu = PDF envoyé), marque
+server/
+  routes/      auth, profile (passport, import, réglages, vie privée), jobs (discover, swipe, import),
+               applications (dossiers, autorisation, documents), activity, progress, inbox, interviews, files, sandbox
+  engines/     ontology (compétences FR/EN), matching, jobs (dédoublonnage), tailor (CV), writer (recherche entreprise,
+               lettre, réponses ATS), quality, cvParse, consistency, gamification, inbox, interview
+  agents/      queue (file persistante, retries, idempotence), scout, applications (préparation + autorisation),
+               apply/ (connecteurs, rendu PDF/DOCX, runner Playwright)
+  sources/     connecteurs Greenhouse / Lever / Ashby, import URL/texte
+src/           React + Tailwind + Motion — design system (components/ui), shell, pages, features/*, i18n FR/EN
+supabase/      migration Postgres + RLS + bucket privé
+e2e/           parcours critique (journey.mjs), tour visuel, captures
+```
+
+Agents (traitements déterministes là où l'IA n'apporte rien) : Scout → Deduplication → Matching → Company Research → Resume → Writing → Quality → Authorization → Apply → Inbox → Interview. Tous lisent le **Career Passport**. Les tâches tournent côté serveur dans une file persistante (`WORKER_INLINE=false` + `npm run worker` pour un process séparé).
+
+## Design
+
+Palette du brief, ajustée pour le contraste AA (gris texte `#62656E`, iris texte `#4B40E0`) ; dark mode dédié (anthracite chaud, iris éclairci). Manrope (titres), Inter (interface), Instrument Serif en accent éditorial. L'agent est une forme organique abstraite dont le cœur change selon l'activité (recherche, préparation, attente, envoyé, action, entretien, pause). `prefers-reduced-motion` respecté partout.
+
+## Avant un lancement public
+
+- Validation juridique RGPD (base légale, durées de conservation, DPA), CGU et politique de confidentialité (placeholders actuels).
+- Brancher Supabase (auth + storage + RLS) à la place de SQLite.
+- Vérifier, ATS par ATS, que l'automatisation est conforme à leurs conditions avant d'activer `APPLY_LIVE_SUBMISSIONS`.
+- OCR pour les CV scannés, import LinkedIn depuis le zip, fuseaux horaires des entretiens.

@@ -1,0 +1,63 @@
+/** Minimal 24px stroke icon set (consistent 1.8 stroke, rounded caps). */
+const P: Record<string, string> = {
+  discover: 'M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z',
+  apply: 'M4 12.5l5 5L20 6.5',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
+  progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+  x: 'M6 6l12 12M18 6L6 18',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  bookmark: 'M6 3h12v18l-6-4-6 4z',
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',
+  info: 'M12 16v-5M12 8h.01M12 21a9 9 0 110-18 9 9 0 010 18z',
+  pin: 'M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',
+  briefcase: 'M4 8h16v11H4zM9 8V5h6v3',
+  home: 'M4 11l8-7 8 7v9H4z',
+  clock: 'M12 7v5l3 2M12 21a9 9 0 110-18 9 9 0 010 18z',
+  euro: 'M17 6.5A7 7 0 007 12a7 7 0 0010 5.5M4 10h9M4 14h9',
+  link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  file: 'M14 3H6v18h12V7zM14 3v4h4',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  chevron: 'M9 6l6 6-6 6',
+  chevronDown: 'M6 9l6 6 6-6',
+  plus: 'M12 5v14M5 12h14',
+  sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 5l12 7-12 7z',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  calendar: 'M4 6h16v15H4zM4 10h16M9 3v4M15 3v4',
+  shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z',
+  settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 01-4 0v-.1A1.6 1.6 0 009 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 003.6 14H3a2 2 0 010-4h.1A1.6 1.6 0 004.6 9a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1A1.6 1.6 0 009 4.6V3a2 2 0 014 0v.1a1.6 1.6 0 002.7 1.1l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9c.3.6.9 1 1.6 1H21a2 2 0 010 4h-.1c-.7 0-1.3.4-1.5 1z',
+  sidebar: 'M4 4h16v16H4zM9 4v16',
+  sun: 'M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+  moon: 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z',
+  globe: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  trash: 'M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+  filter: 'M4 5h16l-6 8v6l-4-2v-4z',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  kanban: 'M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v13h-4z',
+  timeline: 'M12 3v18M12 7h6M6 12h6M12 17h5',
+  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',
+  bell: 'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',
+  arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
+  refresh: 'M20 11a8 8 0 00-14.8-4M4 4v4h4M4 13a8 8 0 0014.8 4M20 20v-4h-4',
+  target: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 17a5 5 0 100-10 5 5 0 000 10zM12 13a1 1 0 100-2 1 1 0 000 2z',
+  mic: 'M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3zM5 11a7 7 0 0014 0M12 18v3',
+  flag: 'M5 21V4h11l-2 4 2 4H5',
+  compass: 'M12 21a9 9 0 100-18 9 9 0 000 18zM15.5 8.5l-2 5-5 2 2-5z',
+  send: 'M4 12l16-8-6 16-3-6z',
+};
+
+export function Icon({ name, size = 20, className, strokeWidth = 1.8, filled }: { name: keyof typeof P | string; size?: number; className?: string; strokeWidth?: number; filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={P[name] || P.info} />
+    </svg>
+  );
+}

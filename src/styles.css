@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ────────────────────────────────────────────────────────────
+   Tokens. Palette from the brief, tuned for WCAG AA:
+   - Muted Grey #747780 is 4.3:1 on Warm Ivory → text uses #62656E (5.6:1); #747780 kept for icons/borders.
+   - Electric Iris text on ivory uses a deeper #4B40E0 (6.6:1); #6055F5 stays the fill colour (white on it: 4.9:1).
+   Dark mode is a separate, warm-charcoal palette — not an inversion.
+   ──────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    --bg: 248 247 242;        /* Warm Ivory */
+    --surface: 255 255 255;
+    --raised: 240 238 230;
+    --ink: 25 29 36;          /* Deep Ink */
+    --muted: 98 101 110;
+    --line: 226 223 213;
+    --iris: 96 85 245;        /* Electric Iris */
+    --iris-ink: 75 64 224;
+    --lavender: 233 230 252;  /* Soft Lavender */
+    --lime: 217 247 138;      /* Fresh Lime */
+    --lime-ink: 38 62 8;
+    --forest: 36 107 80;      /* Forest Green */
+    --coral: 245 166 154;     /* Soft Coral */
+    --coral-ink: 150 50 36;
+    --ring: 96 85 245;
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    --bg: 15 16 20;
+    --surface: 23 25 31;
+    --raised: 31 34 42;
+    --ink: 240 238 230;
+    --muted: 160 163 173;
+    --line: 46 50 61;
+    --iris: 128 118 255;
+    --iris-ink: 170 163 255;
+    --lavender: 36 33 70;
+    --lime: 214 245 130;
+    --lime-ink: 28 44 6;
+    --forest: 96 190 150;
+    --coral: 240 160 148;
+    --coral-ink: 255 196 186;
+    --ring: 170 163 255;
+    color-scheme: dark;
+  }
+
+  html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  ::selection { background: rgb(var(--lime)); color: rgb(var(--lime-ink)); }
+  :focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: 2px; border-radius: 10px; }
+  button { -webkit-tap-highlight-color: transparent; }
+  input, textarea, select { font: inherit; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted; }
+  .display-xl { @apply font-display font-extrabold tracking-[-0.035em] leading-[0.95]; }
+  .serif-accent { @apply font-serif italic font-normal tracking-normal; }
+  .card { @apply rounded-xl2 bg-surface border border-line/70; }
+  .hairline { @apply border-line/70; }
+  .field {
+    @apply w-full rounded-xl bg-surface border border-line px-3.5 py-3 text-[15px] text-ink placeholder:text-muted/70
+      transition-colors focus:border-iris focus:outline-none focus:ring-4 focus:ring-iris/15;
+  }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-ink; }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink
+      transition-colors hover:border-ink/30;
+  }
+  .chip[aria-pressed='true'], .chip[data-active='true'] { @apply border-ink bg-ink text-bg; }
+  .link { @apply text-iris-ink underline decoration-iris/30 underline-offset-4 hover:decoration-iris; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { scrollbar-width: none; }
+  .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+/* Skeleton shimmer */
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.skeleton { position: relative; overflow: hidden; background: rgb(var(--raised)); }
+.skeleton::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.6), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+/* Agent companion */
+@keyframes lumo-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes lumo-orbit { to { transform: rotate(360deg); } }
+@keyframes lumo-pulse { 0% { opacity: .55; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes lumo-morph {
+  0%, 100% { border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%; }
+  33% { border-radius: 44% 56% 42% 58% / 56% 44% 58% 42%; }
+  66% { border-radius: 52% 48% 60% 40% / 42% 60% 40% 58%; }
+}
+.lumo-blob { animation: lumo-morph 7s ease-in-out infinite, lumo-breathe 4.5s ease-in-out infinite; }
+.lumo-blob[data-state='searching'], .lumo-blob[data-state='preparing'] { animation-duration: 2.6s, 1.8s; }
+.lumo-orbit { animation: lumo-orbit 2.2s linear infinite; }
+.lumo-pulse { animation: lumo-pulse 1.8s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* CV preview (A4) — shared by Resume Studio, Apply preview and PDF export */
+.cv-page { width: 210mm; min-height: 297mm; background: #fff; color: #15181d; box-shadow: 0 30px 80px -30px rgba(25,29,36,.35); }

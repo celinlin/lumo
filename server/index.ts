@@ -1,0 +1,58 @@
+import { Hono } from 'hono';
+import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { secureHeaders } from 'hono/secure-headers';
+import fs from 'node:fs';
+import path from 'node:path';
+import { env } from './env';
+import './db';
+import { csrfGuard } from './auth';
+import { authRoutes } from './routes/auth';
+import { profileRoutes } from './routes/profile';
+import { jobsRoutes } from './routes/jobs';
+import { applicationsRoutes } from './routes/applications';
+import { activityRoutes } from './routes/activity';
+import { progressRoutes } from './routes/progress';
+import { inboxRoutes } from './routes/inbox';
+import { interviewsRoutes } from './routes/interviews';
+import { filesRoutes } from './routes/files';
+import { sandboxRoutes } from './routes/sandbox';
+import { startWorker } from './agents/queue';
+import './agents/applications';
+import './agents/apply/runner';
+import './agents/scout';
+
+const app = new Hono();
+
+app.use('*', secureHeaders({
+  contentSecurityPolicy: env.isProd ? {
+    defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'https:'], connectSrc: ["'self'"], frameAncestors: ["'none'"],
+  } : undefined,
+  crossOriginResourcePolicy: false,
+}));
+app.use('*', csrfGuard);
+app.onError((err, c) => {
+  console.error('[api]', c.req.method, c.req.path, err);
+  const msg = String((err as any)?.message || '');
+  if ((err as any)?.name === 'ZodError') return c.json({ error: 'invalid', issues: (err as any).issues }, 400);
+  if (msg.startsWith('invalid_transition')) return c.json({ error: msg }, 409);
+  if (msg === 'not_found') return c.json({ error: 'not_found' }, 404);
+  return c.json({ error: 'server_error' }, 500);
+});
+
+app.get('/api/health', (c) => c.json({ ok: true, ai: env.ai.provider, demo: env.demoMode }));
+for (const r of [authRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes]) app.route('/', r as any);
+
+if (env.isProd) {
+  app.use('/*', serveStatic({ root: './dist' }));
+  const indexHtml = fs.existsSync(path.join('dist', 'index.html')) ? fs.readFileSync(path.join('dist', 'index.html'), 'utf8') : '';
+  app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'not_found' }, 404) : c.html(indexHtml)));
+}
+
+serve({ fetch: app.fetch, port: env.port }, (i) => {
+  console.log(`[lumo] api on http://localhost:${i.port} · ai=${env.ai.provider} · demo=${env.demoMode} · liveSubmissions=${env.apply.liveSubmissions}`);
+});
+
+if (env.workerInline) startWorker();
+if (env.demoMode) import('./db/seed-demo').then((m) => m.seedPlatform()).catch((e) => console.error('[seed]', e));
