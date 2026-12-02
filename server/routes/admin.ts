@@ -53,11 +53,18 @@ adminRoutes.get('/api/admin/connectors', (c) => {
   const creds = Object.fromEntries(q.all<any>('SELECT kind, COUNT(*) n FROM board_credentials GROUP BY kind').map((r) => [r.kind, r.n]));
   const apply = [
     { id: 'sandbox-ats', label: 'ATS de test (démo)', status: env.demoMode ? 'active' : 'not_allowed', requires: 'Offres de démonstration uniquement (DEMO_MODE).', configured: env.demoMode ? 1 : 0 },
-    ...APPLY_APIS.map((a) => ({ id: a.id, label: a.label, status: creds[a.id] ? 'active' : 'needs_credentials', requires: a.requires, configured: creds[a.id] || 0 })),
-    { id: 'greenhouse-hosted-form', label: 'Greenhouse — formulaire public (navigateur)', status: env.apply.liveSubmissions ? 'active' : 'disabled', requires: 'APPLY_LIVE_SUBMISSIONS=true sur le serveur. S\'arrête sur CAPTCHA ou question inconnue.', configured: env.apply.liveSubmissions ? 1 : 0 },
+    ...APPLY_APIS.map((a) => {
+      const on = a.id === 'lba-api' ? !!process.env.LBA_API_KEY : !!creds[a.id];
+      return { id: a.id, label: a.label + (a.id === 'lba-api' && process.env.LBA_SANDBOX === 'true' ? ' (bac à sable)' : ''), status: on ? 'active' : 'needs_credentials', requires: a.requires, configured: a.id === 'lba-api' ? (on ? 1 : 0) : creds[a.id] || 0 };
+    }),
+    { id: 'hosted-forms', label: 'Formulaires officiels Greenhouse · Lever · Ashby (navigateur)', status: env.apply.liveSubmissions ? 'active' : 'disabled', requires: 'Actif par défaut (APPLY_LIVE_SUBMISSIONS=false = répétition). S\'arrête sur CAPTCHA, connexion ou question inconnue.', configured: env.apply.liveSubmissions ? 1 : 0 },
     { id: 'assisted', label: 'Envoi assisté (tous les autres sites)', status: 'active', requires: 'Dossier prêt + lien officiel ; statut « envoyée par toi ».', configured: 1 },
   ];
-  return c.json({ sources, apply });
+  const services = [
+    { id: 'email', label: 'Mot du matin — envoi d\'emails (Resend)', status: process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? 'active' : 'needs_credentials', requires: 'RESEND_API_KEY + EMAIL_FROM (domaine vérifié sur resend.com).', configured: process.env.RESEND_API_KEY ? 1 : 0 },
+    { id: 'logo-dev', label: 'Logos d\'entreprises (logo.dev)', status: process.env.LOGO_DEV_TOKEN ? 'active' : 'needs_credentials', requires: 'LOGO_DEV_TOKEN (clé publiable gratuite sur logo.dev). Sinon : logo lu sur le site officiel.', configured: process.env.LOGO_DEV_TOKEN ? 1 : 0 },
+  ];
+  return c.json({ sources, apply: [...apply, ...services] });
 });
 
 /** Compact list used by Settings: every connector with its status and how many boards use it. */

@@ -4,5 +4,7 @@ import './agents/applications';
 import './agents/apply/runner';
 import './agents/scout';
 import { startWorker } from './agents/queue';
+import { startDigestScheduler } from './agents/digest';
 startWorker();
+startDigestScheduler();
 console.log('[lumo] worker started');

@@ -37,9 +37,11 @@ export interface ApplyContext {
 export interface ApiResult { reference: string | null; finalUrl: string; log: string[]; excerpt: string; receipt: any }
 
 export interface ApplyApiConnector {
-  id: 'greenhouse-api' | 'lever-api';
+  id: 'greenhouse-api' | 'lever-api' | 'lba-api';
   label: string;
-  ats: 'greenhouse' | 'lever';
+  /** short name shown to users ("Envoi direct · …") */
+  short?: string;
+  ats: 'greenhouse' | 'lever' | 'lba';
   requires: string;
   submit(ref: Record<string, any>, apiKey: string, ctx: ApplyContext): Promise<ApiResult>;
 }
@@ -128,14 +130,63 @@ export const leverApi: ApplyApiConnector = {
   },
 };
 
-export const APPLY_APIS = [greenhouseApi, leverApi];
+/**
+ * La bonne alternance — official State API that transmits the application (contact details + CV + message)
+ * to the recruiter by email. Requires the `applications:write` habilitation on the organisation's key.
+ * With a SANDBOX key (LBA_SANDBOX=true), everything goes to LBA's staging: nothing reaches a real employer.
+ */
+export const lbaApi: ApplyApiConnector = {
+  id: 'lba-api', label: 'La bonne alternance — API candidature', short: 'La bonne alternance', ats: 'lba',
+  requires: 'Clé API (LBA_API_KEY) avec l\'habilitation « applications:write » (automatique en bac à sable ; en production, à demander à contact-api@labonnealternance.apprentissage.beta.gouv.fr).',
+  async submit(ref, apiKey, ctx) {
+    if (!ref.recipientId) throw new BlockedError('form_not_found', 'Cette offre ne peut pas recevoir de candidature par La bonne alternance. Utilise le lien officiel.');
+    const body = {
+      applicant_first_name: ctx.firstName.slice(0, 50),
+      applicant_last_name: ctx.lastName.slice(0, 50),
+      applicant_email: ctx.email,
+      applicant_phone: ctx.phone,
+      applicant_attachment_name: path.basename(ctx.cvPath).replace(/[^\w.-]/g, '_').replace(/\.pdf$/i, '') + '.pdf',
+      applicant_attachment_content: fs.readFileSync(ctx.cvPath).toString('base64'),
+      applicant_message: ctx.letterText || null,
+      recipient_id: ref.recipientId,
+      applicant_contract_start: (() => { const a = ctx.answerFor('date de début disponibilités'); return a ? [a.slice(0, 80)] : null; })(),
+    };
+    if (!body.applicant_phone) throw new BlockedError('unknown_question', 'La bonne alternance exige un numéro de téléphone. Ajoute-le à ton profil, puis relance.', { questions: ['Téléphone'] });
+    const base = process.env.LBA_BASE_URL || 'https://api.apprentissage.beta.gouv.fr/api';
+    const r = await fetch(`${base}/job/v1/apply`, { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+    const text = await r.text();
+    let json: any = null;
+    try { json = JSON.parse(text); } catch {}
+    if (r.status === 401) throw new BlockedError('auth_required', 'La clé La bonne alternance a été refusée. Vérifie-la dans l\'administration.');
+    if (r.status === 403) throw new BlockedError('auth_required', 'La clé La bonne alternance n\'a pas l\'habilitation « applications:write ». Elle se demande à contact-api@labonnealternance.apprentissage.beta.gouv.fr.');
+    if (r.status === 404) throw new BlockedError('expired', 'L\'offre n\'est plus disponible sur La bonne alternance. Rien n\'a été envoyé.');
+    if (r.status === 409) throw new BlockedError('no_confirmation', 'La bonne alternance indique que tu as déjà postulé à cette offre. Rien de nouveau n\'a été envoyé.');
+    if (r.status === 419 || r.status === 429) throw new Error('lba_rate_limited'); // retried by the queue with backoff
+    if (r.status >= 400 || !json?.id) throw new BlockedError('no_confirmation', `La bonne alternance a refusé la candidature (${r.status}${json?.message ? ` : ${String(json.message).slice(0, 140)}` : ''}). Rien n\'est marqué comme envoyé.`);
+    const sandbox = process.env.LBA_SANDBOX === 'true';
+    return {
+      reference: String(json.id), finalUrl: ref.url || 'https://labonnealternance.apprentissage.beta.gouv.fr',
+      log: ['prénom', 'nom', 'email', 'téléphone', 'CV', ctx.letterText ? 'message' : ''].filter(Boolean),
+      excerpt: sandbox ? 'La bonne alternance (bac à sable) : candidature acceptée par l\'environnement de test' : 'La bonne alternance : candidature transmise au recruteur',
+      receipt: { status: r.status, body: json, environment: sandbox ? 'sandbox' : 'production' },
+    };
+  },
+};
+
+export const APPLY_APIS = [greenhouseApi, leverApi, lbaApi];
 
 /** Board + key for a job, when the employer has provided one. */
 export function apiConnectorForJob(jobId: string): { conn: ApplyApiConnector; ref: Record<string, any>; apiKey: string; boardId: string } | null {
-  const j = q.get<any>('SELECT ats_type, ats_ref, board_id FROM jobs WHERE id=?', [jobId]);
-  if (!j || !['greenhouse', 'lever'].includes(j.ats_type)) return null;
+  const j = q.get<any>('SELECT ats_type, ats_ref, board_id, apply_url FROM jobs WHERE id=?', [jobId]);
+  if (!j) return null;
   let ref: any = {};
   try { ref = JSON.parse(j.ats_ref || '{}'); } catch {}
+  // La bonne alternance: platform-wide key, per-offer recipient id.
+  if (j.ats_type === 'lba') {
+    if (!process.env.LBA_API_KEY || !ref.recipientId) return null;
+    return { conn: lbaApi, ref: { ...ref, url: j.apply_url }, apiKey: process.env.LBA_API_KEY, boardId: '' };
+  }
+  if (!['greenhouse', 'lever'].includes(j.ats_type)) return null;
   const boardId = j.board_id || q.get<any>('SELECT id FROM scout_boards WHERE ats=? AND token=?', [j.ats_type, ref.board || ref.site])?.id;
   if (!boardId) return null;
   const cred = q.get<any>('SELECT kind, secret_enc FROM board_credentials WHERE board_id=?', [boardId]);

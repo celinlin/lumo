@@ -4,10 +4,13 @@ import { decodeEntities } from '../security/untrusted';
 
 /**
  * Official logo of a company, read from its own website (apple-touch-icon → largest <link rel=icon> → /favicon.ico).
- * Only the employer's official domain is used; no third-party logo service. Returns null when nothing is found
+ * Only the employer's official domain is used (or logo.dev when LOGO_DEV_TOKEN is set). Returns null when nothing is found
  * (the UI then shows a monogram — never a guessed logo).
  */
 export async function findLogo(domain: string): Promise<string | null> {
+  // logo.dev (when configured) gives clean, square brand logos by domain. Its "publishable" key is meant to be used in URLs.
+  const clean = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
+  if (process.env.LOGO_DEV_TOKEN) return `https://img.logo.dev/${encodeURIComponent(clean)}?token=${encodeURIComponent(process.env.LOGO_DEV_TOKEN)}&size=128&format=png&retina=true`;
   const origin = `https://${domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '')}`;
   try {
     if (!(await allowedByRobots(`${origin}/`))) return null;

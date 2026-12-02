@@ -59,6 +59,7 @@ export async function csrfGuard(c: Context, next: Next) {
   const m = c.req.method;
   if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return next();
   if (!c.req.path.startsWith('/api/')) return next();
+  if (c.req.path === '/api/digest/unsubscribe') return next(); // RFC 8058 one-click, authenticated by a signed link
   if (c.req.header('x-requested-with') !== 'lumo') return c.json({ error: 'csrf' }, 403);
   return next();
 }

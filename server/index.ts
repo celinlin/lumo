@@ -17,6 +17,7 @@ import { inboxRoutes } from './routes/inbox';
 import { interviewsRoutes } from './routes/interviews';
 import { filesRoutes } from './routes/files';
 import { sandboxRoutes } from './routes/sandbox';
+import { digestRoutes, startDigestScheduler } from './agents/digest';
 import { adminRoutes } from './routes/admin';
 import { startWorker } from './agents/queue';
 import './agents/applications';
@@ -43,7 +44,7 @@ app.onError((err, c) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, ai: env.ai.provider, demo: env.demoMode }));
-for (const r of [authRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes, adminRoutes]) app.route('/', r as any);
+for (const r of [authRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes, adminRoutes, digestRoutes]) app.route('/', r as any);
 
 // SERVE_DIST=true lets a demo deployment serve the built UI without switching to production (which disables demo mode).
 if (env.isProd || process.env.SERVE_DIST === 'true') {
@@ -56,5 +57,5 @@ serve({ fetch: app.fetch, port: env.port }, (i) => {
   console.log(`[lumo] api on http://localhost:${i.port} · ai=${env.ai.provider} · demo=${env.demoMode} · liveSubmissions=${env.apply.liveSubmissions}`);
 });
 
-if (env.workerInline) startWorker();
+if (env.workerInline) { startWorker(); startDigestScheduler(); }
 if (env.demoMode) import('./db/seed-demo').then((m) => m.seedPlatform()).catch((e) => console.error('[seed]', e));

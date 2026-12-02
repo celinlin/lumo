@@ -1,3 +1,4 @@
+import { lba, adzuna } from './searchSources';
 import type { RawPosting, SourceConnector } from './types';
 import { contractOf, remoteOf } from '../engines/ontology';
 import { stripHtml, decodeEntities } from '../security/untrusted';
@@ -388,7 +389,7 @@ export const gatedSources: SourceConnector[] = [
   franceTravail,
 ].filter((c) => c.status !== 'active');
 
-export const CONNECTORS: SourceConnector[] = [greenhouse, lever, ashby, smartrecruiters, teamtailor, recruitee, personio, workday, careersite, franceTravail, ...gatedSources.filter((g) => g.id !== 'france_travail')];
+export const CONNECTORS: SourceConnector[] = [greenhouse, lever, ashby, smartrecruiters, teamtailor, recruitee, personio, workday, careersite, franceTravail, lba, adzuna, ...gatedSources.filter((g) => !['france_travail', 'lba', 'adzuna'].includes(g.id))];
 /** Board-based connectors by id (back-compat export). */
 export const boardConnectors: Record<string, SourceConnector> = Object.fromEntries(CONNECTORS.filter((c) => c.fetchBoard).map((c) => [c.id, c]));
 

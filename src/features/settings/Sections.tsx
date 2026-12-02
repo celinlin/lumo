@@ -324,7 +324,45 @@ export function AgentPanel() {
           />
         )}
       </div>
+      <MorningEmail />
     </Panel>
+  );
+}
+
+/** « Le mot du matin »: one short email a day, only when there's something new. */
+function MorningEmail() {
+  const { t } = useI18n();
+  const toast = useToast();
+  const st = useAsync(() => api.get<{ enabled: boolean; hour: number; provider: string | null; email: string; last: { day: string; status: string; offers: number } | null }>('/api/digest/settings'), []);
+  const save = async (patch: Partial<{ enabled: boolean; hour: number }>) => {
+    if (!st.data) return;
+    st.setData({ ...st.data, ...patch });
+    try { await api.put('/api/digest/settings', patch); } catch { toast.push({ title: t('common.error'), tone: 'error' }); }
+  };
+  if (!st.data) return <Skeleton className="mt-4 h-16" />;
+  const d = st.data;
+  return (
+    <div className="border-b border-ink/15 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-semibold">{t('settings.morningTitle')}</p>
+          <p className="text-[13.5px] text-muted">{t('settings.morningHint', { email: d.email })}</p>
+        </div>
+        <Toggle checked={d.enabled} onChange={(v) => save({ enabled: v })} label={t('settings.morningTitle')} />
+      </div>
+      {d.enabled && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13.5px]">
+          <label className="flex items-center gap-2">
+            {t('settings.morningAt')}
+            <select className="field !w-auto !py-1.5" value={d.hour} onChange={(e) => save({ hour: Number(e.target.value) })}>
+              {[6, 7, 8, 9, 10, 11].map((h) => <option key={h} value={h}>{h} h</option>)}
+            </select>
+          </label>
+          <a className="link font-semibold" href="/api/digest/preview" target="_blank" rel="noreferrer">{t('settings.morningPreview')}</a>
+        </div>
+      )}
+      {!d.provider && <p className="mt-2 text-[12.5px] text-muted">{t('settings.morningNoProvider')}</p>}
+    </div>
   );
 }
 

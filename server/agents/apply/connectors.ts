@@ -23,7 +23,11 @@ export function channelFor(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'> & {
     return { channel: 'sandbox', connector: 'sandbox-ats', label: { fr: 'ATS de test (démo)', en: 'Test ATS (demo)' }, reason: 'Offre de démonstration : envoi réel vers l\'ATS de test intégré.' };
   // Official application API, when the employer gave us its key for this board.
   const api = job.id ? apiConnectorForJob(job.id) : null;
-  if (api) return { channel: 'auto', connector: api.conn.id, label: { fr: `Envoi direct · ${api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever'}`, en: `Direct · ${api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever'}` }, reason: '' };
+  if (api) {
+    const n = api.conn.short || (api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever');
+    const test = api.conn.ats === 'lba' && process.env.LBA_SANDBOX === 'true' ? ' (test)' : '';
+    return { channel: 'auto', connector: api.conn.id, label: { fr: `Envoi officiel · ${n}${test}`, en: `Official sending · ${n}${test}` }, reason: '' };
+  }
   // Official hosted application forms filled by Lumo's browser (after the user's explicit authorization).
   const HOSTED: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' };
   if (HOSTED[job.atsType]) {
@@ -32,7 +36,7 @@ export function channelFor(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'> & {
       return { channel: 'auto', connector: `${job.atsType}-hosted-form`, label: { fr: `Envoi par Lumo · ${n}`, en: `Sent by Lumo · ${n}` }, reason: '' };
     return { channel: 'assisted', connector: `${job.atsType}-hosted-form`, label: { fr: `Envoi assisté · ${n}`, en: `Assisted · ${n}` }, reason: `L'envoi réel est désactivé sur ce serveur (APPLY_LIVE_SUBMISSIONS=false) : ton dossier est prêt, envoie-le depuis le lien officiel.` };
   }
-  const label: Record<string, string> = { lever: 'Lever', ashby: 'Ashby', workday: 'Workday', smartrecruiters: 'SmartRecruiters', teamtailor: 'Teamtailor', recruitee: 'Recruitee', personio: 'Personio', successfactors: 'SAP SuccessFactors' };
+  const label: Record<string, string> = { lba: 'La bonne alternance', lever: 'Lever', ashby: 'Ashby', workday: 'Workday', smartrecruiters: 'SmartRecruiters', teamtailor: 'Teamtailor', recruitee: 'Recruitee', personio: 'Personio', successfactors: 'SAP SuccessFactors' };
   let host = 'site';
   try { host = new URL(job.applyUrl).hostname.replace(/^www\./, ''); } catch {}
   const name = label[job.atsType] || host;

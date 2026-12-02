@@ -1,6 +1,7 @@
 import { q, uid, activity } from '../db';
 import { registerHandler } from './queue';
 import { boardConnectors, franceTravail, DEFAULT_BOARDS } from '../sources/connectors';
+import { lba, adzuna } from '../sources/searchSources';
 import { findLogo } from '../sources/logos';
 import { upsertPosting, expireMissing, rowToJob, normalizeCompany, JOB_SELECT } from '../engines/jobs';
 import { computeMatch, RELEVANT_SCORE } from '../engines/matching';
@@ -114,32 +115,43 @@ export function dueBoards(limit = BOARDS_PER_TICK, userId?: string | null) {
     .map((r) => r.id as string);
 }
 
-/** France Travail (official API, search-based): one query per active user's main criteria, when credentials exist. */
-async function runFranceTravail(): Promise<number> {
-  if (franceTravail.status !== 'active' || !franceTravail.search) return 0;
+/**
+ * Search-based official APIs (France Travail, La bonne alternance, Adzuna): one query per distinct set of
+ * active users' criteria, only for connectors whose credentials are configured.
+ */
+const SEARCH_SOURCES = () => [franceTravail, lba, adzuna];
+async function runSearchSources(): Promise<number> {
+  const conns = SEARCH_SOURCES().filter((c) => c.status === 'active' && c.search);
+  if (!conns.length) return 0;
   const users = activeUsers();
   const done = new Set<string>();
   let n = 0;
   for (const u of users) {
     const prefs = getPreferences(u);
-    const key = `${prefs.roles[0] || ''}|${prefs.contracts.join(',')}`;
-    if (!prefs.roles.length || done.has(key)) continue;
-    done.add(key);
-    const runId = uid('sr_');
-    const started = Date.now();
-    q.run('INSERT INTO source_runs (id,board_id,connector,trigger) VALUES (?,?,?,?)', [runId, null, 'france_travail', 'schedule']);
-    try {
-      const list = await franceTravail.search({ keywords: prefs.roles[0], contracts: prefs.contracts });
-      let created = 0;
-      for (const p of list) if (upsertPosting(p).created) created++;
-      n += list.length;
-      q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, fetched=?, created=?, ok=1 WHERE id=?", [Date.now() - started, list.length, created, runId]);
-    } catch (e) {
-      q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, ok=0, error=? WHERE id=?", [Date.now() - started, humanError(e), runId]);
+    if (!prefs.roles.length) continue;
+    for (const c of conns) {
+      // La bonne alternance only lists apprenticeships: query it when the user is open to them.
+      if (c.id === 'lba' && prefs.contracts.length && !prefs.contracts.includes('apprenticeship')) continue;
+      const key = `${c.id}|${prefs.roles.slice(0, 2).join(',')}|${prefs.locations[0] || ''}|${prefs.contracts.join(',')}`;
+      if (done.has(key)) continue;
+      done.add(key);
+      const runId = uid('sr_');
+      const started = Date.now();
+      q.run('INSERT INTO source_runs (id,board_id,connector,trigger) VALUES (?,?,?,?)', [runId, null, c.id, 'schedule']);
+      try {
+        const list = await c.search!({ keywords: prefs.roles[0], location: prefs.locations.find((l) => !/remote|t[ée]l[ée]travail/i.test(l)), contracts: prefs.contracts, roles: prefs.roles, locations: prefs.locations } as any);
+        let created = 0;
+        for (const p of list) if (upsertPosting(p).created) created++;
+        n += list.length;
+        q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, fetched=?, created=?, ok=1 WHERE id=?", [Date.now() - started, list.length, created, runId]);
+      } catch (e) {
+        q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, ok=0, error=? WHERE id=?", [Date.now() - started, humanError(e), runId]);
+      }
     }
   }
-  // Search results aren't a full listing: an offer unseen for 7 days is considered gone.
-  q.run("UPDATE jobs SET status='expired', removed_at=datetime('now') WHERE status!='expired' AND id IN (SELECT job_id FROM job_sources WHERE source='france_travail' GROUP BY job_id HAVING MAX(fetched_at) < datetime('now','-7 days')) AND id NOT IN (SELECT job_id FROM job_sources WHERE source!='france_travail')");
+  // Search results aren't a full listing: an offer unseen for 7 days (and not listed elsewhere) is considered gone.
+  for (const c of conns)
+    q.run("UPDATE jobs SET status='expired', removed_at=datetime('now') WHERE status!='expired' AND id IN (SELECT job_id FROM job_sources WHERE source=? GROUP BY job_id HAVING MAX(fetched_at) < datetime('now','-7 days')) AND id NOT IN (SELECT job_id FROM job_sources WHERE source!=?)", [c.id, c.id]);
   return n;
 }
 
@@ -190,7 +202,7 @@ export async function schedulerTick() {
   try {
     const due = dueBoards();
     const results = await pool(due, 2, (id) => runBoard(id, 'schedule'));
-    await runFranceTravail().catch(() => 0);
+    await runSearchSources().catch(() => 0);
     const created = results.reduce((s, r) => s + r.created, 0);
     const merged = results.reduce((s, r) => s + r.merged, 0);
     if (created || results.some((r) => r.updated || r.reopened)) for (const u of activeUsers()) matchNewForUser(u, { merged });
