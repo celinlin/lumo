@@ -18,7 +18,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
         size === 'sm' && 'h-9 px-3.5 text-[13px]',
         size === 'md' && 'h-11 px-5 text-[15px]',
         size === 'lg' && 'h-14 px-7 text-base',
-        variant === 'primary' && 'bg-iris text-white shadow-[0_8px_24px_-10px_rgb(var(--iris)/0.8)] hover:brightness-110',
+        variant === 'primary' && 'bg-accent text-on-accent shadow-[0_10px_24px_-12px_rgb(var(--iris)/0.9)] hover:brightness-[1.06]',
         variant === 'ink' && 'bg-ink text-bg hover:opacity-90',
         variant === 'lime' && 'bg-lime text-lime-ink hover:brightness-[1.03]',
         variant === 'secondary' && 'border border-line bg-surface text-ink hover:border-ink/30',
@@ -88,7 +88,7 @@ export function Checkbox({ checked, onChange, label, disabled, describedBy, clas
       onClick={() => onChange(!checked)}
       className={clsx(
         'grid h-7 w-7 shrink-0 place-items-center rounded-[9px] border-2 transition-all duration-200 disabled:opacity-40',
-        checked ? 'border-iris bg-iris text-white' : 'border-ink/25 bg-surface hover:border-ink/50',
+        checked ? 'border-accent bg-accent text-on-accent' : 'border-ink/25 bg-surface hover:border-ink/50',
         className,
       )}
     >
@@ -102,7 +102,7 @@ export function Checkbox({ checked, onChange, label, disabled, describedBy, clas
 /* ───────── Toggle ───────── */
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-iris' : 'bg-ink/15')}>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-accent' : 'bg-ink/15')}>
       <span className={clsx('absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-6' : 'left-1')} />
     </button>
   );

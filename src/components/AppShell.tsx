@@ -12,20 +12,19 @@ const NAV = [
   { to: '/app/discover', key: 'discover', icon: 'discover' },
   { to: '/app/apply', key: 'apply', icon: 'apply', count: 'toReview' as const },
   { to: '/app/activity', key: 'activity', icon: 'activity', count: 'actionRequired' as const },
-  { to: '/app/progress', key: 'progress', icon: 'progress' },
   { to: '/app/profile', key: 'profile', icon: 'profile' },
 ];
 
 function Count({ n, tone = 'iris' }: { n?: number; tone?: 'iris' | 'coral' }) {
   if (!n) return null;
-  return <span className={clsx('grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] font-bold tabular', tone === 'coral' ? 'bg-coral text-coral-ink' : 'bg-iris text-white')}>{n > 99 ? '99+' : n}</span>;
+  return <span className={clsx('grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] font-bold tabular', tone === 'coral' ? 'bg-coral text-coral-ink' : 'bg-accent text-on-accent')}>{n > 99 ? '99+' : n}</span>;
 }
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={clsx('inline-flex items-center gap-2 font-display text-[19px] font-extrabold tracking-tight', className)}>
-      <AgentMark state="idle" size={26} label={BRAND.name} />
-      {BRAND.name}
+    <span className={clsx('inline-flex items-center gap-1.5 font-wordmark text-[24px] leading-none tracking-[-0.01em] text-ink', className)}>
+      <AgentMark state="idle" size={28} label="" />
+      <span>{BRAND.name.toLowerCase()}</span>
     </span>
   );
 }
@@ -120,7 +119,7 @@ export function AppShell() {
 
       {/* Mobile bottom navigation — thumb zone */}
       <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-bg/90 backdrop-blur-xl md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5">
+        <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => clsx('relative flex h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10.5px] font-semibold transition-colors', isActive ? 'text-ink' : 'text-muted')}>
               {({ isActive }) => (

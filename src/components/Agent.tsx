@@ -1,56 +1,37 @@
 import clsx from 'clsx';
 import { useT } from '@/i18n';
+import { Mascot, MascotMark, type Pose } from './Mascot';
 
 /**
- * The agent's identity: a small organic "lumen" — a soft morphing shape with a bright core.
- * No robot, no face. It changes subtly with activity:
- *  idle · searching (orbiting spark) · preparing (lime core, faster morph) · waiting (iris halo pulse)
- *  sent (forest core) · action (coral spark) · interview (lime halo) · paused (still, desaturated)
+ * The agent IS the mascot (Lumo). AgentState is the app's activity; it maps to a pose (large) or a mood (small).
  */
 export type AgentState = 'idle' | 'searching' | 'preparing' | 'waiting' | 'sent' | 'action' | 'interview' | 'paused';
 
-const CORE: Record<AgentState, string> = {
-  idle: 'rgb(var(--iris))',
-  searching: 'rgb(var(--iris))',
-  preparing: 'rgb(var(--lime))',
-  waiting: 'rgb(var(--iris))',
-  sent: 'rgb(var(--forest))',
-  action: 'rgb(var(--coral))',
-  interview: 'rgb(var(--lime))',
-  paused: 'rgb(var(--muted))',
+export const POSE_OF: Record<AgentState, Pose> = {
+  idle: 'idle', searching: 'explore', preparing: 'write', waiting: 'wait', sent: 'send', action: 'blocked', interview: 'celebrate', paused: 'rest',
 };
+const MOOD_OF: Record<AgentState, 'dots' | 'happy' | 'closed' | 'wide'> = {
+  idle: 'dots', searching: 'dots', preparing: 'dots', waiting: 'dots', sent: 'happy', action: 'wide', interview: 'happy', paused: 'closed',
+};
+const DOT: Partial<Record<AgentState, string>> = { searching: 'bg-sky', preparing: 'bg-butter', waiting: 'bg-accent', action: 'bg-accent', interview: 'bg-butter', sent: 'bg-forest' };
 
+/** Small: head mark + a status dot. Large (≥ 56px): the full pose. */
 export function AgentMark({ state = 'idle', size = 36, className, label }: { state?: AgentState; size?: number; className?: string; label?: string }) {
   const t = useT();
   const text = label ?? t(`common.agent${state.charAt(0).toUpperCase()}${state.slice(1)}`);
-  const still = state === 'paused';
+  if (size >= 56) return <Mascot pose={POSE_OF[state]} size={size} className={className} label={text || undefined} />;
+  const dot = DOT[state];
   return (
-    <span className={clsx('relative inline-grid shrink-0 place-items-center', className)} style={{ width: size, height: size }} role="img" aria-label={text}>
-      {(state === 'waiting' || state === 'interview') && <span className="lumo-pulse absolute inset-0 rounded-full" style={{ background: CORE[state], opacity: 0.35 }} />}
-      <span
-        className={clsx('absolute', !still && 'lumo-blob')}
-        data-state={state}
-        style={{
-          inset: size * 0.08,
-          borderRadius: '58% 42% 55% 45% / 48% 56% 44% 52%',
-          background: still ? 'rgb(var(--ink) / .18)' : 'rgb(var(--ink))',
-        }}
-      />
-      <span
-        className="absolute rounded-full transition-colors duration-500"
-        style={{ width: size * 0.34, height: size * 0.34, background: CORE[state], boxShadow: still ? 'none' : `0 0 ${size * 0.35}px ${CORE[state]}` }}
-      />
-      {state === 'searching' && (
-        <span className="lumo-orbit absolute inset-0">
-          <span className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full bg-lime" style={{ width: size * 0.16, height: size * 0.16 }} />
-        </span>
+    <span className={clsx('relative inline-grid shrink-0 place-items-center', className)} style={{ width: size, height: size }} role={text ? 'img' : undefined} aria-label={text || undefined}>
+      <MascotMark size={size} mood={MOOD_OF[state]} />
+      {dot && (
+        <span className={clsx('absolute -right-0.5 -top-0.5 rounded-full border-2 border-bg', dot, state === 'searching' || state === 'preparing' ? 'animate-pulse' : '')} style={{ width: Math.max(8, size * 0.3), height: Math.max(8, size * 0.3) }} />
       )}
-      {state === 'action' && <span className="absolute -right-0.5 -top-0.5 rounded-full border-2 border-bg bg-coral" style={{ width: size * 0.3, height: size * 0.3 }} />}
     </span>
   );
 }
 
-/** Compact pill: agent mark + live status line. */
+/** Compact pill: mark + live status line. */
 export function AgentStatus({ state, text, className }: { state: AgentState; text?: string; className?: string }) {
   const t = useT();
   return (

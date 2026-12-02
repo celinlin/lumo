@@ -81,14 +81,14 @@ authRoutes.get('/api/me', (c) => {
   const unread = count('SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL');
   const fr = u.locale !== 'en';
   let state: string = 'idle';
-  let text = fr ? 'Ton agent veille' : 'Your agent is standing by';
-  if (p.agentPaused) { state = 'paused'; text = fr ? 'Agent en pause' : 'Agent paused'; }
-  else if (actionRequired) { state = 'action'; text = fr ? `${actionRequired} action${actionRequired > 1 ? 's' : ''} nécessaire${actionRequired > 1 ? 's' : ''}` : `${actionRequired} action${actionRequired > 1 ? 's' : ''} needed`; }
-  else if (interviews) { state = 'interview'; text = fr ? 'Nouvel entretien' : 'New interview'; }
-  else if (sending) { state = 'preparing'; text = fr ? 'Envoi en cours' : 'Sending'; }
-  else if (preparing) { state = 'preparing'; text = fr ? `Prépare ${preparing} candidature${preparing > 1 ? 's' : ''}` : `Preparing ${preparing} application${preparing > 1 ? 's' : ''}`; }
-  else if (toReview) { state = 'waiting'; text = fr ? `${toReview} dossier${toReview > 1 ? 's' : ''} à valider` : `${toReview} to review`; }
-  else if (scouting) { state = 'searching'; text = fr ? 'Recherche en cours' : 'Searching'; }
+  let text = fr ? 'Lumo veille' : 'Lumo is on watch';
+  if (p.agentPaused) { state = 'paused'; text = fr ? 'En pause' : 'Paused'; }
+  else if (actionRequired) { state = 'action'; text = fr ? 'J\'ai besoin de toi' : 'I need you'; }
+  else if (interviews) { state = 'interview'; text = fr ? 'Un entretien !' : 'An interview!'; }
+  else if (sending) { state = 'preparing'; text = fr ? 'J\'envoie tes candidatures' : 'Sending your applications'; }
+  else if (preparing) { state = 'preparing'; text = fr ? 'Je prépare tes dossiers' : 'Preparing your dossiers'; }
+  else if (toReview) { state = 'waiting'; text = fr ? `${toReview} dossier${toReview > 1 ? 's' : ''} prêt${toReview > 1 ? 's' : ''}` : `${toReview} ready`; }
+  else if (scouting) { state = 'searching'; text = fr ? 'Je cherche des offres' : 'Looking for offers'; }
   else if (sentRecent) { state = 'sent'; text = fr ? 'Candidature envoyée' : 'Application sent'; }
   return c.json({
     user: { id: u.id, email: u.email, name: u.name, locale: u.locale, theme: u.theme, isDemo: !!u.is_demo },

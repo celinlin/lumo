@@ -17,7 +17,6 @@ const Apply = lazy(() => import('@/pages/Apply'));
 const ApplicationDetail = lazy(() => import('@/pages/ApplicationDetail'));
 const ResumeStudio = lazy(() => import('@/pages/ResumeStudio'));
 const Activity = lazy(() => import('@/pages/Activity'));
-const Progress = lazy(() => import('@/pages/Progress'));
 const Inbox = lazy(() => import('@/pages/Inbox'));
 const Interview = lazy(() => import('@/pages/Interview'));
 const Profile = lazy(() => import('@/pages/Profile'));
@@ -69,7 +68,8 @@ export default function App() {
                   <Route path="apply/:id" element={<PageSuspense><ApplicationDetail /></PageSuspense>} />
                   <Route path="studio/:docId" element={<PageSuspense><ResumeStudio /></PageSuspense>} />
                   <Route path="activity" element={<PageSuspense><Activity /></PageSuspense>} />
-                  <Route path="progress" element={<PageSuspense><Progress /></PageSuspense>} />
+                  {/* Progress now lives inside Activité (4-space navigation). Old links keep working. */}
+                  <Route path="progress" element={<Navigate to="/app/activity?view=progress" replace />} />
                   <Route path="inbox" element={<PageSuspense><Inbox /></PageSuspense>} />
                   <Route path="interviews/:id" element={<PageSuspense><Interview /></PageSuspense>} />
                   <Route path="profile" element={<PageSuspense><Profile /></PageSuspense>} />

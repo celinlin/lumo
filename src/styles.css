@@ -9,40 +9,61 @@
    Dark mode is a separate, warm-charcoal palette — not an inversion.
    ──────────────────────────────────────────────────────────── */
 @layer base {
+  /* ────────────────────────────────────────────────────────────
+     Brand palette — "ember": crème, vermillon, bordeaux, caramel, une touche de pervenche.
+     Contrast-checked (WCAG AA) on crème #F7F3EA:
+     · Bordeaux #4A1A0E (text) → 13.6:1 · muted #806054 → 5.1:1
+     · Vermillon #D33A0F is the action colour; crème text on it → 4.7:1 (bold labels). As text: #B22E0A → 6.0:1.
+     · Caramel #9C7233 and pervenche #B7C9F2 are decorative surfaces; text on them uses bordeaux.
+     Legacy token names stay as aliases: iris=vermillon, plum=bordeaux block, lavender=vermillon tint,
+     lime=caramel clair (progress/highlights), forest=success, coral=argile. Dark mode = warm bordeaux night.
+     ──────────────────────────────────────────────────────────── */
   :root {
-    --bg: 248 247 242;        /* Warm Ivory */
-    --surface: 255 255 255;
-    --raised: 240 238 230;
-    --ink: 25 29 36;          /* Deep Ink */
-    --muted: 98 101 110;
-    --line: 226 223 213;
-    --iris: 96 85 245;        /* Electric Iris */
-    --iris-ink: 75 64 224;
-    --lavender: 233 230 252;  /* Soft Lavender */
-    --lime: 217 247 138;      /* Fresh Lime */
-    --lime-ink: 38 62 8;
-    --forest: 36 107 80;      /* Forest Green */
-    --coral: 245 166 154;     /* Soft Coral */
-    --coral-ink: 150 50 36;
-    --ring: 96 85 245;
+    --bg: 247 243 234;          /* crème */
+    --surface: 252 250 245;
+    --raised: 239 232 218;
+    --ink: 74 26 14;            /* bordeaux (texte) */
+    --muted: 128 96 84;
+    --line: 228 216 198;
+    --iris: 211 58 15;          /* vermillon — action */
+    --iris-ink: 178 46 10;
+    --on-accent: 247 243 234;
+    --plum: 85 27 12;           /* bordeaux profond — blocs d'identité */
+    --on-plum: 247 243 234;
+    --lavender: 245 221 208;    /* teinte vermillon douce (états sélectionnés) */
+    --lime: 231 198 138;        /* caramel clair */
+    --lime-ink: 92 63 18;
+    --ochre: 156 114 51;        /* caramel */
+    --sky: 183 201 242;         /* pervenche (mascotte, petites touches) */
+    --forest: 74 101 56;        /* succès */
+    --olive: 131 143 105;
+    --coral: 216 166 156;       /* argile */
+    --coral-ink: 139 58 43;
+    --ring: 211 58 15;
     color-scheme: light;
   }
   :root[data-theme='dark'] {
-    --bg: 15 16 20;
-    --surface: 23 25 31;
-    --raised: 31 34 42;
-    --ink: 240 238 230;
-    --muted: 160 163 173;
-    --line: 46 50 61;
-    --iris: 128 118 255;
-    --iris-ink: 170 163 255;
-    --lavender: 36 33 70;
-    --lime: 214 245 130;
-    --lime-ink: 28 44 6;
-    --forest: 96 190 150;
-    --coral: 240 160 148;
-    --coral-ink: 255 196 186;
-    --ring: 170 163 255;
+    --bg: 30 18 14;
+    --surface: 41 26 21;
+    --raised: 53 35 29;
+    --ink: 247 236 222;
+    --muted: 196 170 156;
+    --line: 72 49 41;
+    --iris: 232 85 45;
+    --iris-ink: 247 150 115;
+    --on-accent: 30 18 14;
+    --plum: 92 37 22;
+    --on-plum: 247 236 222;
+    --lavender: 70 38 30;
+    --lime: 231 198 138;
+    --lime-ink: 50 34 10;
+    --ochre: 196 150 82;
+    --sky: 183 201 242;
+    --forest: 169 190 139;
+    --olive: 131 143 105;
+    --coral: 216 166 156;
+    --coral-ink: 240 194 184;
+    --ring: 231 198 138;
     color-scheme: dark;
   }
 
@@ -51,9 +72,12 @@
     @apply bg-bg text-ink font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     overflow-x: hidden;
+    /* Paper grain: a barely-there texture that keeps oat from feeling like a flat SaaS background. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.15 0 0 0 0 0.13 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
   ::selection { background: rgb(var(--lime)); color: rgb(var(--lime-ink)); }
+  h1, h2, h3, .font-display { font-variation-settings: 'wdth' 100, 'opsz' 48; }
   :focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: 2px; border-radius: 10px; }
   button { -webkit-tap-highlight-color: transparent; }
   input, textarea, select { font: inherit; }
@@ -113,3 +137,24 @@
 
 /* CV preview (A4) — shared by Resume Studio, Apply preview and PDF export */
 .cv-page { width: 210mm; min-height: 297mm; background: #fff; color: #15181d; box-shadow: 0 30px 80px -30px rgba(25,29,36,.35); }
+
+/* ───────── Mascot (Lumo) motion — small, purposeful, all disabled by prefers-reduced-motion ───────── */
+@keyframes m-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes m-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes m-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+@keyframes m-fly { 0% { transform: translate(0, 0); opacity: 1; } 70% { transform: translate(14px, -10px); opacity: 1; } 100% { transform: translate(22px, -16px); opacity: 0; } }
+@keyframes m-float { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+@keyframes m-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes m-write { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(3deg); } }
+@keyframes m-drop { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
+.mascot .mascot-body { transform-box: fill-box; transform-origin: 50% 100%; animation: m-bob 3.2s ease-in-out infinite; }
+.mascot .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: m-blink 5s infinite; }
+.mascot--rest .mascot-body { animation-duration: 5s; }
+.mascot--celebrate .mascot-arm-l, .mascot--celebrate .mascot-arm-r, .mascot--wave .mascot-arm-r { transform-box: fill-box; transform-origin: 50% 90%; animation: m-wave .9s ease-in-out infinite; }
+.mascot--celebrate .mascot-confetti { animation: m-pop 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.mascot--send .mascot-fly { animation: m-fly 2.4s ease-in infinite; }
+.mascot--rest .mascot-zz { animation: m-float 2.8s ease-out infinite; }
+.mascot--write .mascot-pen { transform-box: fill-box; transform-origin: 20% 0%; animation: m-write .8s ease-in-out infinite; }
+.mascot--wait .mascot-think { animation: m-pop 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
+.mascot--blocked .mascot-drop { animation: m-drop 1.8s ease-in infinite; }
+.mascot--response .mascot-notice { animation: m-pop .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }

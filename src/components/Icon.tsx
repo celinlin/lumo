@@ -1,7 +1,9 @@
 /** Minimal 24px stroke icon set (consistent 1.8 stroke, rounded caps). */
 const P: Record<string, string> = {
-  discover: 'M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z',
-  apply: 'M4 12.5l5 5L20 6.5',
+  discover: 'M7 4.5h9a2 2 0 012 2V19a2 2 0 01-2 2H7a2 2 0 01-2-2V6.5a2 2 0 012-2zM9 2.5h9.5a2 2 0 012 2V16',
+  search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
+  sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4',
+  apply: 'M4 7h16v12H4zM4 7l8 6 8-6',
   activity: 'M3 12h4l3-8 4 16 3-8h4',
   progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
@@ -22,7 +24,6 @@ const P: Record<string, string> = {
   chevron: 'M9 6l6 6-6 6',
   chevronDown: 'M6 9l6 6 6-6',
   plus: 'M12 5v14M5 12h14',
-  sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6',
   pause: 'M8 5v14M16 5v14',
   play: 'M7 5l12 7-12 7z',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
