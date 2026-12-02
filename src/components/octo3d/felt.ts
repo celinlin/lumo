@@ -92,7 +92,7 @@ export function feltMaterial(color: string, sheen: string, repeat = 3) {
   const m = new THREE.MeshPhysicalMaterial({
     color,
     roughness: 0.95,
-    sheen: 0.6,
+    sheen: 0.35,
     sheenColor: new THREE.Color(sheen),
     sheenRoughness: 0.8,
     normalMap: normal.clone(),
@@ -134,7 +134,7 @@ export function addFuzz(mesh: THREE.Mesh, color: string, opts: { shells?: number
     const tex = fuzzNoise().clone();
     tex.repeat.set(...(opts.repeat || [14, 14]));
     tex.needsUpdate = true;
-    const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).offsetHSL(0, -0.04 * f, 0.05 * f), roughness: 1, emissive: new THREE.Color('#FF7A3D'), emissiveIntensity: 0.22 * f * f, alphaMap: tex, alphaTest: 0.35 + 0.6 * f, transparent: false });
+    const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).offsetHSL(0, 0.02 * f, 0.03 * f), roughness: 1, emissive: new THREE.Color('#FF7A3D'), emissiveIntensity: 0.08 * f * f, alphaMap: tex, alphaTest: 0.35 + 0.6 * f, transparent: false });
     const off = depth * f;
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(objectNormal) * ${off.toFixed(4)};`);

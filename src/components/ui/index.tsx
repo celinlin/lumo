@@ -97,7 +97,7 @@ export function Checkbox({ checked, onChange, label, disabled, describedBy, clas
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={clsx(
-        'grid h-7 w-7 shrink-0 place-items-center rounded-[9px] border-[1.5px] transition-all duration-150 disabled:opacity-40',
+        'relative after:absolute after:-inset-2 grid h-7 w-7 shrink-0 place-items-center rounded-[9px] border-[1.5px] transition-all duration-150 disabled:opacity-40',
         checked ? 'border-accent bg-accent text-on-accent shadow-[inset_0_-2px_0_rgb(0_0_0/0.15)]' : 'border-ink/35 bg-surface hover:border-ink/70',
         className,
       )}
@@ -182,7 +182,7 @@ export function TagInput({ value, onChange, label, placeholder, suggestions = []
         {value.map((v) => (
           <span key={v} className="inline-flex items-center gap-1 rounded-full bg-ink py-1 pl-2.5 pr-1 text-[13px] font-medium text-bg">
             {v}
-            <button type="button" aria-label={`× ${v}`} onClick={() => onChange(value.filter((x) => x !== v))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-bg/15">×</button>
+            <button type="button" aria-label={`× ${v}`} onClick={() => onChange(value.filter((x) => x !== v))} className="relative after:absolute after:-inset-2 grid h-5 w-5 place-items-center rounded-full hover:bg-bg/15">×</button>
           </span>
         ))}
         <input
@@ -405,7 +405,7 @@ export function Tooltip({ content, children }: { content: string; children: Reac
 export function InfoDot({ text }: { text: string }) {
   return (
     <Tooltip content={text}>
-      <button type="button" aria-label={text} className="grid h-5 w-5 place-items-center rounded-full border border-ink/25 font-serif text-[11px] italic text-muted hover:text-ink">i</button>
+      <button type="button" aria-label={text} className="relative after:absolute after:-inset-2 grid h-5 w-5 place-items-center rounded-full border border-ink/25 font-mono text-[11px] text-muted hover:text-ink">i</button>
     </Tooltip>
   );
 }

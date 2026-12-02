@@ -28,7 +28,7 @@ const tile = async (size, inset) => {
     const g = c.getContext('2d');
     g.fillStyle = '#F5EFDF'; g.fillRect(0, 0, size, size);
     const gr = g.createRadialGradient(size / 2, size * 0.5, 0, size / 2, size * 0.5, size * 0.46);
-    gr.addColorStop(0, 'rgba(255,120,56,0.75)'); gr.addColorStop(0.6, 'rgba(255,140,80,0.3)'); gr.addColorStop(1, 'rgba(255,150,90,0)');
+    gr.addColorStop(0, 'rgba(255,196,120,0.9)'); gr.addColorStop(0.6, 'rgba(255,160,90,0.35)'); gr.addColorStop(1, 'rgba(255,150,90,0)');
     g.fillStyle = gr; g.fillRect(0, 0, size, size);
     const im = new Image(); im.src = img; await im.decode();
     const s = size - inset * 2;

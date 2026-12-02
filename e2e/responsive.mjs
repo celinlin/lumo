@@ -65,10 +65,14 @@ function audit() {
   // Keep the outermost offenders only (children of an offender are noise).
   const outer = offenders.filter((o, i) => i === 0 || !offenders.slice(0, i).some((p) => p.left <= o.left && p.right >= o.right && p.text.includes(o.text)));
   // Small tap targets (informational).
-  let small = 0;
+  const small = [];
   for (const el of document.querySelectorAll('a[href],button,[role=button],input[type=checkbox],input[type=radio],select')) {
     const r = el.getBoundingClientRect();
-    if (r.width && r.height && r.width < 32 && r.height < 32 && !el.closest('[aria-hidden=true]')) small++;
+    // Count an enlarged hit area (::after absolutely positioned with negative insets).
+    const a = getComputedStyle(el, '::after');
+    const grow = a.content !== 'none' && a.position === 'absolute' ? [-(parseFloat(a.left) || 0) - (parseFloat(a.right) || 0), -(parseFloat(a.top) || 0) - (parseFloat(a.bottom) || 0)] : [0, 0];
+    const W = r.width + Math.max(0, grow[0]), H = r.height + Math.max(0, grow[1]);
+    if (r.width > 2 && r.height > 2 && W < 32 && H < 32 && !el.closest('[aria-hidden=true]')) small.push(`${el.tagName.toLowerCase()} ${Math.round(r.width)}×${Math.round(r.height)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}"`);
   }
   return { vw, overflow, offenders: outer.slice(0, 6), small };
 }
@@ -77,10 +81,15 @@ let failures = 0;
 const rows = [];
 for (const scheme of SCHEMES) {
   for (const w of WIDTHS) {
-    const page = await ctx.newPage();
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: w, height: w < 768 ? 800 : 900 });
+    const pages = [];
+    for (const c of [anon, ctx]) {
+      const pg = await c.newPage();
+      await pg.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await pg.setViewportSize({ width: w, height: w < 768 ? 800 : 900 });
+      pages.push(pg);
+    }
     for (const r of routes) {
+      const page = PUBLIC.includes(r) ? pages[0] : pages[1];
       try {
         await page.goto(BASE + r, { waitUntil: 'networkidle', timeout: 20000 });
       } catch {
@@ -94,13 +103,14 @@ for (const scheme of SCHEMES) {
       const bad = res.overflow > 0 || res.offenders.length > 0 || lost;
       if (bad) failures++;
       rows.push({ scheme, w, r, ...res, bad, final });
-      console.log(`${bad ? 'FAIL' : ' ok '} ${scheme.padEnd(5)} ${String(w).padStart(4)} ${r.padEnd(30)} overflow=${res.overflow}px small-targets=${res.small}${rows.at(-1).final !== r.split("?")[0] ? ` → ${rows.at(-1).final}` : ""}`);
+      console.log(`${bad ? 'FAIL' : ' ok '} ${scheme.padEnd(5)} ${String(w).padStart(4)} ${r.padEnd(30)} overflow=${res.overflow}px small-targets=${res.small.length}${rows.at(-1).final !== r.split("?")[0] ? ` → ${rows.at(-1).final}` : ""}`);
+      if (process.env.SHOW_TARGETS) for (const x of res.small) console.log(`       · ${x}`);
       if (bad) for (const o of res.offenders) console.log(`       ↳ ${o.el} [${o.left}…${o.right}] "${o.text}"`);
       if (shotsDir && (bad || process.env.ALL_SHOTS)) {
         await page.screenshot({ path: path.join(shotsDir, `${scheme}-${w}-${r.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: true });
       }
     }
-    await page.close();
+    for (const pg of pages) await pg.close();
   }
 }
 await browser.close();

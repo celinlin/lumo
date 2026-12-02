@@ -10,7 +10,7 @@ import { feltMaterial, addFuzz } from './felt';
  * along an integrated-curvature curve (bend + curl), bead eyes in glossy black, felt everywhere else.
  */
 export const COLORS = {
-  paprika: '#D4572F', paprikaSheen: '#F29673', freckle: '#F39A78',
+  paprika: '#F04A18', paprikaSheen: '#FF7E3E', freckle: '#F39A78',
   oatmeal: '#F5EFDF', ink: '#211C19', sage: '#B9C1A0', honey: '#EED18B', burgundy: '#683D46', coral: '#F2877A',
 };
 
@@ -409,15 +409,15 @@ export class OctoModel {
 export function makeStage(renderer: THREE.WebGLRenderer) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.42;
+  scene.environmentIntensity = 0.3;
 
-  const key = new THREE.DirectionalLight('#FFF1E0', 2.4);
+  const key = new THREE.DirectionalLight('#FFF3E6', 3.1);
   key.position.set(-3.2, 6, 4.5);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -427,19 +427,20 @@ export function makeStage(renderer: THREE.WebGLRenderer) {
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 16 });
   scene.add(key);
   // warm bounce from the floor: keeps the underside clean and saturated instead of muddy
-  scene.add(new THREE.HemisphereLight('#FFF6EA', '#F2A27E', 0.9));
-  const fill = new THREE.DirectionalLight('#E4EEDA', 0.55);
+  scene.add(new THREE.HemisphereLight('#FFE7D2', '#FF9A6A', 0.45));
+  const fill = new THREE.DirectionalLight('#E4EEDA', 0.3);
   fill.position.set(4, 2, 3);
   scene.add(fill);
   // warm orange back light: the glowing felt rim (the aura starts on the character itself)
-  const rim = new THREE.DirectionalLight('#FF9A5C', 3.2);
-  rim.position.set(0.8, 3.2, -5);
+  // light, almost white rim: a crisp edge that separates the silhouette from its glow (the "pop")
+  const rim = new THREE.DirectionalLight('#FFE6CF', 3.6);
+  rim.position.set(2.2, 3.4, -5);
   const rim2 = new THREE.DirectionalLight('#FF8A4C', 1.6);
   rim2.position.set(-4, 1.5, -3);
   scene.add(rim2);
   scene.add(rim);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.12 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.2 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -448,8 +449,8 @@ export function makeStage(renderer: THREE.WebGLRenderer) {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(48,30,24,0.42)');
-  gr.addColorStop(0.55, 'rgba(48,30,24,0.14)');
+  gr.addColorStop(0, 'rgba(60,24,12,0.62)');
+  gr.addColorStop(0.5, 'rgba(60,24,12,0.2)');
   gr.addColorStop(1, 'rgba(48,30,24,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, 128, 128);

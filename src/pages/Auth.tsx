@@ -164,7 +164,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             <div>
               <div className="flex items-center justify-between">
                 <label htmlFor="pw" className="label">{t('auth.password')}</label>
-                <button type="button" onClick={() => setShowPw(!showPw)} className="mb-1.5 text-[12.5px] font-semibold text-accent-ink" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
+                <button type="button" onClick={() => setShowPw(!showPw)} className="relative mb-1.5 text-[12.5px] font-semibold text-accent-ink after:absolute after:-inset-x-2 after:-inset-y-3" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
               </div>
               <input id="pw" className="field" type={showPw ? 'text' : 'password'} autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={isSignup ? 8 : 1} aria-describedby={isSignup ? 'pw-hint' : undefined} />
               {isSignup && (
