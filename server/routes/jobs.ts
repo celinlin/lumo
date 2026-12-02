@@ -84,6 +84,8 @@ function cleanMission(x: string) {
   const letters = t.replace(/[^A-Za-zÀ-ÿ]/g, '');
   if (letters && letters === letters.toUpperCase()) return null; // ALL CAPS heading
   if (/^(about|à propos|a propos|who we are|qui sommes|our mission|notre mission|the role|le poste|your role|ton rôle|votre rôle)\b/i.test(t)) return null;
+  // Sentences about the company ("We are a team of 180…", "Majority owned by…") are not missions.
+  if (/\b(we|we're|our|us|nous|notre|nos|founded|owned|fondée?|employees|salariés|team of|équipe de \d|benefits|avantages|perks)\b/i.test(t)) return null;
   return t;
 }
 
