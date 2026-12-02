@@ -20,8 +20,10 @@ npm install
 npm run dev          # API http://localhost:8787 + interface http://localhost:5173
 ```
 
-- Bouton **« Essayer la démo »** sur `/login` : compte de démonstration pré-rempli.
-- Tests : `npm test` (moteurs + parseur de CV), `npm run e2e` (parcours complet dans un vrai navigateur, l'app doit tourner).
+- Le produit tourne sur des **offres réelles uniquement** (sites carrières officiels) et **envoie réellement** les candidatures autorisées.
+- Tests : `npm test` (moteurs, collecte, parseur de CV). Parcours complet : `npm run dev:demo` puis `npm run e2e`
+  (le mode démo, réservé aux tests, ajoute des offres fictives reliées à un ATS de test et coupe les envois réels).
+- Répétition sur de vrais formulaires, sans rien envoyer : `npx tsx scripts/rehearse-apply.ts <url d'offre Greenhouse/Lever/Ashby>`.
 - Production : `npm run build && npm start` (sert `dist/` + API ; `DEMO_MODE` est forcé à `false`).
 - Configuration : voir `.env.example`.
 
@@ -30,8 +32,8 @@ npm run dev          # API http://localhost:8787 + interface http://localhost:51
 | Domaine | État |
 |---|---|
 | Offres | **Réelles** : APIs publiques officielles Greenhouse, Lever, Ashby (Alan, Pennylane, Datadog…, liste éditable dans Réglages → Sources). Import par URL (schema.org `JobPosting`) ou texte collé. |
-| Offres de démo | 8 offres **fictives, marquées « Démo »**, uniquement en `DEMO_MODE`, reliées à l'ATS de test local. |
-| Envoi des candidatures | **Réel** vers l'ATS de test (navigateur automatisé, vrai formulaire, vraie confirmation + capture). Connecteur Greenhouse (formulaires hébergés) prêt mais **désactivé par défaut** (`APPLY_LIVE_SUBMISSIONS=true` pour l'activer). Autres sites : **envoi assisté** (dossier prêt + lien officiel, statut « envoyée par toi », jamais « confirmée »). |
+| Offres de démo | Aucune dans le produit. 8 offres fictives existent **uniquement pour les tests** (`DEMO_MODE=true`). |
+| Envoi des candidatures | **Réel**, après ta case cochée et ta validation : Lumo remplit et soumet le **formulaire officiel** Greenhouse, Lever ou Ashby (navigateur côté serveur), joint le CV adapté, répond avec tes réponses validées, et ne marque « envoyée » qu'après la confirmation du site (capture + référence). Il s'arrête et te demande la main sur CAPTCHA, connexion requise ou question inconnue (réponse mémorisée ensuite), et ne répond jamais à une question d'autorisation de travail visant un autre pays. API officielles Greenhouse/Lever utilisées quand l'employeur fournit sa clé. Autres ATS (Workday, Teamtailor, SmartRecruiters…) : **envoi assisté** (dossier prêt + lien officiel, statut « envoyée par toi »). `APPLY_LIVE_SUBMISSIONS=false` = mode répétition. |
 | France Travail, Apec, WTTJ, LinkedIn Jobs, Indeed, Workday… | Listés avec leur prérequis (clé API / partenariat). Rien n'est scrapé. |
 | IA générative | Optionnelle (`LUMO_ANTHROPIC_API_KEY`, côté serveur uniquement). Sans clé, **moteur local déterministe** — l'interface l'indique sur chaque document. |
 | Google / Apple Sign-in | Boutons présents, désactivés tant que les identifiants OAuth ne sont pas configurés. |

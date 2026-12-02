@@ -37,20 +37,19 @@ await page.getByRole('button', { name: 'Créer mon compte' }).click();
 await page.waitForURL('**/onboarding', { timeout: 15000 });
 ok(true, 'signup → onboarding');
 
-// 2. Onboarding with CV import
-await page.getByRole('button', { name: "C'est parti" }).click();
-await page.getByText("Changer d'entreprise").first().click();
-await page.getByRole('button', { name: /^Continuer/ }).last().click();
-await page.locator('input[type=file]').first().setInputFiles('e2e/cv-lea.pdf');
-await page.getByRole('button', { name: 'Valider et enregistrer' }).waitFor({ timeout: 20000 });
-ok(await page.getByText('Groupe Altitude').first().isVisible(), 'CV extracted (experience detected)');
-await shot('j-import');
-await page.getByRole('button', { name: 'Valider et enregistrer' }).click();
-await page.waitForTimeout(1200);
-for (let i = 0; i < 8 && !page.url().includes('/app/'); i++) {
-  const btn = page.getByRole('button', { name: /^(Continuer|Voir mes offres|Découvrir|Terminer|C'est parti|Commencer)/ }).last();
-  await (await btn.count() ? btn : page.getByRole('button', { name: /Passer/ }).last()).click({ timeout: 8000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+// 2. Onboarding with Lumo + CV import
+const NEXT = /^(On y va|Continuer|C'est bon|C'est noté|Voir mes offres|Montre)/i;
+for (let i = 0; i < 12 && !page.url().includes('/app/'); i++) {
+  await page.waitForTimeout(900);
+  if ((await page.locator('input[type=file]').count()) && !(await page.getByText('Groupe Altitude').count())) {
+    await page.locator('input[type=file]').first().setInputFiles('e2e/cv-lea.pdf');
+    await page.getByText('Groupe Altitude').first().waitFor({ timeout: 20000 });
+    ok(true, 'CV read by Lumo (experience detected)');
+    await shot('j-import');
+  }
+  const goal = page.getByText(/Changer d'entreprise/).first();
+  if (await goal.count()) await goal.click().catch(() => {});
+  await page.getByRole('button', { name: NEXT }).last().click({ timeout: 8000 }).catch(() => {});
 }
 await page.waitForURL('**/app/discover', { timeout: 15000 });
 ok(true, 'onboarding → discover');
@@ -88,10 +87,10 @@ await page.goto(`${BASE}/app/apply`);
 const cb = page.getByRole('checkbox').first();
 ok((await cb.getAttribute('aria-checked')) === 'false', 'checkbox unchecked by default');
 await cb.click();
-await page.getByRole('button', { name: /Autoriser l'envoi de 1 candidature/ }).click();
+await page.getByRole('button', { name: /Autoriser ma candidature/ }).click();
 await page.locator('[role="dialog"]').getByText('Atelier Nova').first().waitFor();
 await shot('j-confirm');
-await page.locator('[role="dialog"]').getByRole('button', { name: /autoriser l'envoi/i }).last().click();
+await page.locator('[role="dialog"]').getByRole('button', { name: /Oui, envoie/i }).last().click();
 
 // 6. Real execution on the sandbox ATS → confirmation with reference
 a = await waitFor((x) => x.some((y) => ['sent_confirmed', 'action_required'].includes(y.status)), 90);
@@ -106,15 +105,17 @@ if (ref) {
 
 // 7. Tracking
 await page.goto(`${BASE}/app/activity`);
-await page.getByText(/Candidature transmise/).first().waitFor({ timeout: 10000 });
+await page.getByText(/Candidature envoyée à/).first().waitFor({ timeout: 10000 });
 ok(true, 'activity feed shows the confirmed submission');
 await shot('j-activity');
 
 // 8. Blocked paths: CAPTCHA and an unknown required question must stop, never "sent"
-const disc = await (await page.request.get(`${BASE}/api/discover?limit=40`, { headers: H })).json();
-const find = (re) => (disc.cards || []).find((c) => re.test(c.company.name));
-for (const [re, label] of [[/Quartz/, 'CAPTCHA'], [/Maison Or/, 'unknown question']]) {
-  const c = find(re);
+const find = async (re) => {
+  const r = await (await page.request.get(`${BASE}/api/jobs/search?q=${encodeURIComponent(re.source.replace(/\\/g, ''))}`, { headers: H })).json();
+  return (r.items || []).find((c) => re.test(c.company.name));
+};
+for (const [re, label] of [[/Quartz/, 'CAPTCHA'], [/Maison/, 'unknown question']]) {
+  const c = await find(re);
   if (!c) { ok(false, `${label}: demo card not found`); continue; }
   const sw = await (await page.request.post(`${BASE}/api/swipe`, { headers: H, data: { jobId: c.id, action: 'like' } })).json();
   const appId = sw.applicationId;
