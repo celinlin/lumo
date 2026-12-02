@@ -91,12 +91,12 @@ async function prepareHandler(t: Task) {
   const L = (fr: string, en: string) => (loc === 'fr' ? fr : en);
   const lang: Locale = w.appLanguage === 'auto' ? (await import('../engines/tailor')).detectLang(job.descriptionText) : w.appLanguage;
 
-  const act = activity(userId, 'prepare', L(`Personnalisation pour ${job.company.name}`, `Tailoring for ${job.company.name}`), { detail: job.title, state: 'running', link: `/app/apply/${appId}` });
+  const act = activity(userId, 'prepare', L(`Je prépare ton dossier pour ${job.company.name}`, `Preparing your dossier for ${job.company.name}`), { detail: job.title, state: 'running', link: `/app/apply/${appId}` });
 
   if (!p.experiences.length && !p.profile.summary) {
-    q.run("UPDATE activity SET state='blocked', detail=? WHERE id=?", [L('Ton Career Passport est vide : importe ton CV pour que je puisse personnaliser.', 'Your Career Passport is empty: import your CV so I can tailor it.'), act]);
+    q.run("UPDATE activity SET state='blocked', detail=? WHERE id=?", [L('Ton profil est vide. Importe ton CV et je m\'occupe du reste.', 'Your profile is empty. Import your CV and I\'ll handle the rest.'), act]);
     q.run('UPDATE applications SET missing=? WHERE id=?', [[{ key: 'passport', question: L('Importer ton CV ou compléter ton profil', 'Import your CV or complete your profile') }], appId]);
-    transition(appId, 'action_required', 'agent', L('Profil insuffisant pour personnaliser', 'Profile too thin to tailor'));
+    transition(appId, 'action_required', 'agent', L('Il me faut ton CV pour adapter ce dossier', 'I need your CV to tailor this dossier'));
     return { blocked: 'passport' };
   }
 
@@ -138,8 +138,8 @@ async function prepareHandler(t: Task) {
   const match = computeMatch(job, p, prefs, getLearned(userId), loc);
   q.run('INSERT OR REPLACE INTO match_results (user_id,job_id,score,data) VALUES (?,?,?,?)', [userId, job.id, match.score, match]);
   q.run("UPDATE applications SET cv_doc_id=?, letter_doc_id=?, quality=?, missing=?, research=?, changes=?, updated_at=datetime('now') WHERE id=?", [cvDocId, letterDocId, quality, missing, research, tailored.doc.changes.length, appId]);
-  transition(appId, 'pending_review', 'agent', L(`Dossier prêt (${tailored.doc.changes.length} modifications proposées)`, `Dossier ready (${tailored.doc.changes.length} suggested changes)`));
-  q.run("UPDATE activity SET state='done', title=?, detail=? WHERE id=?", [L(`CV personnalisé pour ${job.company.name}`, `CV tailored for ${job.company.name}`), `${job.title} · ${tailored.doc.changes.length} ${L('modifications', 'changes')}`, act]);
+  transition(appId, 'pending_review', 'agent', L(`Dossier prêt · ${tailored.doc.changes.length} changement${tailored.doc.changes.length > 1 ? 's' : ''} proposé${tailored.doc.changes.length > 1 ? 's' : ''}`, `Dossier ready · ${tailored.doc.changes.length} suggested change${tailored.doc.changes.length === 1 ? '' : 's'}`));
+  q.run("UPDATE activity SET state='done', title=?, detail=? WHERE id=?", [L(`Dossier prêt pour ${job.company.name}`, `Dossier ready for ${job.company.name}`), `${job.title} · ${L('CV adapté', 'tailored CV')}`, act]);
   return { ok: true };
 }
 
@@ -219,7 +219,7 @@ export function authorize(userId: string, appIds: string[], ua: string, loc: Loc
       // Nothing can be submitted automatically for this destination: be explicit about it.
       transition(id, 'action_required', 'agent', loc === 'fr' ? 'Envoi automatique indisponible pour ce site — dossier prêt pour un envoi assisté' : 'Automatic sending unavailable for this site — dossier ready for assisted sending', { reason: ch.reason });
       q.run('UPDATE applications SET next_step=? WHERE id=?', [ch.reason, id]);
-      activity(userId, 'apply', loc === 'fr' ? `Envoi assisté requis · ${job.company.name}` : `Assisted sending needed · ${job.company.name}`, { detail: ch.reason, state: 'blocked', link: `/app/apply/${id}` });
+      activity(userId, 'apply', loc === 'fr' ? `À envoyer toi-même · ${job.company.name}` : `Send it yourself · ${job.company.name}`, { detail: ch.reason, state: 'blocked', link: `/app/apply/${id}` });
     } else {
       enqueue('apply', userId, { applicationId: id, authorizationId: authId }, { idempotencyKey: `apply:${authId}`, maxAttempts: 3 });
     }

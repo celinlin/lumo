@@ -44,8 +44,8 @@ const MOTIVATION: Record<Locale, string[]> = {
   en: ['Why do you want to join {company}?', 'What draws you to this {title} role?', 'Where do you see yourself in two or three years?'],
 };
 const TECH: Record<Locale, (s: string) => string> = {
-  fr: (s) => `Comment avez-vous mis en pratique ${s} dans un contexte professionnel ? Donnez un exemple concret.`,
-  en: (s) => `How have you applied ${s} in a professional setting? Give a concrete example.`,
+  fr: (s) => `Racontez une situation où vous avez dû vous appuyer sur ${s}. Qu'avez-vous fait, et quel a été le résultat ?`,
+  en: (s) => `Tell me about a time you had to rely on ${s}. What did you do, and what was the result?`,
 };
 const ASK: Record<Locale, string[]> = {
   fr: [

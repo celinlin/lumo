@@ -197,7 +197,7 @@ async function applyHandler(t: Task) {
   if (open === 'expired') throw new BlockedError('expired', L('L\'offre n\'est plus en ligne. Rien n\'a été envoyé.', 'The posting is no longer online. Nothing was sent.'));
 
   if (app.status === 'authorized') transition(applicationId, 'sending', 'agent', L('Envoi en cours', 'Sending'));
-  const act = activity(userId, 'apply', L(`Envoi à ${job.company.name}`, `Sending to ${job.company.name}`), { detail: job.title, state: 'running', link: `/app/apply/${applicationId}` });
+  const act = activity(userId, 'apply', L(`J'envoie ta candidature à ${job.company.name}`, `Sending your application to ${job.company.name}`), { detail: job.title, state: 'running', link: `/app/apply/${applicationId}` });
   q.run('UPDATE agent_tasks SET result=? WHERE id=?', [{ activityId: act }, t.id]);
 
   const ch = channelFor(job);
@@ -274,7 +274,7 @@ async function applyHandler(t: Task) {
   });
   transition(applicationId, 'sent_confirmed', 'agent', L(`Candidature transmise et confirmée par ${ch.channel === 'sandbox' ? 'l\'ATS de test' : job.company.name}`, `Application submitted and confirmed by ${ch.channel === 'sandbox' ? 'the test ATS' : job.company.name}`), { reference: result.reference });
   audit(userId, 'application.submitted', applicationId, { destination: job.applyUrl, connector: ch.connector, hash: auth.dossier_hash });
-  q.run("UPDATE activity SET state='done', title=?, detail=? WHERE id=?", [L(`Candidature transmise · ${job.company.name}`, `Application sent · ${job.company.name}`), `${job.title}${result.reference ? ` · ${result.reference}` : ''}`, act]);
+  q.run("UPDATE activity SET state='done', title=?, detail=? WHERE id=?", [L(`Candidature envoyée à ${job.company.name}`, `Application sent to ${job.company.name}`), `${job.title}${result.reference ? ` · ${result.reference}` : ''}`, act]);
   notify(userId, 'sent', L(`Candidature envoyée à ${job.company.name}`, `Application sent to ${job.company.name}`), job.title, `/app/apply/${applicationId}`);
   q.run("INSERT OR IGNORE INTO badges (user_id,badge) VALUES (?, 'first_sent')", [userId]);
   return { ok: true, reference: result.reference };
@@ -294,8 +294,8 @@ registerHandler('apply', async (t) => {
           q.run('UPDATE applications SET missing=? WHERE id=?', [e.data.questions.map((qq: string) => ({ key: `custom:${crypto.createHash('sha1').update(qq).digest('hex').slice(0, 10)}`, question: qq })), applicationId]);
         }
         const job = getJob(app.job_id)!;
-        activity(app.user_id, 'apply', `Action nécessaire · ${job.company.name}`, { detail: e.action, state: 'blocked', link: `/app/apply/${applicationId}` });
-        notify(app.user_id, 'action', `Action nécessaire · ${job.company.name}`, e.action, `/app/apply/${applicationId}`);
+        activity(app.user_id, 'apply', `J'ai besoin de toi · ${job.company.name}`, { detail: e.action, state: 'blocked', link: `/app/apply/${applicationId}` });
+        notify(app.user_id, 'action', `J'ai besoin de toi · ${job.company.name}`, e.action, `/app/apply/${applicationId}`);
         const tr = q.get<any>('SELECT result FROM agent_tasks WHERE id=?', [t.id]);
         const actId = json<any>(tr?.result, {})?.activityId;
         if (actId) q.run("UPDATE activity SET state='blocked' WHERE id=?", [actId]);
@@ -312,6 +312,6 @@ onFinalFailure('apply', (t, err) => {
     const msg = `L'envoi a échoué après ${t.max_attempts} tentatives (${err.slice(0, 120)}). Rien n'a été marqué comme envoyé. Tu peux relancer ou envoyer toi-même.`;
     transition(applicationId, 'action_required', 'agent', msg);
     q.run('UPDATE applications SET next_step=? WHERE id=?', [msg, applicationId]);
-    activity(app.user_id, 'apply', 'Envoi interrompu', { detail: msg, state: 'blocked', link: `/app/apply/${applicationId}` });
+    activity(app.user_id, 'apply', 'Envoi arrêté', { detail: msg, state: 'blocked', link: `/app/apply/${applicationId}` });
   }
 });
