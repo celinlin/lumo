@@ -1,13 +1,13 @@
 {
   "name": "Lumo",
   "short_name": "Lumo",
-  "description": "Tu choisis les offres. Lumo s'occupe des candidatures.",
-  "start_url": "/app/discover",
-  "scope": "/",
+  "description": "Tu choisis les offres. Lumo postule.",
+  "start_url": "./app/discover",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F5EFDF",
-  "theme_color": "#F5EFDF",
+  "background_color": "#F8F3E9",
+  "theme_color": "#F8F3E9",
   "lang": "fr",
   "categories": [
     "business",
@@ -31,6 +31,29 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "shortcuts": [
+    {
+      "name": "Découvrir",
+      "short_name": "Découvrir",
+      "url": "./app/discover"
+    },
+    {
+      "name": "Candidatures",
+      "short_name": "Candidatures",
+      "url": "./app/apply"
+    },
+    {
+      "name": "Lumo",
+      "short_name": "Lumo",
+      "url": "./app/lumo"
+    },
+    {
+      "name": "Profil",
+      "short_name": "Profil",
+      "url": "./app/profile"
     }
   ]
 }

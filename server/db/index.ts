@@ -33,6 +33,15 @@ addColumn('scout_boards', 'last_duration_ms', 'INTEGER');
 addColumn('scout_boards', 'last_error', 'TEXT');
 addColumn('scout_boards', 'failures', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('scout_boards', 'created_at', 'TEXT');
+// Application pipeline (additive): the exact dossier the user authorized is snapshotted with its authorization,
+// and a persistent "submit started" marker makes a crash after the click impossible to turn into a second submission.
+addColumn('application_authorizations', 'snapshot', 'TEXT');
+addColumn('application_authorizations', 'batch_id', 'TEXT');
+addColumn('application_authorizations', 'submit_started_at', 'TEXT');
+addColumn('job_sources', 'content_hash', 'TEXT');
+addColumn('jobs', 'check_failures', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('jobs', 'last_verify_at', 'TEXT');
+addColumn('scout_boards', 'origin', "TEXT NOT NULL DEFAULT 'platform'"); // platform | admin | watch
 db.exec("CREATE INDEX IF NOT EXISTS jobs_status_pub ON jobs(status, published_at)");
 db.exec("CREATE INDEX IF NOT EXISTS jobs_board ON jobs(board_id)");
 

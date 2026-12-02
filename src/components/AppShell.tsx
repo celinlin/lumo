@@ -11,27 +11,29 @@ import { AgentMark } from './Agent';
 import { BRAND } from '@shared/brand';
 
 /**
- * Four spaces only: Découvrir · Candidatures · Activité · Profil.
- * Mobile: a one-hand bottom bar (labels always visible, big active state).
- * Desktop: a slim collapsible sidebar with the chunky wordmark and Lumo's live status.
+ * Exactly four spaces: Découvrir · Candidatures · Lumo · Profil.
+ * Mobile: a quiet bottom bar (4 items, 64px, safe-area aware, labels always visible).
+ * Desktop: a compact left sidebar — wordmark, the four spaces, Lumo's live status at the bottom.
+ * Badges only carry real counts of things waiting for the user (never "new offers" noise).
  */
-const NAV = [
-  { to: '/app/discover', key: 'discover', icon: 'discover' },
-  { to: '/app/apply', key: 'apply', icon: 'apply', count: 'toReview' as const },
-  { to: '/app/activity', key: 'activity', icon: 'activity', count: 'actionRequired' as const },
-  { to: '/app/profile', key: 'profile', icon: 'profile' },
+type CountKey = 'toReview' | 'needsYou';
+const NAV: { to: string; key: string; icon: string; count?: CountKey; match: string[] }[] = [
+  { to: '/app/discover', key: 'discover', icon: 'discover', match: ['discover'] },
+  { to: '/app/apply', key: 'apply', icon: 'apply', count: 'toReview', match: ['apply'] },
+  { to: '/app/lumo', key: 'lumo', icon: 'lumo', count: 'needsYou', match: ['lumo', 'interviews', 'activity', 'inbox', 'progress'] },
+  { to: '/app/profile', key: 'profile', icon: 'profile', match: ['profile', 'studio', 'settings'] },
 ];
 
-function Count({ n, tone = 'iris' }: { n?: number; tone?: 'iris' | 'coral' }) {
+function Count({ n, className }: { n?: number; className?: string }) {
   if (!n) return null;
   return (
-    <span className={clsx('grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] font-bold tabular ring-2 ring-bg', tone === 'coral' ? 'bg-ink text-bg' : 'bg-accent text-on-accent')}>
+    <span className={clsx('grid h-[18px] min-w-[18px] place-items-center rounded-[6px] bg-accent px-1 font-mono text-[10.5px] leading-none text-on-accent tabular', className)} aria-hidden>
       {n > 99 ? '99+' : n}
     </span>
   );
 }
 
-/** The chunky lowercase wordmark + Lumo's mark. Brand name always comes from shared/brand.ts. */
+/** The wordmark + Lumo's mark. Brand name always comes from shared/brand.ts. */
 export function Wordmark({ className, mark = true }: { className?: string; mark?: boolean }) {
   return (
     <span className={clsx('inline-flex items-center gap-1.5 font-wordmark text-[26px] leading-none tracking-[-0.01em] text-ink', className)}>
@@ -42,7 +44,7 @@ export function Wordmark({ className, mark = true }: { className?: string; mark?
 }
 
 /** Admin entry only appears when the server says this account can see the collection dashboard. */
-function useIsAdmin(enabled: boolean) {
+export function useIsAdmin(enabled: boolean) {
   const [ok, setOk] = useState(false);
   useEffect(() => {
     if (!enabled) return;
@@ -54,15 +56,11 @@ function useIsAdmin(enabled: boolean) {
 }
 
 export function AppShell() {
-  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 6);
-    on();
-    window.addEventListener('scroll', on, { passive: true });
     // Warm the other spaces' code once the current screen is idle: switching tabs is then instant.
     const ric: (cb: () => void) => number = (window as any).requestIdleCallback || ((cb: () => void) => window.setTimeout(cb, 1200));
     const id = ric(() => NAV.forEach((n) => prefetchRoute(n.to)));
-    return () => { window.removeEventListener('scroll', on); (window as any).cancelIdleCallback?.(id); };
+    return () => { (window as any).cancelIdleCallback?.(id); };
   }, []);
   const t = useT();
   const { me } = useSession();
@@ -78,108 +76,116 @@ export function AppShell() {
       return !c;
     });
   };
-  const counts = me?.counts;
+  const c = me?.counts;
+  const counts: Record<CountKey, number> = { toReview: c?.toReview || 0, needsYou: (c?.actionRequired || 0) + (c?.replies || 0) };
   const section = loc.pathname.split('/')[2] || 'discover';
+  const activeKey = NAV.find((n) => n.match.includes(section))?.key;
   const agentState = me?.agent.state || 'idle';
   const agentText = me?.agent.text || t('common.agentIdle');
+  const label = (n: (typeof NAV)[number]) => {
+    const k = n.count ? counts[n.count] : 0;
+    return k ? `${t(`common.${n.key}`)} (${t(`common.count_${n.count}`, { n: k })})` : t(`common.${n.key}`);
+  };
 
   return (
     <div className="min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">{t('common.skipToContent')}</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[10px] focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">{t('common.skipToContent')}</a>
 
       {/* ── Desktop sidebar ── */}
-      <aside className={clsx('fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-ink/10 bg-bg transition-[width] duration-300 ease-out md:flex', collapsed ? 'w-[78px]' : 'w-[236px]')}>
-        <div className={clsx('flex h-[72px] items-center', collapsed ? 'justify-center' : 'justify-between pl-5 pr-3')}>
-          <Link to="/app/discover" aria-label={BRAND.name}>{collapsed ? <AgentMark state="idle" size={34} label="" /> : <Wordmark />}</Link>
+      <aside className={clsx('fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-bg transition-[width] duration-280 ease-out md:flex', collapsed ? 'w-[76px]' : 'w-[220px]')}>
+        <div className={clsx('flex h-[68px] items-center', collapsed ? 'justify-center' : 'justify-between pl-5 pr-2')}>
+          <Link to="/app/lumo" aria-label={BRAND.name}>{collapsed ? <AgentMark state="idle" size={32} label="" /> : <Wordmark className="text-[24px]" />}</Link>
           {!collapsed && (
-            <button onClick={toggle} aria-label={t('common.collapse')} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink">
-              <Icon name="sidebar" size={18} />
+            <button onClick={toggle} aria-label={t('common.collapse')} className="grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-ink/[0.06] hover:text-ink">
+              <Icon name="sidebar" size={17} />
             </button>
           )}
         </div>
 
-        <nav className="mt-6 flex flex-1 flex-col gap-1 px-3" aria-label={t('common.menu')}>
-          {NAV.map((n) => (
-            <NavLink
-              {...prefetchProps(n.to)}
-              key={n.to}
-              to={n.to}
-              title={collapsed ? t(`common.${n.key}`) : undefined}
-              className={({ isActive }) => clsx('group relative flex h-12 items-center gap-3 rounded-[14px] px-3.5 text-[15px] font-semibold transition-colors', isActive ? 'text-bg' : 'text-ink/70 hover:bg-ink/[0.05] hover:text-ink', collapsed && 'justify-center px-0')}
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[14px] bg-ink" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
-                  <span className="relative"><Icon name={n.icon} size={20} strokeWidth={isActive ? 2.1 : 1.8} /></span>
-                  {!collapsed && <span className="relative flex-1">{t(`common.${n.key}`)}</span>}
-                  {n.count && <span className={clsx('relative', collapsed && 'absolute right-2 top-1.5')}><Count n={counts?.[n.count]} tone={n.count === 'actionRequired' ? 'coral' : 'iris'} /></span>}
-                </>
-              )}
-            </NavLink>
-          ))}
+        <nav className="mt-5 flex flex-1 flex-col gap-0.5 px-3" aria-label={t('common.menu')}>
+          {NAV.map((n) => {
+            const isActive = activeKey === n.key;
+            return (
+              <NavLink
+                {...prefetchProps(n.to)}
+                key={n.to}
+                to={n.to}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={collapsed ? label(n) : undefined}
+                title={collapsed ? t(`common.${n.key}`) : undefined}
+                className={clsx('group relative flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] transition-colors duration-120', isActive ? 'bg-raised/70 font-semibold text-ink' : 'font-medium text-ink/65 hover:bg-ink/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
+              >
+                {isActive && <motion.span layoutId="nav-tick" className="absolute -left-3 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-paprika" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+                <Icon name={n.icon} size={20} strokeWidth={isActive ? 2 : 1.7} />
+                {!collapsed && <span className="flex-1">{t(`common.${n.key}`)}</span>}
+                {n.count && <Count n={counts[n.count]} className={clsx(collapsed && 'absolute right-1.5 top-1')} />}
+              </NavLink>
+            );
+          })}
           {isAdmin && (
             <NavLink to="/app/admin" title={collapsed ? t('common.admin') : undefined}
-              className={({ isActive }) => clsx('mt-4 flex h-10 items-center gap-3 rounded-[12px] px-3.5 text-[13px] font-semibold transition-colors', isActive ? 'bg-ink/[0.07] text-ink' : 'text-muted hover:text-ink', collapsed && 'justify-center px-0')}>
+              className={({ isActive }) => clsx('mt-6 flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors', isActive ? 'bg-raised/70 text-ink' : 'text-muted hover:text-ink', collapsed && 'justify-center px-0')}>
               <Icon name="settings" size={17} />{!collapsed && t('common.admin')}
             </NavLink>
           )}
         </nav>
 
-        <div className="p-3">
+        <div className="border-t border-line p-3">
           {collapsed ? (
-            <button onClick={toggle} aria-label={t('common.expand')} className="mx-auto grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink">
-              <Icon name="sidebar" size={18} />
+            <button onClick={toggle} aria-label={t('common.expand')} className="mx-auto grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-ink/[0.06] hover:text-ink">
+              <Icon name="sidebar" size={17} />
             </button>
           ) : (
-            <Link to="/app/activity" className="group flex items-center gap-3 rounded-[16px] border border-ink/12 bg-surface p-3 transition hover:border-ink/30">
-              <AgentMark state={agentState} size={36} label="" />
+            <Link to="/app/lumo" className="flex items-center gap-2.5 rounded-[12px] p-2 transition-colors hover:bg-ink/[0.04]">
+              <AgentMark state={agentState} size={32} label="" />
               <span className="min-w-0">
-                <span className="block font-wordmark text-[13px] leading-none text-ink/60">{BRAND.agentName.toUpperCase()}</span>
-                <span className="mt-1 block truncate text-[13.5px] font-semibold">{agentText}</span>
+                <span className="block font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{BRAND.agentName}</span>
+                <span className="block truncate text-[13.5px] font-medium">{agentText}</span>
               </span>
             </Link>
           )}
         </div>
       </aside>
 
-      {/* ── Mobile top bar ── */}
-      <header className={clsx('sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 transition-[background-color,border-color] duration-200 md:hidden', scrolled ? 'border-ink/10 bg-bg/85 backdrop-blur-md' : 'border-transparent bg-bg')}>
-        <Link to="/app/discover" aria-label={BRAND.name}><Wordmark className="text-[23px]" /></Link>
-        <Link to="/app/activity" className="flex max-w-[60%] items-center gap-2 rounded-full border border-ink/12 bg-surface py-1 pl-1 pr-3" aria-label={agentText}>
-          <AgentMark state={agentState} size={26} label="" />
-          <span className="truncate text-[12.5px] font-semibold">{agentText}</span>
+      {/* ── Mobile top bar: wordmark + Lumo's state, nothing else ── */}
+      <header className="flex h-14 items-center justify-between gap-3 px-4 md:hidden">
+        <Link to="/app/lumo" aria-label={BRAND.name}><Wordmark className="text-[22px]" mark={false} /></Link>
+        <Link to="/app/lumo" className="flex min-h-[44px] min-w-0 items-center gap-2 text-right" aria-label={agentText}>
+          <span className="truncate text-[13px] font-medium text-muted">{agentText}</span>
+          <AgentMark state={agentState} size={28} label="" />
         </Link>
       </header>
 
       {me?.demoMode && (
-        <p className={clsx('border-b border-ink/10 bg-butter/70 px-4 py-1.5 text-center text-[12px] font-medium text-butter-ink dark:bg-butter/15 dark:text-butter', collapsed ? 'md:pl-[78px]' : 'md:pl-[236px]')}>
+        <p className={clsx('border-y border-butter/60 bg-butter/35 px-4 py-1.5 text-center text-[12.5px] text-ink md:border-t-0', collapsed ? 'md:pl-[76px]' : 'md:pl-[220px]')}>
           {t('common.demoBanner')}
         </p>
       )}
 
-      <main id="main" className={clsx('pb-[calc(96px+env(safe-area-inset-bottom))] transition-[padding] duration-300 md:pb-12', collapsed ? 'md:pl-[78px]' : 'md:pl-[236px]')}>
-        {/* No exit animation: the next page mounts immediately and fades in (≤160 ms) — no waiting between screens. */}
-        <motion.div key={section} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}>
+      <main id="main" className={clsx('pb-nav transition-[padding] duration-280', collapsed ? 'md:pl-[76px]' : 'md:pl-[220px]')}>
+        {/* No exit animation: the next page mounts at once and settles in (≤ 180 ms) — never a wait between screens. */}
+        <motion.div key={section} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
           <Outlet />
         </motion.div>
       </main>
 
-      {/* ── Mobile bottom bar — thumb zone ── */}
-      <nav aria-label={t('common.menu')} className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-bg/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-3 pb-1 pt-2">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} {...prefetchProps(n.to)} className={({ isActive }) => clsx('relative flex h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-[11.5px] font-semibold transition-colors', isActive ? 'text-ink' : 'text-ink/55')}>
-              {({ isActive }) => (
-                <>
-                  <span className={clsx('grid h-8 w-14 place-items-center rounded-full transition-all duration-200', isActive ? 'bg-ink text-bg' : '')}>
-                    <Icon name={n.icon} size={21} strokeWidth={isActive ? 2.1 : 1.8} />
-                  </span>
-                  {t(`common.${n.key}`)}
-                  {n.count && counts?.[n.count] ? <span className="absolute right-3 top-0"><Count n={counts[n.count]} tone={n.count === 'actionRequired' ? 'coral' : 'iris'} /></span> : null}
-                </>
-              )}
-            </NavLink>
-          ))}
+      {/* ── Mobile bottom bar — thumb zone, 4 items, solid oat (no glass) ── */}
+      <nav aria-label={t('common.menu')} className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg md:hidden">
+        <div className="mx-auto grid h-16 max-w-md grid-cols-4 px-2">
+          {NAV.map((n) => {
+            const isActive = activeKey === n.key;
+            return (
+              <NavLink key={n.to} to={n.to} {...prefetchProps(n.to)} aria-current={isActive ? 'page' : undefined} aria-label={label(n)}
+                className={clsx('relative flex flex-col items-center justify-center gap-1 text-[11.5px] transition-colors duration-120', isActive ? 'font-semibold text-ink' : 'font-medium text-ink/55')}>
+                {isActive && <motion.span layoutId="tab-tick" className="absolute top-0 h-[3px] w-8 rounded-b-full bg-paprika" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+                <span className="relative">
+                  <Icon name={n.icon} size={23} strokeWidth={isActive ? 2 : 1.7} />
+                  {n.count && <Count n={counts[n.count]} className="absolute -right-3 -top-1.5 ring-2 ring-bg" />}
+                </span>
+                <span aria-hidden>{t(`common.${n.key}`)}</span>
+              </NavLink>
+            );
+          })}
         </div>
       </nav>
     </div>
@@ -189,11 +195,11 @@ export function AppShell() {
 /** Standard page frame: editorial header + content. */
 export function Page({ title, eyebrow, actions, children, wide, intro }: { title: ReactNode; eyebrow?: string; actions?: ReactNode; children: ReactNode; wide?: boolean; intro?: ReactNode }) {
   return (
-    <div className={clsx('mx-auto w-full px-4 pt-6 sm:px-6 md:pt-12 lg:px-12', wide ? 'max-w-7xl' : 'max-w-5xl')}>
+    <div className={clsx('mx-auto w-full px-4 pt-4 sm:px-6 md:pt-12 lg:px-12', wide ? 'max-w-7xl' : 'max-w-5xl')}>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 md:mb-10">
         <div className="min-w-0">
           {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
-          <h1 className="font-display text-[34px] font-extrabold leading-[0.98] tracking-[-0.005em] md:text-[52px]">{title}</h1>
+          <h1 className="t-h1">{title}</h1>
           {intro && <div className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-muted">{intro}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

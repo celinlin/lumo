@@ -86,10 +86,54 @@ adminRoutes.get('/api/admin/boards', (c) => {
      FROM scout_boards b ORDER BY b.enabled DESC, b.company_name COLLATE NOCASE`,
   );
   return c.json(rows.map((r) => ({
-    id: r.id, ats: r.ats, token: r.token, company: r.company_name, domain: r.domain, enabled: !!r.enabled, platform: !r.user_id,
+    id: r.id, ats: r.ats, token: r.token, company: r.company_name, domain: r.domain, enabled: !!r.enabled, platform: !r.user_id, origin: r.origin || 'platform',
     lastRunAt: r.last_run_at, durationMs: r.last_duration_ms, lastError: r.last_error, failures: r.failures || 0,
     logo: r.logo || null, active: r.active, new24: r.new24, updated24: r.upd24, expired24: r.exp24, credential: r.credential || null, lastResult: json(r.last_result, null),
   })));
+});
+
+/**
+ * Connector monitoring: per source, its last run, success rate, offers found / new / expired and last error,
+ * over a window (default 7 days). Board sources aggregate their boards; search APIs and URL checks have their own rows.
+ */
+adminRoutes.get('/api/admin/monitoring', (c) => {
+  const days = Math.max(1, Math.min(90, Number(c.req.query('days') || 7)));
+  const since = `-${days} days`;
+  const iso = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2} /.test(s) ? `${s.replace(' ', 'T')}Z` : s);
+  const runs = Object.fromEntries(q.all<any>(
+    `SELECT connector, COUNT(*) runs, SUM(ok=1) ok, SUM(ok=0) failed, SUM(COALESCE(created,0)) created, SUM(COALESCE(expired,0)) expired, SUM(COALESCE(merged,0)) merged,
+            SUM(COALESCE(updated,0)) updated, MAX(started_at) last_run, MAX(CASE WHEN ok=1 THEN started_at END) last_ok, AVG(duration_ms) avg_ms
+     FROM source_runs WHERE started_at > datetime('now', ?) AND finished_at IS NOT NULL GROUP BY connector`, [since]).map((r) => [r.connector, r]));
+  const lastErr = Object.fromEntries(q.all<any>(
+    `SELECT r.connector, r.error, r.started_at, b.company_name FROM source_runs r LEFT JOIN scout_boards b ON b.id=r.board_id
+     WHERE r.ok=0 AND r.rowid IN (SELECT MAX(rowid) FROM source_runs WHERE ok=0 GROUP BY connector)`).map((r) => [r.connector, r]));
+  // "Offers found" = what each board listed on its latest run (not a sum over runs).
+  const found = Object.fromEntries(q.all<any>(
+    `SELECT r.connector, SUM(r.fetched) n FROM source_runs r WHERE r.board_id IS NOT NULL AND r.finished_at IS NOT NULL
+       AND r.rowid IN (SELECT MAX(rowid) FROM source_runs WHERE board_id IS NOT NULL AND finished_at IS NOT NULL GROUP BY board_id) GROUP BY r.connector`).map((r) => [r.connector, r.n]));
+  const lastSearch = Object.fromEntries(q.all<any>(
+    `SELECT connector, fetched FROM source_runs WHERE board_id IS NULL AND finished_at IS NOT NULL AND rowid IN (SELECT MAX(rowid) FROM source_runs WHERE board_id IS NULL AND finished_at IS NOT NULL GROUP BY connector)`).map((r) => [r.connector, r.fetched]));
+  const boards = Object.fromEntries(q.all<any>("SELECT ats, COUNT(*) total, SUM(enabled) enabled, SUM(enabled=1 AND last_error IS NOT NULL) failing, SUM(origin='watch') watched FROM scout_boards GROUP BY ats").map((r) => [r.ats, r]));
+  const active = Object.fromEntries(q.all<any>("SELECT js.source, COUNT(DISTINCT js.job_id) n FROM job_sources js JOIN jobs j ON j.id=js.job_id WHERE j.status!='expired' GROUP BY js.source").map((r) => [r.source, r.n]));
+  const row = (id: string, label: string, kind: string, status: string) => {
+    const r = runs[id];
+    const e = lastErr[id];
+    return {
+      id, label, kind, status,
+      boards: boards[id] ? { total: boards[id].total, enabled: boards[id].enabled || 0, failing: boards[id].failing || 0, watched: boards[id].watched || 0 } : null,
+      lastRunAt: iso(r?.last_run ?? null), lastSuccessAt: iso(r?.last_ok ?? null),
+      runs: r?.runs || 0, failedRuns: r?.failed || 0, successRate: r?.runs ? Math.round(((r.ok || 0) / r.runs) * 1000) / 10 : null,
+      avgDurationMs: r?.avg_ms ? Math.round(r.avg_ms) : null,
+      offersFound: found[id] ?? lastSearch[id] ?? 0, activeOffers: active[id] || 0,
+      new: r?.created || 0, updated: r?.updated || 0, expired: r?.expired || 0, merged: r?.merged || 0,
+      lastError: e ? { at: iso(e.started_at), board: e.company_name || null, message: e.error } : null,
+    };
+  };
+  const sources = CONNECTORS.map((s) => row(s.id, s.label, s.kind, s.status));
+  const urlChecks = row('url_check', 'Vérification des liens d\'offres', 'verification', 'active');
+  const failingBoards = q.all<any>("SELECT id, ats, company_name, last_error, failures, last_run_at FROM scout_boards WHERE enabled=1 AND last_error IS NOT NULL ORDER BY failures DESC LIMIT 50")
+    .map((b) => ({ id: b.id, ats: b.ats, company: b.company_name, error: b.last_error, failures: b.failures, lastRunAt: iso(b.last_run_at) }));
+  return c.json({ windowDays: days, generatedAt: new Date().toISOString(), sources, urlChecks, failingBoards });
 });
 
 adminRoutes.get('/api/admin/runs', (c) => {

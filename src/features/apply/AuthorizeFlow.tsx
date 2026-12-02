@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import type { ApplicationSummary } from '@shared/types';
 import { Button, CompanyLogo, Sheet, useToast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Mascot } from '@/components/Mascot';
@@ -20,16 +19,20 @@ export function AuthorizeSheet({ open, onClose, items, onDone }: { open: boolean
   const confirm = async () => {
     setBusy(true);
     try {
-      const r = await api.post<{ results: { id: string; ok: boolean; error?: string }[] }>('/api/applications/authorize', { ids: items.map((i) => i.id) });
+      // Each item is bound to the exact version shown here (dossier hash). Only what is listed is ticked.
+      const r = await api.post<{ results: { id: string; ok: boolean; error?: string }[] }>('/api/applications/authorize', { items: items.map((i) => ({ id: i.id, hash: i.dossierHash, checked: true })) });
       const ok = r.results.filter((x) => x.ok).map((x) => x.id);
-      const ko = r.results.length - ok.length;
+      const failed = r.results.filter((x) => !x.ok);
+      const ko = failed.length;
+      const err = failed[0]?.error || '';
+      const errKey = ['hash_mismatch', 'already_applied', 'incomplete'].includes(err) ? `apply.authErr_${err}` : 'apply.authErr_generic';
       haptic([12, 40, 18]);
       onClose();
       if (ok.length) {
         setMoment(ok.length);
         setTimeout(() => setMoment(null), 2200);
       }
-      if (ko) toast.push({ title: t('apply.authorizePartial', { ok: ok.length, ko }), tone: 'error' });
+      if (ko) toast.push({ title: t('apply.authorizePartial', { ok: ok.length, ko }), body: t(errKey), tone: 'error' });
       onDone(ok);
     } catch {
       toast.push({ title: t('common.error'), body: t('common.errorHint'), tone: 'error' });
@@ -62,7 +65,8 @@ export function AuthorizeSheet({ open, onClose, items, onDone }: { open: boolean
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-[16px] font-bold leading-tight">{cleanCompany(a.job.company.name)}</p>
                 <p className="truncate text-[13.5px] text-muted">{a.job.title}</p>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-ink/80">
+                {a.summary && <p className="mt-2 text-[13px] leading-snug text-ink/90">{a.summary}</p>}
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink/80">
                   {t('apply.confirmDocs', { v: a.cvVersion ?? '1' })}
                   {a.hasLetter || a.letterVersionId ? ` · ${t('apply.confirmLetter')}` : ` · ${t('apply.confirmNoLetter')}`}
                   {a.answersCount != null ? ` · ${t('apply.confirmAnswers', { n: a.answersCount })}` : ''}

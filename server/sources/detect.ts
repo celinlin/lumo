@@ -1,4 +1,4 @@
-import { politeText } from './http';
+import { politeText, politeJSON } from './http';
 import { allowedByRobots } from './robots';
 import { extractJobPostings } from './jsonld';
 
@@ -54,13 +54,80 @@ export function detectFromHtml(html: string, pageUrl?: string): Detected | null 
   return null;
 }
 
-/** Full detection with network: URL → page HTML → JSON-LD. Robots-compliant. */
+/**
+ * Candidate board slugs for a company, from its domain or name: "careers.datadoghq.com" → datadoghq, datadog;
+ * "Back Market" → backmarket, back-market. Used only to query official public ATS APIs.
+ */
+export function slugCandidates(input: string): string[] {
+  const out: string[] = [];
+  const add = (x: string) => {
+    const v = x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '');
+    if (v.length >= 2 && v.length <= 40 && !out.includes(v)) out.push(v);
+  };
+  let host = '';
+  try {
+    if (/[./]/.test(input) && !/\s/.test(input.trim())) host = new URL(input.startsWith('http') ? input : `https://${input}`).hostname;
+  } catch {}
+  if (host) {
+    const labels = host.replace(/^(www|careers?|jobs|emplois?|recrutement|join|work|talent)\./, '').split('.');
+    const core = labels.length > 1 ? labels[labels.length - 2] : labels[0];
+    add(core);
+    add(core.replace(/(hq|app|group|groupe|careers|jobs)$/, ''));
+    add(core.replace(/-/g, ''));
+  } else {
+    const words = input.trim().split(/\s+/).slice(0, 4);
+    add(words.join(''));
+    add(words.join('-'));
+    add(words[0]);
+  }
+  return out.slice(0, 3);
+}
+
+/**
+ * Ask the official public board APIs whether a slug exists and lists at least one offer. Many career pages render
+ * their ATS board client-side (nothing to read in the HTML), so this is how "datadoghq.com" resolves to
+ * Greenhouse « datadog ». Only documented read endpoints are called; a slug is accepted only with ≥ 1 live offer.
+ */
+export async function probeSlugs(input: string): Promise<Detected | null> {
+  const enc = encodeURIComponent;
+  const probes: { ats: string; test: (s: string) => Promise<boolean> }[] = [
+    { ats: 'greenhouse', test: async (s) => ((await politeJSON(`https://boards-api.greenhouse.io/v1/boards/${enc(s)}/jobs`, { retries: 0, timeoutMs: 8000 })).jobs || []).length > 0 },
+    { ats: 'lever', test: async (s) => ((await politeJSON(`https://api.lever.co/v0/postings/${enc(s)}?mode=json&limit=1`, { retries: 0, timeoutMs: 8000 })) || []).length > 0 },
+    { ats: 'ashby', test: async (s) => ((await politeJSON(`https://api.ashbyhq.com/posting-api/job-board/${enc(s)}`, { retries: 0, timeoutMs: 8000 })).jobs || []).length > 0 },
+    { ats: 'smartrecruiters', test: async (s) => ((await politeJSON(`https://api.smartrecruiters.com/v1/companies/${enc(s)}/postings?limit=1`, { retries: 0, timeoutMs: 8000 })).totalFound || 0) > 0 },
+    { ats: 'recruitee', test: async (s) => ((await politeJSON(`https://${enc(s)}.recruitee.com/api/offers/`, { retries: 0, timeoutMs: 8000 })).offers || []).length > 0 },
+    { ats: 'teamtailor', test: async (s) => /<item>/.test((await politeText(`https://${enc(s)}.teamtailor.com/jobs.rss`, { retries: 0, timeoutMs: 8000, accept: 'application/rss+xml' })).body) },
+  ];
+  for (const slug of slugCandidates(input)) {
+    for (const p of probes) {
+      try {
+        if (await p.test(slug)) return { ats: p.ats, token: slug, evidence: 'slug-probe' };
+      } catch {}
+    }
+  }
+  return null;
+}
+
+/**
+ * Full detection with network: URL → page HTML → JSON-LD → conventional careers paths → official-API slug probe.
+ * Robots-compliant; every request goes through the SSRF guard of http.ts. A bare company name ("Doctolib") only
+ * runs the slug probe.
+ */
 export async function detectAts(raw: string): Promise<Detected | null> {
   const direct = detectFromUrl(raw);
   if (direct) return direct;
+  if (/\s/.test(raw.trim()) || !/\./.test(raw)) return probeSlugs(raw);
   const url = raw.startsWith('http') ? raw : `https://${raw}`;
-  if (!(await allowedByRobots(url))) return null;
-  const { body, finalUrl } = await politeText(url, { accept: 'text/html', retries: 1 });
+  if (!(await allowedByRobots(url))) return probeSlugs(url);
+  let body = '';
+  let finalUrl = url;
+  try {
+    ({ body, finalUrl } = await politeText(url, { accept: 'text/html', retries: 1 }));
+  } catch (e) {
+    const viaApi = await probeSlugs(url);
+    if (viaApi) return viaApi;
+    throw e;
+  }
   const fromFinal = detectFromUrl(finalUrl);
   if (fromFinal) return fromFinal;
   const fromHtml = detectFromHtml(body, finalUrl);
@@ -77,5 +144,5 @@ export async function detectAts(raw: string): Promise<Detected | null> {
       if (extractJobPostings(r.body).length) return { ats: 'careersite', token: r.finalUrl, evidence: 'json-ld' };
     } catch {}
   }
-  return null;
+  return probeSlugs(finalUrl);
 }

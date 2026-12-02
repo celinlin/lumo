@@ -1,6 +1,15 @@
 // Profil / passeport — brand voice.
 export default {
   fr: {
+    settingsTitle: 'Réglages',
+    set_account: 'Nom, email, langue, thème.',
+    set_search: 'Métiers, villes, salaire, ce que tu refuses.',
+    set_writing: 'Ton ton, la longueur, la lettre de motivation.',
+    set_applications: 'Ce que je peux envoyer, et quand je te demande.',
+    set_agent: 'Pause, rythme, ma façon de te parler.',
+    set_sources: 'Où je cherche les offres.',
+    set_privacy: 'Tes données, l\'export, la suppression.',
+    set_admin: 'Santé des sources et de la collecte.',
     "eyebrow": "Passeport",
     "title": "Ton passeport",
     "intro": "Ce que tu renseignes ici, je l'utilise pour chaque candidature. Je n'invente rien.",
@@ -163,6 +172,15 @@ export default {
     "ask.availability": "Il me manque ta date de disponibilité.",
   },
   en: {
+    settingsTitle: 'Settings',
+    set_account: 'Name, email, language, theme.',
+    set_search: 'Roles, cities, salary, what you turn down.',
+    set_writing: 'Your tone, length, the cover letter.',
+    set_applications: 'What I may send, and when I check with you.',
+    set_agent: 'Breaks, pace, the way I talk to you.',
+    set_sources: 'Where I look for offers.',
+    set_privacy: 'Your data, export, deletion.',
+    set_admin: 'Source and collection health.',
     "eyebrow": "Passport",
     "title": "Your passport",
     "intro": "Whatever you put here, I use it for every application. I don't make anything up.",

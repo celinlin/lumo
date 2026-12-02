@@ -5,7 +5,9 @@
 const ROUTES: Record<string, () => Promise<unknown>> = {
   '/app/discover': () => import('@/pages/Discover'),
   '/app/apply': () => import('@/pages/Apply'),
+  '/app/lumo': () => import('@/pages/Activity'),
   '/app/activity': () => import('@/pages/Activity'),
+  '/app/profile/settings': () => import('@/pages/Settings'),
   '/app/profile': () => import('@/pages/Profile'),
   '/app/settings': () => import('@/pages/Settings'),
   '/app/admin': () => import('@/pages/Admin'),

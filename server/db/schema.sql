@@ -229,3 +229,32 @@ CREATE TABLE IF NOT EXISTS board_credentials (
   board_id TEXT PRIMARY KEY REFERENCES scout_boards(id) ON DELETE CASCADE,
   kind TEXT NOT NULL, secret_enc TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ───────── Collection v2 · watchlist · Daily Drop (additive) ─────────
+CREATE INDEX IF NOT EXISTS job_sources_job ON job_sources(job_id);
+CREATE INDEX IF NOT EXISTS source_runs_conn ON source_runs(connector, started_at);
+-- A user watches a company / careers site. The board itself lives in scout_boards (shared platform catalog).
+CREATE TABLE IF NOT EXISTS watchlist (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  board_id TEXT NOT NULL REFERENCES scout_boards(id) ON DELETE CASCADE,
+  input_url TEXT NOT NULL, label TEXT, created_board INTEGER NOT NULL DEFAULT 0,
+  notified_count INTEGER NOT NULL DEFAULT 0, last_notified_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, board_id)
+);
+CREATE INDEX IF NOT EXISTS watchlist_board ON watchlist(board_id);
+-- Today's curated selection per user: built once per (user, local day), then stable.
+CREATE TABLE IF NOT EXISTS daily_drops (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL, size INTEGER NOT NULL, semantic TEXT NOT NULL DEFAULT 'local',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, day)
+);
+CREATE TABLE IF NOT EXISTS daily_drop_items (
+  drop_id TEXT NOT NULL REFERENCES daily_drops(id) ON DELETE CASCADE,
+  job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL, tier TEXT NOT NULL, exploration INTEGER NOT NULL DEFAULT 0,
+  rank REAL NOT NULL DEFAULT 0, fit TEXT NOT NULL DEFAULT '{}',          -- frozen tier + reasons at build time
+  decision TEXT, decided_at TEXT, interaction_id TEXT,                  -- like | pass | save (NULL = not decided yet)
+  PRIMARY KEY (drop_id, job_id)
+);

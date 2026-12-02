@@ -1,6 +1,6 @@
 export default {
   fr: {
-    back: 'Activité',
+    back: 'Lumo',
     eyebrow: 'Entretien',
     schedule: 'Le rendez-vous',
     when: 'Date et heure',
@@ -51,7 +51,7 @@ export default {
     savedToast: 'C\'est noté',
   },
   en: {
-    back: 'Activity',
+    back: 'Lumo',
     eyebrow: 'Interview',
     schedule: 'The meeting',
     when: 'Date and time',

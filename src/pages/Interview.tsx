@@ -34,7 +34,7 @@ export default function InterviewPage() {
   const [regen, setRegen] = useState(false);
 
   const wrap = (children: React.ReactNode) => <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-10">{children}</div>;
-  if (error && !data) return wrap(<div className="flex items-center gap-5 pt-10"><Mascot pose="blocked" size={96} /><ErrorState onRetry={() => reload()} /></div>);
+  if (error && !data) return wrap(<div className="pt-10"><ErrorState onRetry={() => reload()} /></div>);
   if (loading && !data) return wrap(<div className="flex items-center gap-5 pt-10"><Mascot pose="analyze" size={110} /><p className="text-[16px] text-muted">{t('interview.preparing')}</p></div>);
   if (!data) return null;
   const p = data.prep;
@@ -45,7 +45,7 @@ export default function InterviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-10">
-      <Link to="/app/activity" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('interview.back')}</Link>
+      <Link to="/app/lumo" className="inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('interview.back')}</Link>
       <header className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4 border-b border-line pb-6 md:pb-8">
         <div className="min-w-0">
           <p className="eyebrow mb-3 flex items-center gap-2">{t('interview.eyebrow')} {data.applicationStatus !== 'interview' && <StatusBadge status={data.applicationStatus} />}</p>
@@ -197,10 +197,10 @@ function ScheduleCard({ data, onSaved }: { data: Interview; onSaved: (d: Intervi
     }
   };
   return (
-    <section className="rounded-[22px] bg-plum p-6 text-on-plum" aria-labelledby="sch-h">
-      <h2 id="sch-h" className="text-[11px] font-semibold uppercase tracking-[0.14em] opacity-70">{t('interview.schedule')}</h2>
-      <p className="mt-1 font-display text-2xl font-extrabold leading-tight first-letter:uppercase">{d ? d.toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : t('interview.noDate')}</p>
-      <div className="mt-4 space-y-3 [&_.field]:border-on-plum/25 [&_.field]:bg-on-plum/10 [&_.field]:text-on-plum [&_.label]:text-on-plum/80">
+    <section className="border-l-[3px] border-butter pl-5" aria-labelledby="sch-h">
+      <h2 id="sch-h" className="t-label">{t('interview.schedule')}</h2>
+      <p className="mt-1 text-[22px] font-medium leading-tight first-letter:uppercase">{d ? d.toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : t('interview.noDate')}</p>
+      <div className="mt-4 space-y-3">
         <Input type="datetime-local" label={t('interview.when')} value={when} onChange={(e) => setWhen(e.target.value)} />
         <Input label={t('interview.kind')} placeholder={t('interview.kindPlaceholder')} value={kind} onChange={(e) => setKind(e.target.value)} />
         <Input label={t('interview.where')} value={where} onChange={(e) => setWhere(e.target.value)} />
@@ -208,7 +208,7 @@ function ScheduleCard({ data, onSaved }: { data: Interview; onSaved: (d: Intervi
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" onClick={save} loading={busy}>{t('interview.saveSchedule')}</Button>
-        {data.scheduledAt && <a href={`/api/interviews/${data.id}/ics`}><Button size="sm" variant="ghost" className="!text-on-plum hover:!bg-on-plum/10" icon={<Icon name="calendar" size={14} />}>{t('interview.ics')}</Button></a>}
+        {data.scheduledAt && <a href={`/api/interviews/${data.id}/ics`}><Button size="sm" variant="ghost" icon={<Icon name="calendar" size={14} />}>{t('interview.ics')}</Button></a>}
       </div>
     </section>
   );
@@ -258,7 +258,7 @@ function PracticePanel({ interviewId, initialQ, questions, history, onNew }: { i
     }
   };
   return (
-    <section className="rounded-[18px] border border-line bg-surface p-5 shadow-card md:p-7" aria-labelledby="pr-h">
+    <section className="rounded-[16px] border border-line bg-surface p-5 md:p-7" aria-labelledby="pr-h">
       <h2 id="pr-h" className="font-display text-[24px] font-extrabold tracking-tight">{t('interview.practice')}</h2>
       <p className="mt-1 text-[13.5px] text-muted">{t('interview.practiceHint')}</p>
       <label className="label mt-4" htmlFor="pq">{t('interview.question')}</label>

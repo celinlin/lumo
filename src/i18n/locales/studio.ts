@@ -93,6 +93,7 @@ export default {
     notFound: 'Document introuvable.',
     syncedFromPassport: 'Ton CV maître suit ton profil.',
     preview: 'Aperçu',
+    diffTitle: 'Ce qui change par rapport à ton CV maître',
   },
   en: {
     eyebrow: 'CV workshop',
@@ -188,5 +189,6 @@ export default {
     notFound: 'Document not found.',
     syncedFromPassport: 'The master CV updates from your Career Passport.',
     preview: 'Preview',
+    diffTitle: 'What changes compared with your master CV',
   },
 };

@@ -193,7 +193,7 @@ export function ConsistencyPanel({ onApplied, n }: { onApplied: () => void; n?: 
       ) : (
         <ul className="space-y-3">
           {data!.issues.map((i) => (
-            <li key={i.id} className="rounded-[18px] bg-surface p-5 shadow-[0_1px_0_rgb(var(--ink)/0.06),0_10px_24px_-18px_rgb(var(--ink)/0.4)] ring-1 ring-line/70">
+            <li key={i.id} className="rounded-[16px] border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">{t(`profile.issue.${i.kind}`)}</span>
                 <span className="text-[12px] text-muted">{i.sourceLabel}</span>

@@ -1,112 +1,197 @@
-# Lumo — charte de marque
+# Lumo — charte « Warm Intelligence »
 
-> **Trouver un emploi ne devrait pas être un deuxième travail.**
-> Tu choisis les offres. Lumo s'occupe des candidatures.
+> **Tu choisis les offres. Lumo postule.**
+> Trouver un emploi ne devrait pas être un deuxième travail.
 
-« Lumo » reste un nom de travail (`shared/brand.ts`).
+« Lumo » reste un nom de travail (`shared/brand.ts`). La mascotte (pieuvre en feutre) a sa propre charte : `docs/MASCOT.md`.
 
-## 1. Univers
+---
 
-Un **compagnon de carrière** à mi-chemin entre une appli lifestyle et un magazine contemporain.
-Chaleureux, un peu espiègle, jamais infantile. Le produit doit sembler fait par des gens qui aiment le papier,
-la typographie et les petites attentions, pas par un générateur de templates.
+## 1. Principes
 
-Mots-clés : crème et vermillon, papier, encre bordeaux, lettrage dodu, trait dessiné à la main, calme.
+1. **Calme d'abord.** Un fond crème, une encre espresso, une seule couleur d'action. Si tout est coloré, plus rien n'est important.
+2. **Chaque mot correspond à un état réel.** Lumo ne dit « je continue à chercher » que si la recherche tourne vraiment
+   (`/api/me → search.active`). Pas de chiffre inventé, pas de promesse décorative.
+3. **Éditorial, pas tableau de bord.** Une phrase, puis seulement ce qui attend la personne. Les listes sont à filets
+   (`.row`, `<ListRow>`), pas des grilles de cartes arrondies. Les chiffres racontent une semaine, ils ne notent personne.
+4. **Physique, pas brillant.** Boutons-touches qui s'enfoncent, filets, bords francs. Pas d'ombre floue lourde,
+   pas de verre dépoli, pas de dégradé bleu-violet.
+5. **Un compagnon discret.** La mascotte apparaît aux moments qui comptent (vide, attente, blocage, bilan) — une fois par écran,
+   jamais pour remplir.
 
-## 2. Palette « ember »
+## 2. Palette
 
-| Rôle | Nom | Hex | Token | Usage |
+| Rôle | Nom | Hex | Token CSS (`src/styles.css`) | Classe Tailwind |
 |---|---|---|---|---|
-| Fond | Crème | `#F7F3EA` | `bg` / `cream` | Fond de toutes les pages (+ grain papier très léger) |
-| Texte | Bordeaux | `#4A1A0E` | `ink` | Texte, traits, contours de la mascotte |
-| Action | Vermillon | `#D33A0F` | `accent` | Boutons principaux, swipe « oui », accessoires de Lumo. **Texte crème dessus.** |
-| Identité | Bordeaux profond | `#551B0C` | `plum` | Grands blocs d'identité (bilan, confirmation, landing) |
-| Chaleur | Caramel | `#9C7233` / clair `#E7C68A` | `ochre` / `butter` | Progression, surlignages, mise en avant douce |
-| Touche | Pervenche | `#B7C9F2` | `sky` | Sticker derrière la mascotte, bulles de pensée. Rare. |
-| Tendresse | Argile | `#D8A69C` | `clay` | Alertes douces (les joues de Lumo sont rose `#F49AA6`) |
+| Fond | **Oat Milk** | `#F8F3E9` | `--bg` | `bg-bg` / `bg-oat` |
+| Papier (champs, fiches) | Oat clair | `#FCFAF4` | `--surface` | `bg-surface` |
+| Fond appuyé | Oat pressé | `#EFE7D7` | `--raised` | `bg-raised` |
+| Filet | — | `#E2D8C5` | `--line` | `border-line` |
+| Texte | **Espresso** | `#302821` | `--ink` | `text-ink` / `text-espresso` |
+| Texte secondaire | Espresso doux | `#6B6158` | `--muted` | `text-muted` |
+| Marque | **Paprika** | `#EC6937` | `--paprika` | `bg-paprika` / `text-paprika` |
+| Action | **Paprika Deep** | `#B5451B` | `--accent` | `bg-accent` |
+| Paprika en texte | Paprika Ink | `#A23C15` | `--accent-text` | `text-accent-ink` / `text-accent-text` |
+| Sélection douce | Paprika tint | `#F6E0D2` | `--accent-tint` | `bg-accent-tint` |
+| « Lumo a besoin de toi » | **Cherry** | `#713D45` | `--cherry` | `bg-cherry` / `text-danger` |
+| Chaleur, surlignage | **Butter** | `#EAC76D` | `--butter` | `bg-butter` |
+| Calme, succès | **Pistachio** | `#BBC4A4` | `--pistachio` | `bg-pistachio` |
+| Succès en texte | Pistachio Deep | `#4E5A35` | `--success` | `text-success` |
 
-Règles :
-- **Deux couleurs fortes par écran maximum** (en plus de crème et bordeaux).
-- Vermillon = « agir ». S'il y a du vermillon partout, plus rien n'est une action.
-- Pas de dégradés décoratifs, pas de glassmorphism, pas de néon, pas de violet.
-- Contrastes AA vérifiés (voir `src/styles.css`). Le vermillon en texte devient `accent-ink` `#B22E0A`.
-- Mode sombre : une nuit bordeaux chaude (`#1E120E`), pas du noir.
+**Usage** : crème partout, texte espresso, paprika pour l'action et la marque. Butter, Pistachio et Cherry restent rares
+(une bande, un point, un filet) — jamais trois à l'écran en même temps.
+
+**Anciens noms conservés** (alias, rien ne casse) : `iris`→accent, `iris-ink`→accent-text, `lavender`→accent-tint,
+`plum`→cherry, `lime`→butter, `sky`/`olive`→pistachio, `forest`→success, `coral`/`clay`→paprika, `coral-ink`/`clay-ink`→cherry.
+Le nouveau code utilise les noms sémantiques.
+
+### Contraste (WCAG 2.1 AA — 4,5:1 texte normal, 3:1 grand texte ≥ 24 px ou 19 px gras, 3:1 éléments d'interface)
+
+**Clair**
+
+| Paire | Ratio | Verdict |
+|---|---|---|
+| Espresso `#302821` sur Oat `#F8F3E9` | 13,1 | AA / AAA |
+| Muted `#6B6158` sur Oat | 5,5 | AA |
+| Muted sur Oat pressé `#EFE7D7` | 4,9 | AA |
+| Blanc sur **Paprika `#EC6937`** | 3,2 | ✗ texte normal — grand texte seulement |
+| Oat sur Paprika | 2,9 | ✗ — jamais de texte |
+| Paprika sur Oat (texte) | 2,9 | ✗ texte — OK pour illustration, chiffres ≥ 80 px, marques non textuelles |
+| Espresso sur Paprika | 4,6 | AA (libellés gras uniquement) |
+| **Oat sur Paprika Deep `#B5451B`** (boutons) | 5,0 | AA |
+| Blanc sur Paprika Deep | 5,5 | AA |
+| Paprika Deep sur Oat (focus, icônes) | 5,0 | AA |
+| Paprika Ink `#A23C15` sur Oat (liens) | 6,0 | AA |
+| Paprika Ink sur Paprika tint `#F6E0D2` | 5,2 | AA |
+| Oat sur Cherry `#713D45` | 7,7 | AA / AAA |
+| Espresso sur Butter `#EAC76D` | 8,9 | AA / AAA |
+| Butter text `#5B4413` sur Butter | 5,7 | AA |
+| Espresso sur Pistachio `#BBC4A4` | 8,0 | AA / AAA |
+| Pistachio Deep `#4E5A35` sur Oat | 6,7 | AA |
+
+**Sombre** (nuit espresso, pas une inversion)
+
+| Paire | Ratio | Verdict |
+|---|---|---|
+| Oat `#F3ECDF` sur nuit `#1F1A16` | 14,7 | AAA |
+| Muted `#BDB2A3` sur nuit | 8,3 | AAA |
+| Muted sur surface `#2A231E` | 7,4 | AAA |
+| Paprika `#EC6937` sur nuit (texte/focus) | 5,5 | AA |
+| Nuit sur Paprika (boutons sombres) | 5,5 | AA |
+| Paprika clair `#F2895E` sur nuit (liens) | 7,0 | AAA |
+| Butter sur nuit (focus) | 10,6 | AAA |
+| Oat sur Cherry | 7,3 | AAA |
+
+Script de vérification : n'importe quel calcul de luminance relative WCAG ; les valeurs ci-dessus viennent de la formule officielle.
 
 ## 3. Typographie
 
 | Usage | Police | Classe |
 |---|---|---|
-| Wordmark et 1 à 3 mots de marque par écran | **Bagel Fat One** | `font-wordmark` |
-| Titres | **Bricolage Grotesque** (700–800, serré) | `font-display` |
-| Accent éditorial (un mot par titre, max) | **Fraunces italique** | `font-serif italic` |
-| Interface, corps de texte | **Inter** | `font-sans` |
+| Titres éditoriaux, wordmark, gros chiffres | **Antonio** 600–700, capitales, interlignage serré | `t-hero`, `t-h1`, `t-h2`, `t-h3`, `font-display` |
+| Interface, corps, **phrases de Lumo** | **Jost** 400–600 | `t-body`, `t-say`, `font-sans` |
+| Petits libellés, heures, compteurs | **JetBrains Mono** 400, capitales, approche 0,12em | `t-label` / `eyebrow`, `font-mono` |
 
-Hiérarchie : un grand titre par écran, généreux, aligné à gauche. Le reste est petit et calme.
-Jamais Bagel Fat One pour un paragraphe, un bouton ou un libellé.
+Échelle :
 
-## 4. Composition
+| Classe | Taille | Notes |
+|---|---|---|
+| `t-hero` | clamp(44 → 96 px) | Landing, une fois par écran |
+| `t-h1` | clamp(32 → 56 px) | Titre de page |
+| `t-h2` | clamp(22 → 28 px) | Titre de section |
+| `t-h3` | 18 px | Sous-section, états vides |
+| `t-say` | clamp(24 → 38 px), Jost 500, casse normale | Ce que Lumo dit. Une phrase. |
+| `t-body` | 15,5 px / 1,55 | Texte courant |
+| `t-small` | 13 px | Aides, métadonnées |
+| `t-label` | 11 px mono | Têtes de section (« CE QUI T'ATTEND ») |
 
-- **Éditorial avant tout** : grands titres, filets fins, numérotation, colonnes asymétriques, beaucoup d'air.
-- **Pas tout en cartes arrondies.** Alterner : listes à filets, blocs pleins de couleur (bordeaux, caramel),
-  « fiches » papier avec ombre tampon (`shadow-stamp`), cartes uniquement pour les offres swipables.
-- Coins : 28px pour les cartes d'offre, 14–18px pour les blocs, pilules pour les boutons. Pas plus de 3 rayons.
-- Badges : 2 maximum par élément. Préférer un texte court.
-- Desktop : exploiter la largeur avec des compositions en colonnes, pas des composants mobiles étirés.
+Règle : Antonio **parle de la page** (titres), Jost **parle à la personne** (Lumo, UI). Jamais Antonio pour un paragraphe.
+Pas d'italique (Jost n'en a pas ici : on ne le simule pas).
 
-## 5. Lumo, la mascotte
+## 4. Espacement, formes, profondeur
 
-Un petit être tout rond et tout doux, blanc guimauve, avec de grands yeux noirs brillants, des joues roses,
-un petit sourire et deux gros bras posés devant lui, comme une figurine sur ton bureau. Rendu en volume doux
-(dégradés, sans contour). Le lien avec la marque passe par ses accessoires : stylo vermillon, lettres scellées
-d'un cœur vermillon, papier crème, loupe caramel.
-Composants : `<Mascot pose=… />` (illustration) et `<MascotMark />` (icône, lisible à 16 px).
+- Grille de 4 px. Gouttière mobile 16 px, tablette 24 px, desktop 40 px. Sections séparées de 48 px (`space-y-12`).
+- **Rayons** : 6 px (badges), 10 px (chips, icônes carrées, onglets internes), 12–16 px (champs, boutons), 24 px (feuilles).
+  Pas de pilules sauf toggles et barres de progression.
+- **Boutons « touche »** : coins 14 px, un bord plein de 3 px dessous (`--accent-edge`, ou espresso pour le secondaire) ;
+  à l'appui, le bouton descend de 2 px et le bord tombe à 1 px. Hauteurs : 40 / 48 / 56 px.
+- **Listes** : `.row` / `<ListRow>` — 56 px minimum, filet en bas, chevron discret ; une barre paprika de 3 px à gauche
+  pour ce qui attend la personne (`tone="attention"`).
+- **Ombres** : aucune ombre floue sur les éléments posés. Seules les couches flottantes (feuille, modale, toast) ont `shadow-lift`.
+- Cibles tactiles ≥ 44 px (zones étendues par `after:-inset-*` si l'élément visuel est plus petit).
 
-| Pose | Moment |
+## 5. Mouvement
+
+| Token | Durée | Usage |
+|---|---|---|
+| `--dur-1` | 120 ms | Survol, appui de bouton, couleur |
+| `--dur-2` | 180 ms | Entrée de page, toast, toggle |
+| `--dur-3` | 280 ms | Feuille, repli de la barre latérale |
+| `--dur-4` | 420 ms | Révélations éditoriales (récap) |
+
+Courbes : `--ease-out` `cubic-bezier(.2,.8,.2,1)` (par défaut) · `--ease-in-out` `cubic-bezier(.6,0,.3,1)` ·
+ressort `stiffness 520 / damping 42` pour les indicateurs de navigation (`layoutId`).
+Les pages ne se « quittent » pas : la suivante apparaît tout de suite (fondu + 6 px, 180 ms).
+Tout est coupé par `prefers-reduced-motion`.
+
+## 6. Navigation — quatre espaces
+
+| Espace | Route | Contient |
+|---|---|---|
+| **Découvrir** | `/app/discover` | Nouvelles offres, swipe, favoris |
+| **Candidatures** | `/app/apply`, `/app/apply/:id` | Dossiers prêts, validation, suivi |
+| **Lumo** | `/app/lumo` · `/app/lumo/replies` · `/app/lumo/week`, `/app/interviews/:id` | Ce que Lumo fait, ce qui t'attend, réponses des recruteurs, entretiens, récap de la semaine |
+| **Profil** | `/app/profile`, `/app/profile/settings`, `/app/studio/:id` | CV, expériences, préférences, réglages |
+
+Anciennes adresses → redirections : `/app/activity` → `/app/lumo` (`?view=progress` → `/app/lumo/week`),
+`/app/progress` → `/app/lumo/week`, `/app/inbox` → `/app/lumo/replies`, `/app/settings` → `/app/profile/settings` (ancre conservée).
+
+Mobile : barre du bas, 4 entrées, 64 px + zone de sécurité, fond oat plein (pas de flou), un trait paprika au-dessus de l'actif.
+Desktop : barre latérale compacte de 220 px (repliable à 76 px), statut de Lumo en bas.
+Pastilles : uniquement des nombres réels de choses qui attendent la personne (dossiers à valider ; blocages + réponses).
+Jamais le nombre d'offres non vues.
+
+## 7. Composants (`src/components/ui`)
+
+`Button` (touche), `IconButton`, `Input`/`Textarea`/`TagInput` (champ papier : filet, bord espresso + soulignement paprika au focus),
+`.chip` (étiquette 10 px), `Segmented`, `Toggle`, `Checkbox`, `Sheet` (feuille du bas sur mobile, panneau latéral sur desktop),
+`Modal`, `Toast` (bandeau espresso au-dessus du pouce), `ListRow`, `Loading` (lignes squelettes à filets), `EmptyState`,
+`ErrorState` (filet cherry, jamais d'alarme rouge), `Badge` (étiquette imprimée, 2 max), `PaperCard` (fiche, rare).
+
+## 8. À faire / à ne pas faire
+
+| Faire | Ne pas faire |
 |---|---|
-| `explore` | Recherche d'offres, sélection du jour en préparation |
-| `analyze` | Analyse d'une offre, matching, recherche entreprise |
-| `prepare` | CV en cours d'adaptation |
-| `write` | Lettre, réponses aux questions |
-| `wait` | Dossiers prêts, attend ton feu vert |
-| `send` | Envoi en cours / envoyé |
-| `response` | Une réponse est arrivée |
-| `celebrate` | Premier entretien, offre reçue (moments rares) |
-| `blocked` | CAPTCHA, info manquante, erreur |
-| `rest` | Agent en pause, plus rien à voir aujourd'hui |
-| `wave` | Accueil, onboarding |
-| `idle` | Par défaut |
+| Une phrase d'état tirée des vraies données | Un mur de KPI, un score, un classement |
+| Listes à filets, colonnes asymétriques | Grilles uniformes de cartes arrondies, bento systématique |
+| Paprika Deep pour agir, Paprika pour la marque | Texte crème ou blanc sur Paprika `#EC6937` |
+| Bords francs, bouton qui s'enfonce | Ombres floues lourdes, glassmorphism |
+| La pieuvre aux moments clés, une fois | Robots, étoiles scintillantes « IA », dégradés bleu-violet |
+| « Semaine calme. C'est bien aussi. » | Culpabiliser une pause, récompenser le nombre d'envois |
+| Badge = vrai état (« À régler ») | Badges décoratifs (« Nouveau ! », « Top match 🔥 ») |
 
-Règles :
-- **Une seule mascotte visible par écran**, et pas sur tous les écrans. Elle apparaît aux moments qui comptent :
-  onboarding, chargements longs, états vides, confirmations, blocages, bilan.
-- Elle ne bloque jamais une action et ne parle pas à chaque clic.
-- Elle peut parler à la première personne, **en une phrase courte**, avec parcimonie.
-- Taille : icône 20–32 px dans l'interface, illustration 96–220 px dans les moments clés.
-- Le sticker pervenche derrière elle (`sticker`) est réservé aux moments éditoriaux (landing, bilan, onboarding).
+## 9. Voix et ton
 
-## 6. Ton éditorial
+Chaleureux, clair, un peu malicieux. **Tutoiement.** Lumo parle à la première personne, en une phrase, quand il a
+quelque chose à dire — pas à chaque clic. Le mot « IA » n'apparaît pas dans l'interface (sauf réglages / mentions légales).
+Pas d'emoji décoratif, pas de point d'exclamation en série.
 
-Chaleureux, concis, légèrement malicieux, toujours professionnel. **Tutoiement.**
+Exemples réels de l'interface (chacun correspond à un état précis) :
 
-Écrire ce qui se passe, pas ce que c'est :
-- ✗ « Optimisez votre potentiel professionnel grâce à notre IA avancée » → ✓ « Un CV adapté à chaque poste. »
-- ✗ « L'IA traite actuellement vos données » → ✓ « Je prépare ton CV. »
-- ✗ « Félicitations, une nouvelle étape est débloquée » → ✓ « Ton premier entretien ! »
+| Situation (donnée) | Lumo dit |
+|---|---|
+| `counts.newForYou = 12` | « J'ai trouvé 12 nouvelles offres pour toi. » |
+| Rien en attente, `search.active = true` | « Tout est à jour. Je continue à chercher. » |
+| Rien en attente, recherche arrêtée | « Tout est à jour. » + « La recherche automatique ne tourne pas en ce moment. » |
+| `toReview = 3` | « 3 dossiers sont prêts. Il ne manque que ton feu vert. » |
+| `action_required` | « J'ai besoin de toi pour une candidature. » → ligne « Atelier Nova : il me manque une info » |
+| Email non traité | « Un recruteur t'a répondu. » |
+| Agent en pause | « Je suis en pause. Rien ne part sans toi. » |
+| Semaine sans activité | « Semaine calme. C'est bien aussi. » |
+| Erreur réseau | « Ça a coincé. » / « Rien n'est perdu. Réessaie dans un instant. » |
 
-Interdits : « révolutionner », « libérer son potentiel », « nouvelle génération », « intelligent et innovant »,
-le mot **IA** dans l'interface (sauf mention légale/réglages), les emojis décoratifs, les étoiles scintillantes,
-les titres marketing creux, les points d'exclamation en série.
-
-Phrases types de Lumo :
-- « J'ai repéré 8 offres pour toi. »
-- « Celle-ci mérite peut-être un coup d'œil. »
-- « Ton dossier pour Alan est prêt. »
-- « Il me manque ta date de disponibilité. »
-- « Le site demande une vérification humaine. Je te laisse la main. »
-- « Rien de neuf pour l'instant. Je repasse plus tard. »
-
-## 7. Navigation
-
-Quatre espaces : **Découvrir · Candidatures · Activité · Profil**.
-Le parcours : Découvrir → Choisir → Autoriser → Laisser Lumo travailler.
-Progression et bilan vivent dans Activité ; réglages et documents dans Profil.
+À réécrire si on les croise :
+- ✗ « Notre IA optimise vos candidatures » → ✓ « Un CV adapté à chaque poste. »
+- ✗ « Traitement en cours… » → ✓ « Je prépare ton dossier. »
+- ✗ « Bravo ! 10 candidatures envoyées 🎉 » → ✓ « 2 dossiers préparés · environ 50 min de gagné (estimation). »
+- ✗ « Vous n'avez rien fait cette semaine » → ✓ « Semaine calme. C'est bien aussi. »

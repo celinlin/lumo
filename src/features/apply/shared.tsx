@@ -7,15 +7,25 @@ import { Icon } from '@/components/Icon';
 import { Mascot, type Pose } from '@/components/Mascot';
 import { useT } from '@/i18n';
 
-export interface AppDetail extends ApplicationSummary {
-  cv: { docId: string; versionId: string; version: number; source: string; note: string | null; document: CvDocument; resolved: CvContent } | null;
+/** Fields the server adds to every application summary (validation centre). */
+export interface SummaryExtras {
+  /** One plain sentence: what Lumo changed for this offer. */
+  summary?: string | null;
+  destinationInfo?: { ats: string; host: string; method: 'api' | 'form' | 'sandbox' | 'assisted' };
+}
+
+export interface AppDetail extends ApplicationSummary, SummaryExtras {
+  cv: { docId: string; versionId: string; version: number; source: string; note: string | null; document: CvDocument; resolved: CvContent; original: CvContent; userEdited: boolean } | null;
   letter: { docId: string; versionId: string; version: number; engine: string; text: string; sources: string[] } | null;
   answers: { key: string; question: string; answer: string | null; source: string; required: boolean }[];
   research: {
     summary: string; facts: { text: string; source: string; url?: string }[]; missions: string[]; vocabulary: string[]; mustHaves: string[]; niceToHaves: string[]; dealBreakers: string[]; engine: string;
   } | null;
   events: { id: string; from_status: string | null; to_status: string | null; actor: string; message: string; data: any; created_at: string }[];
-  authorization: { active: { id: string; dossier_hash: string; manifest: any; authorized_at: string } | null; history: any[] };
+  authorization: {
+    active: { id: string; dossier_hash: string; manifest: any; authorized_at: string; submit_started_at?: string | null } | null; history: any[];
+    lastAuthorized: { at: string; revoked: boolean; hash: string; letterText: string | null; answers: { key: string; question: string; answer: string | null }[]; cv: CvContent | null } | null;
+  };
   submission: null | {
     at: string; connector: string; destination: string; reference: string | null; detail: string | null; cvUrl: string | null; letterUrl: string | null; proofUrl: string | null;
     manifest: { answers: { question: string; answer: string }[]; personalData: string[]; fields: string[] };
@@ -25,20 +35,33 @@ export interface AppDetail extends ApplicationSummary {
 }
 
 /** Row shape of GET /api/applications. */
-export type Row = ApplicationSummary & {
+export type Row = ApplicationSummary & SummaryExtras & {
   cvVersion?: number | null; answersCount?: number; hasLetter?: boolean; interviewId?: string | null;
-  cvPreview?: { content: CvContent; settings: CvSettings } | null;
+  cvPreview?: { content: CvContent; settings: CvSettings; original?: CvContent } | null;
+  /** The dossier at a glance (only for dossiers ready to send). */
+  dossier?: {
+    changes: { id: string; kind: Change['kind']; section: string; before: string | null; after: string | null; path: string | null; reason: string }[];
+    letterText: string | null;
+    answers: { key: string; question: string; answer: string | null; required: boolean; source: string }[];
+  } | null;
 };
+
+/** "Greenhouse · formulaire officiel", "ATS de test · …", "Workday · tu l'envoies toi-même". */
+export function destinationText(t: (k: string, v?: any) => string, a: SummaryExtras & { channelLabel?: string }) {
+  const d = a.destinationInfo;
+  if (!d) return a.channelLabel || '';
+  return t('apply.destLine', { ats: d.ats, method: t(`apply.method_${d.method}`) });
+}
 
 export const COMPLETE = (a: ApplicationSummary) => a.status === 'pending_review' && a.missing.length === 0;
 export const SENT_STATUSES = ['sent_confirmed', 'sent_declared', 'awaiting_response', 'interview', 'assessment', 'rejected', 'offer', 'closed'];
 export const cleanCompany = (s: string) => s.replace(/\s*\((démo|demo)\)\s*$/i, '');
 
 /** Where the dossier goes, in plain words: "Envoi par Lumo", "Envoi assisté · Workday", "ATS de test". */
-export function Destination({ a, className }: { a: ApplicationSummary; className?: string }) {
+export function Destination({ a, className }: { a: ApplicationSummary & SummaryExtras; className?: string }) {
   const t = useT();
   const icon = a.channel === 'assisted' ? 'external' : 'send';
-  const label = a.channel === 'sandbox' ? t('apply.dest_sandbox') : a.channel === 'auto' ? t('apply.dest_auto') : a.channelLabel || t('apply.dest_assisted');
+  const label = a.destinationInfo ? destinationText(t, a) : a.channel === 'sandbox' ? t('apply.dest_sandbox') : a.channel === 'auto' ? t('apply.dest_auto') : a.channelLabel || t('apply.dest_assisted');
   return (
     <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', a.channel === 'assisted' ? 'text-muted' : 'text-ink/80', className)}>
       <Icon name={icon} size={13} strokeWidth={2} />

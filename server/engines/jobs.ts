@@ -4,6 +4,10 @@ import type { RawPosting } from '../sources/types';
 import type { Job } from '../../shared/types';
 import { extractSkills, norm, displayTerm, seniorityOf } from './ontology';
 import { analyzeJob } from './writer';
+import { normalizeCountry, countryFromLocation } from '../sources/geo';
+import { probeUrl } from '../sources/http';
+import { allowedByRobots } from '../sources/robots';
+import { extractJobPostings } from '../sources/jsonld';
 
 /**
  * Deduplication Engine.
@@ -76,13 +80,18 @@ function missionsOf(p: RawPosting): string[] {
  * an existing job (merged as an extra source). Never overwrites a field with an empty value from a poorer source.
  */
 export function upsertPosting(p: RawPosting, ownerUserId: string | null = null, boardId: string | null = null): UpsertResult {
+  // One spelling per country ("FR", "France, Metropolitan", "Paris" → "France"): hard location criteria rely on it.
+  p.country = normalizeCountry(p.country) || countryFromLocation(p.location) || null;
   const hash = contentHash(p);
   const seniority = p.seniority || seniorityOf(p.title, p.descriptionText);
   // 1. Same source + external id → refresh, detect modification / re-opening
-  const src = q.get<any>('SELECT s.job_id, j.content_hash, j.status FROM job_sources s JOIN jobs j ON j.id=s.job_id WHERE s.source=? AND s.external_id=?', [p.source, p.externalId]);
+  const src = q.get<any>('SELECT s.job_id, s.content_hash AS source_hash, j.content_hash, j.status FROM job_sources s JOIN jobs j ON j.id=s.job_id WHERE s.source=? AND s.external_id=?', [p.source, p.externalId]);
   if (src) {
     const reopened = src.status === 'expired';
-    const changed = src.content_hash && src.content_hash !== hash;
+    // Change detection is per source posting: two postings merged into one job (same offer listed twice on a
+    // board) must not flip the job back and forth between their texts on every run.
+    const previous = src.source_hash ?? src.content_hash;
+    const changed = !!previous && previous !== hash && src.content_hash !== hash;
     if (changed) {
       q.run(
         `UPDATE jobs SET title=?, description=?, location=?, contract=COALESCE(?,contract), remote=COALESCE(?,remote), salary_min=COALESCE(?,salary_min), salary_max=COALESCE(?,salary_max),
@@ -92,8 +101,8 @@ export function upsertPosting(p: RawPosting, ownerUserId: string | null = null, 
       );
       logJobEvent(src.job_id, 'updated', boardId);
     } else if (!src.content_hash) q.run('UPDATE jobs SET content_hash=?, seniority=COALESCE(seniority,?), missions=CASE WHEN missions IS NULL OR missions=\'[]\' THEN ? ELSE missions END WHERE id=?', [hash, seniority, missionsOf(p), src.job_id]);
-    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', removed_at=NULL, board_id=COALESCE(board_id,?) WHERE id=?", [boardId, src.job_id]);
-    q.run("UPDATE job_sources SET fetched_at=datetime('now'), url=? WHERE source=? AND external_id=?", [p.url || p.applyUrl, p.source, p.externalId]);
+    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', removed_at=NULL, check_failures=0, board_id=COALESCE(board_id,?), country=COALESCE(?,country) WHERE id=?", [boardId, p.country, src.job_id]);
+    q.run("UPDATE job_sources SET fetched_at=datetime('now'), url=?, content_hash=? WHERE source=? AND external_id=?", [p.url || p.applyUrl, hash, p.source, p.externalId]);
     if (reopened) logJobEvent(src.job_id, 'reopened', boardId);
     return { jobId: src.job_id, created: false, updated: !!changed, reopened };
   }
@@ -115,12 +124,12 @@ export function upsertPosting(p: RawPosting, ownerUserId: string | null = null, 
     }
   }
   if (target) {
-    q.run('INSERT OR IGNORE INTO job_sources (id,job_id,source,external_id,url) VALUES (?,?,?,?,?)', [uid('js_'), target.id, p.source, p.externalId, p.url || p.applyUrl]);
+    q.run('INSERT OR IGNORE INTO job_sources (id,job_id,source,external_id,url,content_hash) VALUES (?,?,?,?,?,?)', [uid('js_'), target.id, p.source, p.externalId, p.url || p.applyUrl, hash]);
     // The employer's own ATS / career site wins as the place to apply.
     if (p.official && (target.ats_type === 'unknown' || !target.ats_type || target.ats_type === 'careersite')) {
       q.run('UPDATE jobs SET apply_url=?, ats_type=?, ats_ref=? WHERE id=?', [p.applyUrl, p.atsType, p.atsRef || {}, target.id]);
     }
-    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', removed_at=NULL WHERE id=?", [target.id]);
+    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', removed_at=NULL, check_failures=0 WHERE id=?", [target.id]);
     logJobEvent(target.id, 'merged', boardId, { source: p.source, externalId: p.externalId });
     return { jobId: target.id, created: false, mergedInto: target.id };
   }
@@ -134,12 +143,15 @@ export function upsertPosting(p: RawPosting, ownerUserId: string | null = null, 
     [id, fp, companyId, p.title, p.location || '', p.country ?? null, p.contract ?? null, p.remote ?? null, p.salary?.min ?? null, p.salary?.max ?? null, p.salary?.currency ?? null, p.salary?.text ?? null,
       p.descriptionText, skills, p.publishedAt ?? null, p.applyUrl || p.url, p.atsType, p.atsRef || {}, !!p.isDemo, ownerUserId, seniority, missionsOf(p), hash, boardId],
   );
-  q.run('INSERT INTO job_sources (id,job_id,source,external_id,url) VALUES (?,?,?,?,?)', [uid('js_'), id, p.source, p.externalId, p.url || p.applyUrl]);
+  q.run('INSERT INTO job_sources (id,job_id,source,external_id,url,content_hash) VALUES (?,?,?,?,?,?)', [uid('js_'), id, p.source, p.externalId, p.url || p.applyUrl, hash]);
   logJobEvent(id, 'created', boardId);
   return { jobId: id, created: true };
 }
 
-/** Offers that disappeared from an official source are expired (they can re-open later). */
+/**
+ * Offers that disappeared from an official source are expired (they can re-open later).
+ * `seen` must hold every id of the board's FULL listing (incl. ids listed but not detailed this run).
+ */
 export function expireMissing(source: string, idPrefix: string, seen: Set<string>, boardId: string | null) {
   const rows = q.all<any>("SELECT js.job_id, js.external_id FROM job_sources js JOIN jobs j ON j.id=js.job_id WHERE js.source=? AND js.external_id LIKE ? AND j.status!='expired'", [source, `${idPrefix}%`]);
   let n = 0;
@@ -155,20 +167,34 @@ export function expireMissing(source: string, idPrefix: string, seen: Set<string
   return n;
 }
 
+/** Human names of sources, shown with every offer ("Source : Greenhouse"). */
+export const SOURCE_LABELS: Record<string, string> = {
+  greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters', teamtailor: 'Teamtailor', recruitee: 'Recruitee',
+  personio: 'Personio', workday: 'Workday', careersite: 'Site carrière', jsonld: 'Site de l\'employeur', url: 'Lien importé', manual: 'Texte collé',
+  france_travail: 'France Travail', lba: 'La bonne alternance', adzuna: 'Adzuna', demo: 'Démo', sandbox: 'Démo',
+};
+/** SQLite "YYYY-MM-DD HH:MM:SS" (UTC) → ISO 8601 with Z, so clients don't read it as local time. */
+export const isoUtc = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? `${s.replace(' ', 'T')}Z` : s ?? null);
+
 export function rowToJob(r: any): Job {
-  const sources = q.all<any>('SELECT source,url,external_id,fetched_at FROM job_sources WHERE job_id=?', [r.id]).map((s) => ({ source: s.source, url: s.url, externalId: s.external_id, fetchedAt: s.fetched_at }));
+  const sources = q.all<any>('SELECT source,url,external_id,fetched_at FROM job_sources WHERE job_id=? ORDER BY fetched_at DESC', [r.id]).map((s) => ({ source: s.source, url: s.url, externalId: s.external_id, fetchedAt: isoUtc(s.fetched_at) as string }));
   const job: Job = {
     id: r.id, title: r.title,
     company: { id: r.company_id, name: r.company_name, logoUrl: r.logo_url, domain: r.domain, description: r.company_description },
     location: r.location, country: r.country, contract: r.contract, remote: r.remote,
     salary: r.salary_min || r.salary_max || r.salary_text ? { min: r.salary_min, max: r.salary_max, currency: r.salary_currency, text: r.salary_text } : null,
-    descriptionText: r.description, publishedAt: r.published_at, lastCheckedAt: r.last_checked_at, status: r.status,
+    descriptionText: r.description, publishedAt: r.published_at, lastCheckedAt: isoUtc(r.last_checked_at) as string, status: r.status,
     applyUrl: r.apply_url, atsType: r.ats_type, sources, isDemo: !!r.is_demo,
     // Canonical keys are for matching; users see the posting's own wording.
     skills: json<string[]>(r.skills, []).map((s) => displayTerm(s, `${r.title}\n${r.description}`)),
   };
-  // Collector-enriched fields (optional on the shared Job type): missions as written in the posting, level, freshness.
-  return Object.assign(job, { missions: json<string[]>(r.missions, []), seniority: r.seniority ?? null, firstSeenAt: r.first_seen_at ?? r.created_at, updatedAt: r.updated_at ?? null });
+  // Provenance: the primary source = the one that is the apply target (employer's ATS), else the freshest listing.
+  const primary = sources.find((s) => s.source === r.ats_type) || sources.find((s) => s.url === r.apply_url) || sources[0];
+  // Collector-enriched fields (optional on the shared Job type): missions as written in the posting, level, freshness, provenance.
+  return Object.assign(job, {
+    missions: json<string[]>(r.missions, []), seniority: r.seniority ?? null, firstSeenAt: isoUtc(r.first_seen_at ?? r.created_at), updatedAt: isoUtc(r.updated_at),
+    sourceId: primary?.source ?? null, sourceName: primary ? SOURCE_LABELS[primary.source] || primary.source : null, originalUrl: primary?.url || r.apply_url,
+  });
 }
 export const JOB_SELECT = `SELECT j.*, c.name AS company_name, c.logo_url, c.domain, c.description AS company_description FROM jobs j JOIN companies c ON c.id=j.company_id`;
 
@@ -177,20 +203,58 @@ export function getJob(id: string): Job | null {
   return r ? rowToJob(r) : null;
 }
 
-/** Re-check a posting is still online (cheap HEAD/GET). Used before applying. */
+/* ───────────── Offer URL verification (expiry of offers no board listing can vouch for) ───────────── */
+
+const GONE_MARKERS = /no longer (accepting|available|open)|this (job|position|posting) (is no longer|has (been )?(closed|expired|filled))|job not found|position has been filled|job (has )?expired|n'est plus (disponible|en ligne|d'actualit)|offre (a été )?pourvue|offre (est )?(expirée|clôturée|fermée)|annonce (a été )?(supprimée|désactivée|expirée)|cette offre n'existe plus|poste (a été )?pourvu/i;
+
+export type UrlVerdict = { verdict: 'active' | 'expired' | 'unknown'; reason: string; httpStatus?: number };
+
+/**
+ * Is this offer page still online? robots.txt respected, polite per-host pacing, SSRF-guarded (see probeUrl).
+ *  - 404 / 410 → expired · "position filled / plus disponible" in the page → expired
+ *  - schema.org JobPosting whose validThrough is past → expired; present and valid → active
+ *  - redirect to an error / listing page (Greenhouse ?error=true) → expired
+ *  - 2xx otherwise → active · 403 / 429 / 5xx / network / robots → unknown (never expires on doubt)
+ */
+export async function checkOfferUrl(url: string): Promise<UrlVerdict> {
+  if (!/^https?:\/\//.test(url || '')) return { verdict: 'unknown', reason: 'no_url' };
+  try {
+    if (!(await allowedByRobots(url))) return { verdict: 'unknown', reason: 'robots_disallow' };
+    const r = await probeUrl(url);
+    if (r.status === 404 || r.status === 410) return { verdict: 'expired', reason: `http_${r.status}`, httpStatus: r.status };
+    if (r.status >= 200 && r.status < 300) {
+      if (/[?&]error=true\b/.test(r.finalUrl)) return { verdict: 'expired', reason: 'redirected_to_listing', httpStatus: r.status };
+      const jp = extractJobPostings(r.body)[0] as any;
+      if (jp?.validThrough && !isNaN(Date.parse(jp.validThrough)) && Date.parse(jp.validThrough) < Date.now()) return { verdict: 'expired', reason: 'valid_through_past', httpStatus: r.status };
+      if (GONE_MARKERS.test(r.body.replace(/<[^>]+>/g, ' '))) return { verdict: 'expired', reason: 'gone_marker', httpStatus: r.status };
+      return { verdict: 'active', reason: jp ? 'jobposting_present' : 'http_ok', httpStatus: r.status };
+    }
+    return { verdict: 'unknown', reason: `http_${r.status}`, httpStatus: r.status };
+  } catch (e: any) {
+    return { verdict: 'unknown', reason: String(e?.message || e).slice(0, 80) };
+  }
+}
+
+/**
+ * Store a verification. last_checked_at = last time we CONFIRMED the offer's state (shown to users);
+ * last_verify_at = last attempt (scheduling). An uncertain answer never changes the status.
+ */
+export function recordUrlCheck(jobId: string, v: UrlVerdict) {
+  if (v.verdict === 'expired') {
+    const was = q.get<any>('SELECT status FROM jobs WHERE id=?', [jobId])?.status;
+    q.run("UPDATE jobs SET status='expired', removed_at=COALESCE(removed_at, datetime('now')), last_checked_at=datetime('now'), last_verify_at=datetime('now'), check_failures=0 WHERE id=?", [jobId]);
+    if (was !== 'expired') logJobEvent(jobId, 'expired', null, { via: 'url_check', reason: v.reason });
+  } else if (v.verdict === 'active') {
+    q.run("UPDATE jobs SET status='active', removed_at=NULL, last_checked_at=datetime('now'), last_verify_at=datetime('now'), check_failures=0 WHERE id=?", [jobId]);
+  } else {
+    q.run("UPDATE jobs SET last_verify_at=datetime('now'), check_failures=COALESCE(check_failures,0)+1 WHERE id=?", [jobId]);
+  }
+}
+
+/** Re-check a posting is still online. Used before applying (runner) and by the periodic verifier. */
 export async function verifyStillOpen(job: Job): Promise<'active' | 'expired' | 'unknown'> {
   if (job.isDemo || job.atsType === 'sandbox') return 'active';
-  try {
-    const r = await fetch(job.applyUrl, { method: 'GET', redirect: 'follow', headers: { 'user-agent': 'LumoJobAgent/0.1' }, signal: AbortSignal.timeout(12000) });
-    let status: 'active' | 'expired' | 'unknown' = 'unknown';
-    if (r.status === 404 || r.status === 410) status = 'expired';
-    else if (r.ok) {
-      const body = (await r.text()).slice(0, 200000);
-      status = /no longer (accepting|available)|n'est plus disponible|job not found|position has been filled|offre (a été )?pourvue/i.test(body) ? 'expired' : 'active';
-    }
-    q.run("UPDATE jobs SET status=?, last_checked_at=datetime('now') WHERE id=?", [status === 'unknown' ? job.status : status, job.id]);
-    return status;
-  } catch {
-    return 'unknown';
-  }
+  const v = await checkOfferUrl(job.applyUrl);
+  recordUrlCheck(job.id, v);
+  return v.verdict;
 }

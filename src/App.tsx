@@ -17,7 +17,6 @@ const Apply = lazy(() => import('@/pages/Apply'));
 const ApplicationDetail = lazy(() => import('@/pages/ApplicationDetail'));
 const ResumeStudio = lazy(() => import('@/pages/ResumeStudio'));
 const Activity = lazy(() => import('@/pages/Activity'));
-const Inbox = lazy(() => import('@/pages/Inbox'));
 const Interview = lazy(() => import('@/pages/Interview'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Settings = lazy(() => import('@/pages/Settings'));
@@ -38,6 +37,14 @@ function RequireAuth({ children, allowOnboarding }: { children: ReactNode; allow
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
   if (!me.onboardingDone && !allowOnboarding) return <Navigate to="/onboarding" replace />;
   return <>{children}</>;
+}
+
+/** Old addresses keep working: they land in the space that now owns them, query and hash included. */
+function Redirect({ to, keepHash = true }: { to: string; keepHash?: boolean }) {
+  const loc = useLocation();
+  const view = new URLSearchParams(loc.search).get('view');
+  const target = to === '/app/lumo' && view === 'progress' ? '/app/lumo/week' : to;
+  return <Navigate to={`${target}${keepHash ? loc.hash : ''}`} replace />;
 }
 
 function PageSuspense({ children }: { children: ReactNode }) {
@@ -64,18 +71,22 @@ export default function App() {
                 <Route path="/onboarding" element={<RequireAuth allowOnboarding><Onboarding /></RequireAuth>} />
                 <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                   <Route index element={<Navigate to="discover" replace />} />
+                  {/* Four spaces: Découvrir · Candidatures · Lumo · Profil */}
                   <Route path="discover" element={<PageSuspense><Discover /></PageSuspense>} />
                   <Route path="apply" element={<PageSuspense><Apply /></PageSuspense>} />
                   <Route path="apply/:id" element={<PageSuspense><ApplicationDetail /></PageSuspense>} />
-                  <Route path="studio/:docId" element={<PageSuspense><ResumeStudio /></PageSuspense>} />
-                  <Route path="activity" element={<PageSuspense><Activity /></PageSuspense>} />
-                  {/* Progress now lives inside Activité (4-space navigation). Old links keep working. */}
-                  <Route path="progress" element={<Navigate to="/app/activity?view=progress" replace />} />
-                  <Route path="inbox" element={<PageSuspense><Inbox /></PageSuspense>} />
+                  <Route path="lumo" element={<PageSuspense><Activity /></PageSuspense>} />
+                  <Route path="lumo/:view" element={<PageSuspense><Activity /></PageSuspense>} />
                   <Route path="interviews/:id" element={<PageSuspense><Interview /></PageSuspense>} />
                   <Route path="profile" element={<PageSuspense><Profile /></PageSuspense>} />
-                  <Route path="settings" element={<PageSuspense><Settings /></PageSuspense>} />
+                  <Route path="profile/settings" element={<PageSuspense><Settings /></PageSuspense>} />
+                  <Route path="studio/:docId" element={<PageSuspense><ResumeStudio /></PageSuspense>} />
                   <Route path="admin" element={<PageSuspense><Admin /></PageSuspense>} />
+                  {/* Old addresses → their new home */}
+                  <Route path="activity" element={<Redirect to="/app/lumo" />} />
+                  <Route path="progress" element={<Navigate to="/app/lumo/week" replace />} />
+                  <Route path="inbox" element={<Navigate to="/app/lumo/replies" replace />} />
+                  <Route path="settings" element={<Redirect to="/app/profile/settings" />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

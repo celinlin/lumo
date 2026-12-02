@@ -6,13 +6,13 @@ import { requireAuth, type AuthEnv } from '../auth';
 import type { Locale, Change } from '../../shared/types';
 import { type CvDocument, type CvContent, type CvSettings, resolveCv } from '../../shared/cv';
 import {
-  transition, logEvent, newVersion, currentContent, buildDossier, dossierHash, authorize, invalidateIfChanged, applicationSummary, activeAuthorization,
+  transition, logEvent, newVersion, currentContent, authorizeBatch, invalidateIfChanged, applicationSummary, activeAuthorization,
 } from '../agents/applications';
 import { enqueue, cancelTasks } from '../agents/queue';
 import { ensureInterview } from '../engines/interview';
 import { getJob } from '../engines/jobs';
 import { getPassport, getWriting, saveWriting } from '../engines/passport';
-import { passportToCv, masterSettings } from '../engines/tailor';
+import { passportToCv, masterSettings, targetPages } from '../engines/tailor';
 import { learnFromEdit, researchCompany, writeCoverLetter, STANDARD_QUESTIONS } from '../engines/writer';
 import { qualityReport } from '../engines/quality';
 import { signFileUrl } from '../security/signedUrl';
@@ -51,7 +51,9 @@ applicationsRoutes.get('/api/applications', (c) => {
       hasLetter: !!r.letter_doc_id,
       interviewId: q.get<any>('SELECT id FROM interviews WHERE application_id=?', [r.id])?.id ?? null,
       // Thumbnail of the tailored CV, only where the user is about to decide (keeps the payload small).
-      cvPreview: cv && r.status === 'pending_review' ? { content: resolveCv(cv.content), settings: cv.content.settings } : null,
+      cvPreview: cv && r.status === 'pending_review' ? { content: resolveCv(cv.content), settings: cv.content.settings, original: (cv.content as any).origin || cv.content.base } : null,
+      // The validation centre shows the whole dossier at a glance, documents expandable.
+      dossier: r.status === 'pending_review' ? reviewPayload(r, cv) : null,
     };
   });
   if (search) {
@@ -60,6 +62,16 @@ applicationsRoutes.get('/api/applications', (c) => {
   }
   return c.json(items);
 });
+
+/** What the user needs to decide on a prepared dossier without opening it: changes, letter, answers. */
+function reviewPayload(r: any, cv: { content: CvDocument } | null) {
+  const letter = currentContent<{ text: string }>(r.letter_doc_id);
+  return {
+    changes: (cv?.content.changes || []).filter((x: Change) => x.status !== 'rejected').map((x: Change) => ({ id: x.id, kind: x.kind, section: x.section, before: x.before ?? null, after: x.after ?? null, path: x.path ?? null, reason: x.reason })),
+    letterText: letter?.content?.text ?? null,
+    answers: q.all<any>('SELECT field_key, question, answer, required, source FROM application_answers WHERE application_id=? ORDER BY rowid', [r.id]).map((a) => ({ key: a.field_key, question: a.question, answer: a.answer, required: !!a.required, source: a.source })),
+  };
+}
 
 /* ───────── Detail ───────── */
 function detail(appId: string, userId: string, loc: Locale) {
@@ -70,7 +82,10 @@ function detail(appId: string, userId: string, loc: Locale) {
   const letter = currentContent<{ text: string; lang?: string; sources?: string[] }>(app.letter_doc_id);
   const answers = q.all<any>('SELECT field_key, question, answer, source, required FROM application_answers WHERE application_id=? ORDER BY rowid', [appId]).map((a) => ({ key: a.field_key, question: a.question, answer: a.answer, source: a.source, required: !!a.required }));
   const events = q.all<any>('SELECT id, from_status, to_status, actor, message, data, created_at FROM application_events WHERE application_id=? ORDER BY created_at ASC, rowid ASC', [appId]).map((e) => ({ ...e, data: json(e.data, null) }));
-  const auths = q.all<any>('SELECT id, dossier_hash, manifest, authorized_at, revoked_at, consumed_at FROM application_authorizations WHERE application_id=? ORDER BY authorized_at DESC', [appId]).map((a) => ({ ...a, manifest: json(a.manifest, null) }));
+  const auths = q.all<any>('SELECT id, dossier_hash, manifest, authorized_at, revoked_at, consumed_at, submit_started_at, batch_id FROM application_authorizations WHERE application_id=? ORDER BY authorized_at DESC, rowid DESC', [appId]).map((a) => ({ ...a, manifest: json(a.manifest, null) }));
+  // The last version the user authorized (kept even when an edit revoked it), to show what changed since.
+  const lastSnap = q.get<any>('SELECT snapshot, authorized_at, revoked_at FROM application_authorizations WHERE application_id=? AND snapshot IS NOT NULL ORDER BY authorized_at DESC, rowid DESC LIMIT 1', [appId]);
+  const snap = json<any>(lastSnap?.snapshot, null);
   const sub = q.get<any>('SELECT * FROM submissions WHERE application_id=?', [appId]);
   let submission: any = null;
   if (sub) {
@@ -87,12 +102,15 @@ function detail(appId: string, userId: string, loc: Locale) {
   const ch = channelFor(job);
   return {
     ...summary,
-    cv: cv ? { docId: app.cv_doc_id, versionId: cv.versionId, version: cv.version, source: cv.source, note: cvMeta?.note || null, document: cv.content, resolved: resolveCv(cv.content) } : null,
+    cv: cv ? { docId: app.cv_doc_id, versionId: cv.versionId, version: cv.version, source: cv.source, note: cvMeta?.note || null, document: cv.content, resolved: resolveCv(cv.content), original: (cv.content as any).origin || cv.content.base, userEdited: !!(cv.content as any).userEdited } : null,
     letter: letter ? { docId: app.letter_doc_id, versionId: letter.versionId, version: letter.version, engine: letter.source, text: letter.content?.text || '', sources: letter.content?.sources || [] } : null,
     answers,
     research: json(app.research, null),
     events,
-    authorization: { active: auths.find((a) => !a.revoked_at && !a.consumed_at) || null, history: auths },
+    authorization: {
+      active: auths.find((a) => !a.revoked_at && !a.consumed_at) || null, history: auths,
+      lastAuthorized: snap ? { at: lastSnap.authorized_at, revoked: !!lastSnap.revoked_at, hash: snap.hash, letterText: snap.letter?.text ?? null, answers: snap.answers, cv: snap.cv?.document ? resolveCv(snap.cv.document) : null } : null,
+    },
     submission,
     channelReason: ch.reason,
     officialUrl: job.applyUrl,
@@ -118,7 +136,11 @@ function recomputeQuality(appId: string, userId: string, loc: Locale) {
   const w = getWriting(userId);
   const job = getJob(app.job_id)!;
   const letterRequired = w.coverLetter === 'always' || (w.coverLetter === 'when_required' && /(lettre de motivation|cover letter|motivation letter)/i.test(job.descriptionText));
-  const quality = qualityReport({ cv: resolveCv(cv.content), settings: cv.content.settings, letter: letter?.content?.text ?? null, letterRequired, answers, p: getPassport(userId), loc, cvLengthPref: w.cvLength });
+  const p = getPassport(userId);
+  const research = json<any>(app.research, null);
+  const quality = qualityReport({ cv: resolveCv(cv.content), settings: cv.content.settings, letter: letter?.content?.text ?? null, letterRequired, answers, p, loc, cvLengthPref: targetPages(p, w), jobTerms: research?.vocabulary || [] });
+  const prevGuard = json<any>(app.quality, null)?.checks?.find((x: any) => x.key === 'guard');
+  if (prevGuard) quality.checks.push(prevGuard);
   // Keep custom-question gaps from the apply agent until they're answered.
   const prevMissing = json<any[]>(app.missing, []);
   const custom = prevMissing.filter((m) => String(m.key).startsWith('custom:') && !answers.find((a) => a.key === m.key && a.answer));
@@ -138,6 +160,19 @@ function learn(userId: string, before: string, after: string) {
   // Writing memory stays small and reviewable in Profil → Réglages (newest 40 rules).
   rules = rules.slice(-40);
   saveWriting(userId, { rules });
+}
+
+/**
+ * A direct edit replaces the base with what the user sees (accepted changes folded in). We keep the original
+ * master snapshot (`origin`) so the before/after comparison survives edits, and the folded changes (`folded`)
+ * so the plain-language summary still says what Lumo changed.
+ */
+function foldEdit(doc: CvDocument & { origin?: CvContent; folded?: Change[]; userEdited?: boolean }, next: CvContent) {
+  if (!doc.origin) doc.origin = doc.base;
+  doc.folded = [...(doc.folded || []), ...(doc.changes || []).filter((x) => x.status !== 'rejected')];
+  doc.base = next;
+  doc.changes = []; // non-rejected changes are folded into the edited base; rejected ones are discarded
+  doc.userEdited = true;
 }
 
 /* ───────── CV changes ───────── */
@@ -189,8 +224,7 @@ applicationsRoutes.put('/api/applications/:id/cv', async (c) => {
     const next = b.content as CvContent;
     const txt = (x: CvContent) => [x.summary, ...x.experiences.flatMap((e) => e.bullets)].join('\n');
     learn(u.id, txt(before), txt(next));
-    doc.base = next;
-    doc.changes = []; // non-rejected changes are folded into the edited base; rejected ones are discarded
+    foldEdit(doc, next);
   }
   if (b.settings) doc.settings = { ...doc.settings, ...(b.settings as Partial<CvSettings>) };
   const vid = newVersion(app.cv_doc_id, doc, 'user', b.content ? 'manual edit' : 'layout');
@@ -296,11 +330,17 @@ applicationsRoutes.post('/api/applications/:id/regenerate', (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * Batch authorization. Each item is bound to the dossier hash the user was shown; `checked` defaults to false
+ * server-side, so an item that is not explicitly ticked is never authorized. An empty list authorizes nothing.
+ */
 applicationsRoutes.post('/api/applications/authorize', async (c) => {
   const u = c.get('user');
-  const b = z.object({ ids: z.array(z.string()).min(1).max(50) }).parse(await c.req.json());
-  const results = authorize(u.id, b.ids, c.req.header('user-agent') || '', locOf(u));
-  return c.json({ results });
+  const b = z.object({
+    items: z.array(z.object({ id: z.string(), hash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(), checked: z.boolean().optional().default(false) })).max(50).default([]),
+  }).parse(await c.req.json());
+  const r = authorizeBatch(u.id, b.items, c.req.header('user-agent') || '', locOf(u));
+  return c.json(r);
 });
 
 applicationsRoutes.post('/api/applications/:id/revoke', (c) => {
@@ -362,7 +402,7 @@ applicationsRoutes.post('/api/applications/:id/declare-sent', (c) => {
   return c.json({ ok: true });
 });
 
-applicationsRoutes.post('/api/applications/:id/retry', (c) => {
+applicationsRoutes.post('/api/applications/:id/retry', async (c) => {
   const u = c.get('user');
   const app = ownApp(u.id, c.req.param('id'));
   const fr = locOf(u) === 'fr';
@@ -379,6 +419,12 @@ applicationsRoutes.post('/api/applications/:id/retry', (c) => {
   if (missing.length) return c.json({ ok: false, reason: fr ? 'Il reste des informations à compléter.' : 'Some information is still missing.', missing });
   const job = getJob(app.job_id)!;
   if (channelFor(job).channel === 'assisted') return c.json({ ok: false, reason: channelFor(job).reason });
+  // A previous attempt clicked "submit" without a readable answer: the site may have the application already.
+  // Going back to review is only allowed once the user says they checked and nothing arrived.
+  const started = q.get<any>('SELECT submit_started_at FROM application_authorizations WHERE application_id=? AND submit_started_at IS NOT NULL ORDER BY submit_started_at DESC LIMIT 1', [app.id]);
+  const body = await c.req.json().catch(() => ({}));
+  if (started && body?.confirmNotReceived !== true) return c.json({ ok: false, needsConfirm: true, reason: fr ? 'Une tentative d\'envoi a déjà eu lieu. Vérifie tes emails : si tu n\'as reçu aucune confirmation, confirme et je te redemanderai ton accord.' : 'A sending attempt already happened. Check your emails: if you got no confirmation, confirm and I will ask for your approval again.' });
+  if (started) logEvent(app.id, 'user', fr ? 'Tu as vérifié : aucune confirmation reçue pour la tentative précédente.' : 'You checked: no confirmation received for the previous attempt.');
   // Back to review: a new explicit authorization is needed for the new attempt.
   const auth = activeAuthorization(app.id);
   if (auth) q.run("UPDATE application_authorizations SET revoked_at=datetime('now') WHERE id=?", [auth.id]);
@@ -481,8 +527,7 @@ applicationsRoutes.put('/api/documents/:docId', async (c) => {
     const before = resolveCv(doc);
     const txt = (x: CvContent) => [x.summary, ...x.experiences.flatMap((e) => e.bullets)].join('\n');
     learn(u.id, txt(before), txt(b.content));
-    doc.base = b.content;
-    doc.changes = [];
+    foldEdit(doc, b.content);
   }
   if (b.changes) doc.changes = b.changes;
   if (b.settings) doc.settings = { ...doc.settings, ...b.settings };

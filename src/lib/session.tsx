@@ -10,7 +10,9 @@ export interface Me {
   demoMode: boolean;
   ai: { provider: 'anthropic' | 'local' };
   liveSubmissions: boolean;
-  counts: { toReview: number; actionRequired: number; newJobs: number; unread: number };
+  counts: { toReview: number; actionRequired: number; newJobs: number; unread: number; replies?: number; newForYou?: number };
+  /** Is the background search really running? (scheduler ran recently and the agent is not paused) */
+  search?: { active: boolean; lastRunAt: string | null };
   agent: { state: AgentState; text: string; paused: boolean };
 }
 
@@ -19,7 +21,7 @@ const Ctx = createContext<{ me: Me | null; loading: boolean; refresh: () => Prom
 export function applyTheme(theme: 'system' | 'light' | 'dark') {
   const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#211D1B' : '#F5EFDF');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1F1A16' : '#F8F3E9');
   try { localStorage.setItem('lumo.theme', theme); } catch {}
 }
 

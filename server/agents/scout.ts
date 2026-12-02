@@ -1,10 +1,11 @@
-import { q, uid, activity } from '../db';
+import { q, uid, activity, notify, json } from '../db';
 import { registerHandler } from './queue';
 import { boardConnectors, franceTravail, DEFAULT_BOARDS } from '../sources/connectors';
 import { lba, adzuna } from '../sources/searchSources';
 import { findLogo } from '../sources/logos';
-import { upsertPosting, expireMissing, rowToJob, normalizeCompany, JOB_SELECT } from '../engines/jobs';
+import { logJobEvent, upsertPosting, expireMissing, rowToJob, normalizeCompany, JOB_SELECT, checkOfferUrl, recordUrlCheck } from '../engines/jobs';
 import { computeMatch, RELEVANT_SCORE } from '../engines/matching';
+import type { BoardListing } from '../sources/types';
 import { getPassport, getPreferences, getLearned } from '../engines/passport';
 import { pool } from '../sources/http';
 import { env } from '../env';
@@ -22,7 +23,10 @@ const INTERVAL_MIN = Math.max(15, Number(process.env.SCOUT_INTERVAL_MIN || 60));
 const TICK_MS = 5 * 60_000;
 const BOARDS_PER_TICK = 8;
 
-export interface BoardRunResult { boardId: string; ok: boolean; fetched: number; created: number; updated: number; expired: number; merged: number; reopened: number; error?: string; durationMs: number }
+export interface BoardRunResult {
+  boardId: string; ok: boolean; fetched: number; created: number; updated: number; expired: number; merged: number; reopened: number;
+  error?: string; warning?: string; durationMs: number; createdIds: string[];
+}
 
 function prefixOf(ats: string, token: string) {
   if (ats === 'careersite') {
@@ -59,25 +63,38 @@ export async function runBoard(boardId: string, trigger: 'schedule' | 'manual' |
   const started = Date.now();
   const runId = uid('sr_');
   q.run('INSERT INTO source_runs (id,board_id,connector,trigger) VALUES (?,?,?,?)', [runId, boardId, b?.ats || '?', trigger]);
-  const res: BoardRunResult = { boardId, ok: false, fetched: 0, created: 0, updated: 0, expired: 0, merged: 0, reopened: 0, durationMs: 0 };
+  const res: BoardRunResult = { boardId, ok: false, fetched: 0, created: 0, updated: 0, expired: 0, merged: 0, reopened: 0, durationMs: 0, createdIds: [] };
+  const firstRun = !b?.last_run_at;
   try {
     const conn = b && boardConnectors[b.ats];
     if (!conn?.fetchBoard || conn.status !== 'active') throw new Error(`connector_unavailable:${b?.ats}`);
-    const postings = await conn.fetchBoard(b.token, b.company_name);
-    const seen = new Set<string>();
+    const postings = (await conn.fetchBoard(b.token, b.company_name)) as BoardListing;
+    // Every id in the listing counts as seen, including ids whose details were capped out this run.
+    const seen = new Set<string>(postings.listedIds || []);
     for (const p of postings) {
+      seen.add(p.externalId);
       if (!p.title || !p.descriptionText) continue;
       if (!p.company.domain && b.domain) p.company.domain = b.domain;
       const r = upsertPosting(p, null, b.id);
-      seen.add(p.externalId);
       res.fetched++;
-      if (r.created) res.created++;
-      else if (r.mergedInto) res.merged++;
+      if (r.created) {
+        res.created++;
+        res.createdIds.push(r.jobId);
+      } else if (r.mergedInto) res.merged++;
       if (r.updated) res.updated++;
       if (r.reopened) res.reopened++;
     }
-    // A board that answers but lists nothing legitimately expires everything it used to list.
-    res.expired = expireMissing(conn.id, prefixOf(b.ats, b.token), seen, b.id);
+    const active = q.get<any>("SELECT COUNT(*) n FROM jobs WHERE board_id=? AND status!='expired'", [b.id])?.n || 0;
+    const prevCount = json<any>(b.last_result, null)?.count;
+    if (postings.complete === false) {
+      // Partial view (bounded crawl): absence proves nothing; those offers are re-checked by URL instead.
+    } else if (!postings.length && active >= 3 && prevCount !== 0) {
+      // A board that suddenly lists nothing is more often an outage or a format change than a hiring freeze:
+      // expiry waits for a second empty run in a row.
+      res.warning = 'empty_listing_held';
+    } else {
+      res.expired = expireMissing(conn.id, prefixOf(b.ats, b.token), seen, b.id);
+    }
     res.ok = true;
     await refreshLogo(b.company_name, b.domain).catch(() => {});
   } catch (e) {
@@ -91,10 +108,94 @@ export async function runBoard(boardId: string, trigger: 'schedule' | 'manual' |
   if (b) {
     q.run(
       "UPDATE scout_boards SET last_run_at=datetime('now'), last_duration_ms=?, last_error=?, failures=CASE WHEN ? THEN 0 ELSE failures+1 END, last_result=? WHERE id=?",
-      [res.durationMs, res.error ?? null, res.ok, { ok: res.ok, count: res.fetched, created: res.created, updated: res.updated, expired: res.expired, error: res.error }, b.id],
+      [res.durationMs, res.error ?? null, res.ok, { ok: res.ok, count: res.fetched, created: res.created, updated: res.updated, expired: res.expired, error: res.error, warning: res.warning }, b.id],
     );
+    // Watchers are told about offers that appeared after they started watching (not the initial backlog).
+    if (res.ok && res.createdIds.length && !firstRun) notifyWatchers(b, res.createdIds);
   }
   return res;
+}
+
+/**
+ * Users who watch this board get one notification per run listing the NEW offers that pass their hard criteria
+ * (contract, location/remote, exclusions, must-have language, strict salary). Soft preferences don't filter here.
+ */
+export function notifyWatchers(board: { id: string; company_name: string }, createdIds: string[]) {
+  const watchers = q.all<any>('SELECT w.id, w.user_id, w.created_at, u.locale FROM watchlist w JOIN users u ON u.id=w.user_id WHERE w.board_id=?', [board.id]);
+  const sent: { userId: string; jobs: string[] }[] = [];
+  for (const w of watchers) {
+    const loc = w.locale === 'en' ? 'en' : 'fr';
+    const p = getPassport(w.user_id);
+    const prefs = getPreferences(w.user_id);
+    const learned = getLearned(w.user_id);
+    const ok: { id: string; title: string }[] = [];
+    for (const id of createdIds) {
+      const r = q.get<any>(`${JOB_SELECT} WHERE j.id=? AND j.status!='expired' AND j.created_at >= ?`, [id, w.created_at]);
+      if (!r) continue;
+      const job = rowToJob(r);
+      const m = computeMatch(job, p, prefs, learned, loc);
+      if (!m.eligibility.ok) continue;
+      q.run('INSERT OR REPLACE INTO match_results (user_id,job_id,score,data) VALUES (?,?,?,?)', [w.user_id, job.id, m.score, m]);
+      ok.push({ id: job.id, title: job.title });
+    }
+    if (!ok.length) continue;
+    const n = ok.length;
+    const fr = loc === 'fr';
+    const title = fr ? `${n} nouvelle${n > 1 ? 's' : ''} offre${n > 1 ? 's' : ''} chez ${board.company_name}` : `${n} new offer${n > 1 ? 's' : ''} at ${board.company_name}`;
+    const body = ok.slice(0, 3).map((o) => o.title).join(' · ') + (n > 3 ? (fr ? ` · et ${n - 3} autre${n - 3 > 1 ? 's' : ''}` : ` · and ${n - 3} more`) : '');
+    notify(w.user_id, 'watch', title, body, n === 1 ? `/app/jobs/${ok[0].id}` : '/app/discover');
+    q.run("UPDATE watchlist SET notified_count=notified_count+?, last_notified_at=datetime('now') WHERE id=?", [n, w.id]);
+    sent.push({ userId: w.user_id, jobs: ok.map((o) => o.id) });
+  }
+  return sent;
+}
+
+/* ───────────── Expiry of offers no full listing vouches for ─────────────
+ * Single-URL imports (url / jsonld), ATS offers imported one by one (no board in the catalog) and career-site crawls
+ * are re-checked by fetching their own URL: at most once per VERIFY_HOURS, a few per tick, at most PER_HOST per
+ * host per tick (on top of http.ts's per-host pacing), robots.txt respected. Search-API offers use the 7-day rule. */
+const VERIFY_HOURS = Math.max(6, Number(process.env.VERIFY_INTERVAL_HOURS || 24));
+const VERIFY_PER_TICK = Math.max(1, Number(process.env.VERIFY_PER_TICK || 25));
+const VERIFY_PER_HOST = 3;
+export function jobsDueForVerification(limit = VERIFY_PER_TICK) {
+  const rows = q.all<any>(
+    `SELECT j.id, j.apply_url, j.check_failures FROM jobs j LEFT JOIN scout_boards b ON b.id=j.board_id
+     WHERE j.status!='expired' AND j.is_demo=0 AND j.apply_url LIKE 'http%'
+       AND (j.board_id IS NULL OR b.ats='careersite')
+       AND NOT EXISTS (SELECT 1 FROM job_sources s WHERE s.job_id=j.id AND s.source IN ('france_travail','lba','adzuna'))
+       AND COALESCE(j.last_verify_at, j.last_checked_at) < datetime('now', ?)
+     ORDER BY COALESCE(j.last_verify_at, j.last_checked_at) LIMIT ?`,
+    [`-${VERIFY_HOURS} hours`, limit * 4],
+  );
+  const perHost = new Map<string, number>();
+  const out: { id: string; url: string }[] = [];
+  for (const r of rows) {
+    // Back off on offers that keep answering ambiguously (403/5xx): every 2^failures × interval.
+    if (r.check_failures > 0 && Math.random() > 1 / 2 ** Math.min(r.check_failures, 4)) continue;
+    let host = '';
+    try { host = new URL(r.apply_url).host; } catch { continue; }
+    if ((perHost.get(host) || 0) >= VERIFY_PER_HOST) continue;
+    perHost.set(host, (perHost.get(host) || 0) + 1);
+    out.push({ id: r.id, url: r.apply_url });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+export async function verifyDueJobs(limit = VERIFY_PER_TICK) {
+  const due = jobsDueForVerification(limit);
+  const stats = { checked: 0, active: 0, expired: 0, unknown: 0 };
+  const runId = uid('sr_');
+  const started = Date.now();
+  if (due.length) q.run('INSERT INTO source_runs (id,board_id,connector,trigger) VALUES (?,?,?,?)', [runId, null, 'url_check', 'schedule']);
+  await pool(due, 3, async (d) => {
+    const v = await checkOfferUrl(d.url);
+    recordUrlCheck(d.id, v);
+    stats.checked++;
+    stats[v.verdict]++;
+  });
+  if (due.length)
+    q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, fetched=?, expired=?, ok=1, error=? WHERE id=?", [Date.now() - started, stats.checked, stats.expired, stats.unknown ? `${stats.unknown} vérification(s) sans réponse claire` : null, runId]);
+  return stats;
 }
 
 /** Boards whose next run is due: interval × 2^failures (capped), with ±10 % jitter so runs don't align. */
@@ -120,8 +221,20 @@ export function dueBoards(limit = BOARDS_PER_TICK, userId?: string | null) {
  * active users' criteria, only for connectors whose credentials are configured.
  */
 const SEARCH_SOURCES = () => [franceTravail, lba, adzuna];
+/** Consecutive failed runs of a search connector → wait interval × 2^n (max ×16) before calling it again. */
+export function searchSourceDue(connector: string, now = Date.now()) {
+  const runs = q.all<any>('SELECT ok, started_at FROM source_runs WHERE connector=? AND board_id IS NULL ORDER BY started_at DESC, rowid DESC LIMIT 5', [connector]);
+  let fails = 0;
+  for (const r of runs) {
+    if (r.ok === 1) break;
+    fails++;
+  }
+  if (!fails) return true;
+  const last = new Date(runs[0].started_at.replace(' ', 'T') + 'Z').getTime();
+  return now - last >= INTERVAL_MIN * 60_000 * Math.min(16, 2 ** Math.min(fails, 4));
+}
 async function runSearchSources(): Promise<number> {
-  const conns = SEARCH_SOURCES().filter((c) => c.status === 'active' && c.search);
+  const conns = SEARCH_SOURCES().filter((c) => c.status === 'active' && c.search && searchSourceDue(c.id));
   if (!conns.length) return 0;
   const users = activeUsers();
   const done = new Set<string>();
@@ -140,18 +253,27 @@ async function runSearchSources(): Promise<number> {
       q.run('INSERT INTO source_runs (id,board_id,connector,trigger) VALUES (?,?,?,?)', [runId, null, c.id, 'schedule']);
       try {
         const list = await c.search!({ keywords: prefs.roles[0], location: prefs.locations.find((l) => !/remote|t[ée]l[ée]travail/i.test(l)), contracts: prefs.contracts, roles: prefs.roles, locations: prefs.locations } as any);
-        let created = 0;
-        for (const p of list) if (upsertPosting(p).created) created++;
+        let created = 0, merged = 0;
+        for (const p of list) {
+          const r = upsertPosting(p);
+          if (r.created) created++;
+          else if (r.mergedInto) merged++;
+        }
         n += list.length;
-        q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, fetched=?, created=?, ok=1 WHERE id=?", [Date.now() - started, list.length, created, runId]);
+        q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, fetched=?, created=?, merged=?, ok=1 WHERE id=?", [Date.now() - started, list.length, created, merged, runId]);
       } catch (e) {
         q.run("UPDATE source_runs SET finished_at=datetime('now'), duration_ms=?, ok=0, error=? WHERE id=?", [Date.now() - started, humanError(e), runId]);
       }
     }
   }
   // Search results aren't a full listing: an offer unseen for 7 days (and not listed elsewhere) is considered gone.
-  for (const c of conns)
-    q.run("UPDATE jobs SET status='expired', removed_at=datetime('now') WHERE status!='expired' AND id IN (SELECT job_id FROM job_sources WHERE source=? GROUP BY job_id HAVING MAX(fetched_at) < datetime('now','-7 days')) AND id NOT IN (SELECT job_id FROM job_sources WHERE source!=?)", [c.id, c.id]);
+  for (const c of conns) {
+    const gone = q.all<any>("SELECT id FROM jobs WHERE status!='expired' AND id IN (SELECT job_id FROM job_sources WHERE source=? GROUP BY job_id HAVING MAX(fetched_at) < datetime('now','-7 days')) AND id NOT IN (SELECT job_id FROM job_sources WHERE source!=?)", [c.id, c.id]);
+    for (const g of gone) {
+      q.run("UPDATE jobs SET status='expired', removed_at=datetime('now') WHERE id=?", [g.id]);
+      logJobEvent(g.id, 'expired', null, { via: 'search_unseen_7d', source: c.id });
+    }
+  }
   return n;
 }
 
@@ -203,6 +325,7 @@ export async function schedulerTick() {
     const due = dueBoards();
     const results = await pool(due, 2, (id) => runBoard(id, 'schedule'));
     await runSearchSources().catch(() => 0);
+    await verifyDueJobs().catch((e) => console.error('[scout] verify', e));
     const created = results.reduce((s, r) => s + r.created, 0);
     const merged = results.reduce((s, r) => s + r.merged, 0);
     if (created || results.some((r) => r.updated || r.reopened)) for (const u of activeUsers()) matchNewForUser(u, { merged });

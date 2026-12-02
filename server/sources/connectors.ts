@@ -1,5 +1,7 @@
 import { lba, adzuna } from './searchSources';
-import type { RawPosting, SourceConnector } from './types';
+import type { RawPosting, SourceConnector, BoardListing } from './types';
+import { listing } from './types';
+import { normalizeCountry, countryFromLocation } from './geo';
 import { contractOf, remoteOf } from '../engines/ontology';
 import { stripHtml, decodeEntities } from '../security/untrusted';
 import { politeJSON, politeText, pool, UA } from './http';
@@ -39,15 +41,9 @@ export function guessContract(title: string, text = ''): string | null {
   return null;
 }
 
-const FR_CITIES = /paris|lyon|marseille|lille|bordeaux|nantes|toulouse|france|nice|rennes|strasbourg|montpellier|grenoble|sophia|la d[ée]fense|boulogne|neuilly|levallois|issy/;
+/** Country from a free-text location (canonical English name, or null when it can't be read). See geo.ts. */
 export function countryFrom(loc: string) {
-  const l = (loc || '').toLowerCase();
-  if (FR_CITIES.test(l)) return 'France';
-  if (/london|uk|united kingdom|manchester/.test(l)) return 'United Kingdom';
-  if (/berlin|munich|germany|deutschland/.test(l)) return 'Germany';
-  if (/madrid|barcelona|spain|espa[ñn]a/.test(l)) return 'Spain';
-  if (/new york|san francisco|usa|united states|boston|seattle|austin/.test(l)) return 'United States';
-  return null;
+  return countryFromLocation(loc);
 }
 const hostOf = (u?: string | null) => {
   try {
@@ -70,19 +66,44 @@ export const greenhouse: SourceConnector = {
     ]);
     const name = companyName || board?.name || token;
     const about = board?.content ? stripHtml(decodeEntities(board.content)).slice(0, 1500) : null;
-    return (data.jobs || []).map((j: any): RawPosting => {
+    return listing((data.jobs || []).map((j: any): RawPosting => {
       const text = stripHtml(decodeEntities(j.content || ''));
       const loc = j.location?.name || (j.offices || []).map((o: any) => o.name).join(' · ') || '';
       const h = hostOf(j.absolute_url);
+      const meta = greenhouseMeta(j.metadata);
+      const officeCountry = (j.offices || []).map((o: any) => countryFromLocation(o.location || o.name)).find(Boolean) || null;
       return {
         source: 'greenhouse', externalId: `${token}:${j.id}`, url: j.absolute_url, applyUrl: j.absolute_url, official: true,
-        company: { name, description: about, domain: isAtsHost(h) ? null : h }, title: j.title, location: loc, country: countryFrom(loc),
-        contract: guessContract(j.title, text), remote: remoteOf(`${loc} ${j.title} ${text.slice(0, 3000)}`),
+        company: { name, description: about, domain: isAtsHost(h) ? null : h }, title: j.title, location: loc, country: countryFrom(loc) || officeCountry,
+        contract: guessContract(j.title, text) || meta.contract, remote: remoteOf(`${loc} ${j.title} ${text.slice(0, 3000)}`),
+        salary: meta.salary,
         descriptionText: text, publishedAt: j.first_published || j.updated_at || null, atsType: 'greenhouse', atsRef: { board: token, jobId: j.id },
       };
-    });
+    }), { complete: true });
   },
 };
+
+/**
+ * Greenhouse custom fields, as the employer filled them: contract ("Employment Type", "Time Type", "Contract Type")
+ * and stated pay ranges ("Pay Transparency Range", currency_range). Empty values are ignored, nothing is inferred.
+ */
+export function greenhouseMeta(metadata: any[] | null | undefined): { contract: string | null; salary: RawPosting['salary'] } {
+  let contract: string | null = null;
+  let salary: RawPosting['salary'] = null;
+  for (const m of metadata || []) {
+    if (m?.value == null || m.value === '') continue;
+    const name = String(m.name || '');
+    if (!contract && /employment|contract|time type|job type|type de contrat|worker type/i.test(name) && typeof m.value === 'string') {
+      contract = contractOf(m.value) || (/^full[- ]?time$/i.test(m.value.trim()) && /employment|time type/i.test(name) ? 'permanent' : null);
+    }
+    if (!salary && m.value_type === 'currency_range' && typeof m.value === 'object') {
+      const min = Number(m.value.min_value) || null;
+      const max = Number(m.value.max_value) || null;
+      if (min || max) salary = { min, max, currency: m.value.unit || null, text: null };
+    }
+  }
+  return { contract, salary };
+}
 
 /* ───────────── Lever — official Postings API ───────────── */
 export const lever: SourceConnector = {
@@ -90,7 +111,7 @@ export const lever: SourceConnector = {
   requires: 'API publique Postings (lecture, sans clé). Documentation : github.com/lever/postings-api',
   async fetchBoard(token, companyName) {
     const data = await politeJSON(`https://api.lever.co/v0/postings/${encodeURIComponent(token)}?mode=json`);
-    return (data || []).map((j: any): RawPosting => {
+    return listing((data || []).map((j: any): RawPosting => {
       const lists = (j.lists || []).map((l: any) => `${l.text}\n${stripHtml(l.content)}`).join('\n\n');
       const text = [j.descriptionPlain, lists, j.additionalPlain].filter(Boolean).join('\n\n');
       const loc = (j.categories?.allLocations || []).join(' · ') || j.categories?.location || '';
@@ -98,13 +119,13 @@ export const lever: SourceConnector = {
       const sr = j.salaryRange;
       return {
         source: 'lever', externalId: `${token}:${j.id}`, url: j.hostedUrl, applyUrl: j.applyUrl || j.hostedUrl, official: true,
-        company: { name: companyName || token }, title: j.text, location: loc, country: j.country || countryFrom(loc),
+        company: { name: companyName || token }, title: j.text, location: loc, country: normalizeCountry(j.country) || countryFrom(loc),
         contract: contractOf(`${commit} ${j.text}`) || (/full/i.test(commit) ? 'permanent' : null),
         remote: j.workplaceType === 'remote' ? 'remote' : j.workplaceType === 'hybrid' ? 'hybrid' : j.workplaceType === 'onsite' ? 'onsite' : remoteOf(text.slice(0, 2000)),
         salary: sr && (sr.min || sr.max) ? { min: sr.min ?? null, max: sr.max ?? null, currency: sr.currency ?? null, text: null } : null,
         descriptionText: text, publishedAt: j.createdAt ? new Date(j.createdAt).toISOString() : null, atsType: 'lever', atsRef: { site: token, postingId: j.id },
       };
-    });
+    }), { complete: true });
   },
 };
 
@@ -114,7 +135,7 @@ export const ashby: SourceConnector = {
   requires: 'API publique Job Board (lecture, sans clé). Documentation : developers.ashbyhq.com',
   async fetchBoard(token, companyName) {
     const data = await politeJSON(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(token)}?includeCompensation=true`);
-    return (data.jobs || [])
+    return listing((data.jobs || [])
       .filter((j: any) => j.isListed !== false)
       .map((j: any): RawPosting => {
         const text = j.descriptionPlain || stripHtml(j.descriptionHtml || '');
@@ -122,13 +143,13 @@ export const ashby: SourceConnector = {
         const comp = j.compensation?.summaryComponents?.find((c: any) => c.compensationType === 'Salary');
         return {
           source: 'ashby', externalId: `${token}:${j.id}`, url: j.jobUrl, applyUrl: j.applyUrl || j.jobUrl, official: true,
-          company: { name: companyName || token }, title: j.title, location: loc, country: j.address?.postalAddress?.addressCountry || countryFrom(loc),
+          company: { name: companyName || token }, title: j.title, location: loc, country: normalizeCountry(j.address?.postalAddress?.addressCountry) || countryFrom(loc),
           contract: contractOf(`${j.employmentType || ''} ${j.title}`) || (j.employmentType === 'FullTime' ? 'permanent' : j.employmentType === 'Intern' ? 'internship' : j.employmentType === 'Contract' ? 'fixed_term' : null),
           remote: j.isRemote ? 'remote' : j.workplaceType === 'Hybrid' ? 'hybrid' : j.workplaceType === 'OnSite' ? 'onsite' : remoteOf(text.slice(0, 2000)),
           salary: comp ? { min: comp.minValue ?? null, max: comp.maxValue ?? null, currency: comp.currencyCode ?? null, text: j.compensation?.compensationTierSummary ?? null } : null,
           descriptionText: text, publishedAt: j.publishedAt || null, atsType: 'ashby', atsRef: { org: token, jobId: j.id },
         };
-      });
+      }), { complete: true });
   },
 };
 
@@ -139,14 +160,17 @@ export const smartrecruiters: SourceConnector = {
   requires: 'Posting API publique et documentée (lecture, sans clé) — developers.smartrecruiters.com. Leur robots.txt vise les robots d\'indexation, pas cette API.',
   async fetchBoard(token, companyName) {
     const list: any[] = [];
+    let total = 0;
     for (let offset = 0; offset < 400; offset += 100) {
       const page = await politeJSON(`https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(token)}/postings?limit=100&offset=${offset}`);
+      total = page.totalFound || 0;
       list.push(...(page.content || []));
       if (!page.content?.length || list.length >= page.totalFound) break;
     }
     list.sort((a, b) => String(b.releasedDate).localeCompare(String(a.releasedDate)));
     const details = await pool(list.slice(0, SR_MAX_DETAILS), 2, (p) => politeJSON(p.ref || `https://api.smartrecruiters.com/v1/companies/${token}/postings/${p.id}`).catch(() => null));
-    return details.filter(Boolean).map((d: any): RawPosting => {
+    // Details are volume-capped: every posting in the listing still counts as "seen" (not expired).
+    return listing(details.filter(Boolean).map((d: any): RawPosting => {
       const s = d.jobAd?.sections || {};
       const text = stripHtml(decodeEntities([s.companyDescription?.text, s.jobDescription?.text, s.qualifications?.text, s.additionalInformation?.text].filter(Boolean).join('<br><br>')));
       const loc = d.location?.fullLocation?.replace(/,\s*,/g, ',') || [d.location?.city, d.location?.country?.toUpperCase()].filter(Boolean).join(', ');
@@ -154,13 +178,13 @@ export const smartrecruiters: SourceConnector = {
       return {
         source: 'smartrecruiters', externalId: `${token}:${d.id}`, url: d.postingUrl || `https://jobs.smartrecruiters.com/${token}/${d.id}`, applyUrl: d.applyUrl || d.postingUrl || `https://jobs.smartrecruiters.com/${token}/${d.id}`, official: true,
         company: { name: companyName || d.company?.name || token, description: s.companyDescription?.text ? stripHtml(s.companyDescription.text).slice(0, 1500) : null },
-        title: d.name, location: loc || '', country: d.location?.country === 'fr' ? 'France' : countryFrom(loc || ''),
+        title: d.name, location: loc || '', country: normalizeCountry(d.location?.country) || countryFrom(loc || ''),
         contract: contractOf(`${type} ${d.name}`) || (/full/i.test(type) ? 'permanent' : null),
         remote: d.location?.remote ? 'remote' : d.location?.hybrid ? 'hybrid' : remoteOf(text.slice(0, 2000)),
         seniority: SENIORITY_MAP[d.experienceLevel?.id] || null,
         descriptionText: text, publishedAt: d.releasedDate || null, atsType: 'smartrecruiters', atsRef: { company: token, postingId: d.id },
       };
-    });
+    }), { listedIds: list.map((p) => `${token}:${p.id}`), complete: list.length >= total });
   },
 };
 
@@ -174,7 +198,7 @@ export const teamtailor: SourceConnector = {
     if (!(await allowedByRobots(url))) throw new Error('robots_disallow');
     const { body } = await politeText(url, { accept: 'application/rss+xml, application/xml' });
     const channel = decodeEntities(tag(body, 'title'));
-    return [...body.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]): RawPosting => {
+    return listing([...body.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]): RawPosting => {
       const text = stripHtml(decodeEntities(tag(it, 'description')));
       const cities = [...it.matchAll(/<tt:city>([^<]*)<\/tt:city>/g)].map((m) => m[1]);
       const countries = [...it.matchAll(/<tt:country>([^<]*)<\/tt:country>/g)].map((m) => m[1]);
@@ -185,11 +209,11 @@ export const teamtailor: SourceConnector = {
       const h = hostOf(link);
       return {
         source: 'teamtailor', externalId: `${token}:${tag(it, 'guid') || link}`, url: link, applyUrl: link, official: true,
-        company: { name: companyName || channel || token, domain: isAtsHost(h) ? null : h }, title, location: loc, country: countries[0] || countryFrom(loc),
+        company: { name: companyName || channel || token, domain: isAtsHost(h) ? null : h }, title, location: loc, country: normalizeCountry(countries[0]) || countryFrom(loc),
         contract: guessContract(title, text), remote: rs === 'fully' ? 'remote' : rs === 'hybrid' ? 'hybrid' : rs === 'none' ? 'onsite' : remoteOf(text.slice(0, 2000)),
         descriptionText: text, publishedAt: tag(it, 'pubDate') ? new Date(tag(it, 'pubDate')).toISOString() : null, atsType: 'teamtailor', atsRef: { site: token },
       };
-    });
+    }), { complete: true });
   },
 };
 
@@ -199,21 +223,21 @@ export const recruitee: SourceConnector = {
   requires: 'API publique du site carrière (/api/offers), documentée par Recruitee.',
   async fetchBoard(token, companyName) {
     const data = await politeJSON(`https://${encodeURIComponent(token)}.recruitee.com/api/offers/`);
-    return (data.offers || []).filter((o: any) => o.status === 'published' || !o.status).map((o: any): RawPosting => {
+    return listing((data.offers || []).filter((o: any) => o.status === 'published' || !o.status).map((o: any): RawPosting => {
       const text = stripHtml(decodeEntities(`${o.description || ''}<br><br>${o.requirements || ''}`));
       const loc = (o.locations || []).map((l: any) => l.city || l.name).filter(Boolean).join(' · ') || o.city || o.location || '';
       const sal = o.salary && (o.salary.min || o.salary.max) && o.salary.period === 'year' ? { min: Number(o.salary.min) || null, max: Number(o.salary.max) || null, currency: o.salary.currency || null, text: null } : null;
       const h = hostOf(o.careers_url);
       return {
         source: 'recruitee', externalId: `${token}:${o.id}`, url: o.careers_url, applyUrl: o.careers_apply_url || o.careers_url, official: true,
-        company: { name: companyName || o.company_name || token, domain: isAtsHost(h) ? null : h }, title: o.title, location: loc, country: o.country || countryFrom(loc),
+        company: { name: companyName || o.company_name || token, domain: isAtsHost(h) ? null : h }, title: o.title, location: loc, country: normalizeCountry(o.country_code || o.country) || countryFrom(loc),
         contract: contractOf(`${o.employment_type_code || ''} ${o.title}`) || (/permanent|fulltime/.test(o.employment_type_code || '') ? 'permanent' : /intern/.test(o.employment_type_code || '') ? 'internship' : null),
         remote: o.remote ? 'remote' : o.hybrid ? 'hybrid' : o.on_site ? 'onsite' : null,
         seniority: SENIORITY_MAP[o.experience_code] || null,
         salary: sal, descriptionText: text, publishedAt: o.published_at ? new Date(o.published_at.replace(' UTC', 'Z').replace(' ', 'T')).toISOString() : null,
         atsType: 'recruitee', atsRef: { company: token, offerId: o.id },
       };
-    });
+    }), { complete: true });
   },
 };
 
@@ -226,11 +250,15 @@ export const personio: SourceConnector = {
     const url = `https://${host}/xml`;
     if (!(await allowedByRobots(url))) throw new Error('robots_disallow');
     const { body } = await politeText(url, { accept: 'application/xml' });
-    return [...body.matchAll(/<position>([\s\S]*?)<\/position>/g)].map(([, p]): RawPosting => {
+    return listing([...body.matchAll(/<position>([\s\S]*?)<\/position>/g)].map(([, p]): RawPosting => {
       const id = tag(p, 'id');
       const sections = [...p.matchAll(/<jobDescription>([\s\S]*?)<\/jobDescription>/g)].map(([, d]) => `${tag(d, 'name')}\n${stripHtml(decodeEntities(tag(d, 'value')))}`);
       const text = sections.join('\n\n');
-      const loc = [tag(p, 'office'), ...[...p.matchAll(/<additionalOffice>([^<]*)<\/additionalOffice>/g)].map((m) => m[1])].filter(Boolean).join(' · ');
+      // <office>Munich</office><additionalOffices><office>Berlin</office></additionalOffices> (older feeds: <additionalOffice>)
+      const extra = tag(p, 'additionalOffices');
+      const others = [...extra.matchAll(/<office>([^<]*)<\/office>/g), ...p.matchAll(/<additionalOffice>([^<]*)<\/additionalOffice>/g)].map((m) => decodeEntities(m[1]));
+      const main = decodeEntities(tag(p.replace(/<additionalOffices>[\s\S]*?<\/additionalOffices>/, ''), 'office'));
+      const loc = [...new Set([main, ...others].filter(Boolean))].join(' · ');
       const link = `https://${host}/job/${id}`;
       return {
         source: 'personio', externalId: `${token}:${id}`, url: link, applyUrl: link, official: true,
@@ -239,7 +267,7 @@ export const personio: SourceConnector = {
         remote: remoteOf(`${tag(p, 'name')} ${text.slice(0, 1500)}`), seniority: SENIORITY_MAP[(tag(p, 'seniority') || '').toLowerCase()] || null,
         descriptionText: text, publishedAt: tag(p, 'createdAt') || null, atsType: 'personio', atsRef: { host, id },
       };
-    });
+    }), { complete: true });
   },
 };
 
@@ -257,25 +285,31 @@ export const workday: SourceConnector = {
     const listUrl = `${base}/wday/cxs/${tenant}/${site}/jobs`;
     if (!(await allowedByRobots(listUrl))) throw new Error('robots_disallow');
     const posts: any[] = [];
+    let total = 0;
     for (let offset = 0; offset < WD_MAX_LIST; offset += 20) {
       const r = JSON.parse((await politeText(listUrl, { method: 'POST', body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: decodeURIComponent(query || '') }), headers: { 'content-type': 'application/json' }, conditional: false })).body);
+      if (offset === 0) total = r.total || 0; // Workday only reports the total on the first page
       posts.push(...(r.jobPostings || []).filter((p: any) => p.externalPath));
-      if (!r.jobPostings?.length || offset + 20 >= (r.total || 0)) break;
+      if (!r.jobPostings?.length || offset + 20 >= total) break;
     }
     const details = await pool(posts.slice(0, WD_MAX_DETAILS), 1, (p) => politeJSON(`${base}/wday/cxs/${tenant}/${site}${p.externalPath}`).catch(() => null));
-    return details.filter(Boolean).map((d: any, i: number): RawPosting => {
+    const ok = posts.map((p, i) => ({ p, d: details[i] })).filter((x) => x.d);
+    // Postings listed but not detailed this run (volume cap / transient error) are still "seen": keyed by their
+    // requisition id (bulletFields[0] on Workday lists), which is also what the detail exposes as jobReqId.
+    const listedIds = posts.map((p) => `${tenant}:${(p.bulletFields || [])[0] || p.externalPath}`);
+    return listing(ok.map(({ p, d }): RawPosting => {
       const info = d.jobPostingInfo || {};
       const text = stripHtml(decodeEntities(info.jobDescription || ''));
       const loc = [info.location, ...(info.additionalLocations || [])].filter(Boolean).join(' · ');
-      const url = info.externalUrl || `${base}/${site}${posts[i].externalPath}`;
+      const url = info.externalUrl || `${base}/${site}${p.externalPath}`;
       return {
-        source: 'workday', externalId: `${tenant}:${info.jobReqId || info.id || posts[i].externalPath}`, url, applyUrl: url, official: true,
-        company: { name: companyName || d.hiringOrganization?.name || tenant }, title: info.title, location: loc, country: info.country?.descriptor || countryFrom(loc),
+        source: 'workday', externalId: `${tenant}:${info.jobReqId || info.id || p.externalPath}`, url, applyUrl: url, official: true,
+        company: { name: companyName || d.hiringOrganization?.name || tenant }, title: info.title, location: loc, country: normalizeCountry(info.country?.descriptor) || countryFrom(loc),
         contract: contractOf(`${info.timeType || ''} ${info.title}`) || (/full/i.test(info.timeType || '') ? 'permanent' : null),
         remote: remoteOf(`${info.remoteType || ''} ${text.slice(0, 2000)}`), descriptionText: text, publishedAt: info.startDate || null,
-        atsType: 'workday', atsRef: { tenant, site, path: posts[i].externalPath },
+        atsType: 'workday', atsRef: { tenant, site, path: p.externalPath },
       };
-    });
+    }), { listedIds, complete: posts.length >= total });
   },
 };
 
@@ -295,6 +329,8 @@ export const careersite: SourceConnector = {
     const rules = await robotsFor(origin);
     if (typeof rules === 'object') {
       for (const sm of rules.sitemaps.slice(0, 3)) {
+        // Only the site's own sitemaps (a robots.txt could point anywhere).
+        if (!sm.startsWith(origin)) continue;
         try {
           const { body } = await politeText(sm, { accept: 'application/xml', retries: 0 });
           for (const m of body.matchAll(/<loc>([^<]+)<\/loc>/g)) if (JOB_LINK.test(m[1]) && m[1].startsWith(origin)) queue.push(m[1].trim());
@@ -330,7 +366,9 @@ export const careersite: SourceConnector = {
         }
       }
     }
-    return [...out.values()];
+    // A bounded crawl is never a full listing: absence here proves nothing. Expiry of these offers is decided by
+    // re-checking each offer's own URL (see verifyDueJobs in agents/scout.ts).
+    return listing([...out.values()], { complete: false });
   },
 };
 

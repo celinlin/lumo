@@ -25,7 +25,7 @@ export function LumoSays({ pose = 'idle', size = 84, children, className, tone =
           aria-live="polite"
           className={clsx(
             'relative mb-3 max-w-[30ch] rounded-[18px] px-4 py-3 text-[15px] font-medium leading-snug',
-            tone === 'paper' ? 'bg-surface text-ink shadow-[0_1px_0_rgb(var(--ink)/0.06),0_8px_20px_-14px_rgb(var(--ink)/0.35)] ring-1 ring-line/70' : 'bg-on-plum/10 text-on-plum ring-1 ring-on-plum/15',
+            tone === 'paper' ? 'border border-line bg-surface text-ink' : 'bg-on-cherry/10 text-on-cherry ring-1 ring-on-cherry/15',
             align === 'center' ? 'mb-0 mt-1' : 'rounded-bl-[6px]',
           )}
         >
@@ -39,15 +39,15 @@ export function LumoSays({ pose = 'idle', size = 84, children, className, tone =
 /** Magazine section header: a small number, a title, an optional action, a hairline. */
 export function SectionHead({ n, title, action, id, kicker }: { n?: string; title: ReactNode; action?: ReactNode; id?: string; kicker?: string }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4 border-b border-ink/15 pb-3">
+    <div className="mb-5 flex items-end justify-between gap-4 border-b border-line pb-3">
       <div className="min-w-0">
         {(n || kicker) && (
-          <p className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-            {n && <span className="font-display text-[12px] tabular text-accent-ink">{n}</span>}
+          <p className="t-label mb-1.5 flex items-center gap-2">
+            {n && <span className="tabular text-accent-ink">{n}</span>}
             {kicker}
           </p>
         )}
-        <h2 id={id} className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.005em] md:text-[28px]">{title}</h2>
+        <h2 id={id} className="t-h2">{title}</h2>
       </div>
       {action}
     </div>
@@ -57,7 +57,7 @@ export function SectionHead({ n, title, action, id, kicker }: { n?: string; titl
 /** Quiet text action used in section headers ("Modifier", "Ajouter"). */
 export function TextAction({ icon = 'edit', children, onClick }: { icon?: string; children: ReactNode; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-accent-ink transition hover:bg-accent-tint">
+    <button onClick={onClick} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold text-accent-ink transition-colors hover:bg-accent-tint">
       <Icon name={icon} size={15} /> {children}
     </button>
   );
@@ -67,7 +67,7 @@ export function TextAction({ icon = 'edit', children, onClick }: { icon?: string
 export function Fold({ label, children, defaultOpen = false }: { label: string; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="mt-2 border-t border-dashed border-ink/20">
+    <div className="mt-2 border-t border-line">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between py-4 text-left text-[14px] font-semibold">
         {label}
         <Icon name="chevronDown" size={18} className={clsx('transition-transform', open && 'rotate-180')} />
@@ -91,7 +91,7 @@ export function StepDots({ step, total, label }: { step: number; total: number; 
 /** A label/value list with hairlines (used for contact, practical info). */
 export function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="divide-y divide-ink/10">
+    <dl className="divide-y divide-line">
       {rows.map(([k, v]) => (
         <div key={k} className="flex items-baseline justify-between gap-4 py-2.5 text-[14px]">
           <dt className="shrink-0 text-muted">{k}</dt>

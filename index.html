@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F5EFDF" />
+    <meta name="theme-color" content="#F8F3E9" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="description" content="Trouver un emploi ne devrait pas être un deuxième travail. Tu choisis les offres, Lumo s'occupe des candidatures." />
     <title>Lumo — Tu choisis les offres, Lumo postule</title>
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -17,6 +20,7 @@
         var t = localStorage.getItem('lumo.theme') || 'system';
         var d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = d ? 'dark' : 'light';
+        if (d) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1F1A16');
       } catch (e) {}
     </script>
   </head>

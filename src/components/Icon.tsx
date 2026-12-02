@@ -53,6 +53,8 @@ const P: Record<string, string> = {
   flag: 'M5 21V4h11l-2 4 2 4H5',
   compass: 'M12 21a9 9 0 100-18 9 9 0 000 18zM15.5 8.5l-2 5-5 2 2-5z',
   send: 'M4 12l16-8-6 16-3-6z',
+  // Lumo's space: a felt octopus head in one stroke (never a robot, never sparkles).
+  lumo: 'M5 13.5a7 7 0 0114 0V15c0 1.1-.8 2-1.8 2-1.2 0-1.5-1.2-2.6-1.2S13.2 17 12 17s-1.5-1.2-2.6-1.2S8 17 6.8 17C5.8 17 5 16.1 5 15zM9.8 11.5v.5M14.2 11.5v.5',
 };
 
 export function Icon({ name, size = 20, className, strokeWidth = 1.8, filled }: { name: keyof typeof P | string; size?: number; className?: string; strokeWidth?: number; filled?: boolean }) {

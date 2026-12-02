@@ -103,7 +103,7 @@ export function AccountPanel() {
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
           <dt className="font-semibold">{t('settings.emailConn')}</dt>
-          <dd className="text-[14px] text-muted sm:text-right">{t('settings.emailConnHint')} <Link to="/app/inbox" className="link font-semibold">{t('settings.openInbox')}</Link></dd>
+          <dd className="text-[14px] text-muted sm:text-right">{t('settings.emailConnHint')} <Link to="/app/lumo/replies" className="link font-semibold">{t('settings.openInbox')}</Link></dd>
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
           <dt className="font-semibold">{t('settings.sending')}</dt>
@@ -285,14 +285,14 @@ export function AgentPanel() {
   const manner = useAsync(() => api.get<{ chatty: 'discret' | 'bavard' }>('/api/lumo-settings'), []);
   return (
     <Panel id="agent" title={t('settings.agentTitle')}>
-      <div className={clsx('grid items-center gap-6 rounded-[24px] p-6 sm:grid-cols-[auto_1fr] sm:p-8', paused ? 'bg-raised' : 'bg-plum text-on-plum')}>
-        <Mascot pose={paused ? 'rest' : 'idle'} size={120} sticker={!paused} className="mx-auto" />
+      <div className="grid items-center gap-6 border-y border-line py-6 sm:grid-cols-[auto_1fr]">
+        <Mascot pose={paused ? 'rest' : 'idle'} size={110} className="mx-auto" still={paused} />
         <div>
-          <p className="font-display text-[26px] font-extrabold leading-tight">{paused ? t('settings.agentOff') : t('settings.agentOn')}</p>
-          <p className={clsx('mt-2 max-w-md text-[14.5px] leading-relaxed', paused ? 'text-muted' : 'opacity-80')}>{t('settings.agentHint')}</p>
+          <p className="t-say !text-[26px]">{paused ? t('settings.agentOff') : t('settings.agentOn')}</p>
+          <p className="mt-2 max-w-md text-[14.5px] leading-relaxed text-muted">{t('settings.agentHint')}</p>
           <Button
             className="mt-5"
-            variant={paused ? 'primary' : 'lime'}
+            variant={paused ? 'primary' : 'secondary'}
             loading={busy}
             icon={<Icon name={paused ? 'play' : 'pause'} size={16} />}
             onClick={async () => {

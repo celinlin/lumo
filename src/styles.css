@@ -3,69 +3,87 @@
 @tailwind utilities;
 
 /* ────────────────────────────────────────────────────────────
-   Tokens. Palette from the brief, tuned for WCAG AA:
-   - Muted Grey #747780 is 4.3:1 on Warm Ivory → text uses #62656E (5.6:1); #747780 kept for icons/borders.
-   - Electric Iris text on ivory uses a deeper #4B40E0 (6.6:1); #6055F5 stays the fill colour (white on it: 4.9:1).
-   Dark mode is a separate, warm-charcoal palette — not an inversion.
+   « Warm Intelligence » tokens — see docs/BRAND.md for the full contrast table.
+   Base palette: Oat Milk #F8F3E9 · Paprika #EC6937 · Espresso #302821 · Butter #EAC76D · Pistachio #BBC4A4 · Cherry #713D45.
+   Rule: cream backgrounds, espresso type, paprika accents. Colour is rare and always means something.
+   WCAG AA (light):
+   · Espresso on Oat → 13.1:1 · muted #6B6158 on Oat → 5.5:1 (on raised #EFE7D7 → 4.9:1)
+   · Paprika #EC6937 is the BRAND colour: illustration, large display (≥ 24px), focus marks. Oat on it is only 2.9:1,
+     white 3.2:1 → never small text on Paprika. Espresso on Paprika → 4.6:1 (allowed for bold labels).
+   · Actions use Paprika Deep #B5451B (oat text → 5.0:1, white → 5.5:1). Paprika as text → #A23C15 (6.0:1).
+   · Cherry #713D45 carries "Lumo needs you" blocks (oat on it → 7.7:1). Butter and Pistachio are surfaces; text on them is espresso.
+   Dark mode is an espresso night (#1F1A16), not an inversion: Paprika itself becomes the action fill (espresso night text → 5.5:1).
+   Legacy token names (iris, plum, lime, sky, coral, lavender, forest…) are kept as aliases so nothing breaks.
    ──────────────────────────────────────────────────────────── */
 @layer base {
-  /* ────────────────────────────────────────────────────────────
-     Brand palette — "paprika & oatmeal" (character-led identity; see docs/MASCOT.md).
-     Contrast-checked (WCAG AA) on oatmeal #F5EFDF:
-     · Deep ink #302B27 (text) → 12.4:1 · muted #6E655C → 5.3:1
-     · Paprika #D96845 is the CHARACTER colour. Actions use a deeper paprika #B9502E with oatmeal text (4.6:1);
-       paprika as text → #A04224 (5.7:1).
-     · Burgundy #683D46 carries identity blocks (oatmeal on it → 7.6:1). Honey #EED18B and sage #B9C1A0 are
-       decorative surfaces; text on them is deep ink.
-     Legacy token names stay as aliases: iris=action paprika, plum=burgundy, lime=honey, sky=sage, coral=soft paprika.
-     Dark mode = a warm ink night (#211D1B), not black.
-     ──────────────────────────────────────────────────────────── */
   :root {
-    --bg: 245 239 223;          /* warm oatmeal */
-    --surface: 251 248 240;
-    --raised: 236 228 208;
-    --ink: 48 43 39;            /* deep ink */
-    --muted: 110 101 92;
-    --line: 226 216 194;
-    --iris: 185 80 46;          /* action paprika */
-    --iris-ink: 160 66 36;
-    --on-accent: 245 239 223;
-    --plum: 104 61 70;          /* deep burgundy — identity blocks */
-    --on-plum: 245 239 223;
-    --lavender: 246 224 212;    /* paprika tint (selected states) */
-    --lime: 238 209 139;        /* soft honey */
-    --lime-ink: 92 70 18;
-    --ochre: 176 136 58;
-    --sky: 185 193 160;         /* muted sage */
-    --forest: 84 99 64;         /* success */
-    --olive: 185 193 160;
-    --coral: 233 168 148;
-    --coral-ink: 145 52 30;
-    --ring: 104 61 70;
+    /* surfaces */
+    --bg: 248 243 233;          /* Oat Milk */
+    --surface: 252 250 244;     /* paper */
+    --raised: 239 231 215;      /* pressed oat */
+    --line: 226 216 197;        /* hairline */
+    /* type */
+    --ink: 48 40 33;            /* Espresso */
+    --muted: 107 97 88;
+    /* brand */
+    --paprika: 236 105 55;      /* #EC6937 — display & illustration only */
+    --accent: 181 69 27;        /* Paprika Deep #B5451B — buttons, selected, progress */
+    --accent-text: 162 60 21;   /* #A23C15 — links, accent words */
+    --on-accent: 248 243 233;
+    --accent-edge: 122 45 15;   /* keycap edge under action buttons */
+    --accent-tint: 246 224 210; /* selected rows, soft highlights */
+    --cherry: 113 61 69;        /* #713D45 */
+    --on-cherry: 248 243 233;
+    --butter: 234 199 109;      /* #EAC76D */
+    --butter-text: 91 68 19;    /* text on butter */
+    --pistachio: 187 196 164;   /* #BBC4A4 */
+    --success: 78 90 53;        /* deep pistachio, text-safe (6.7:1) */
+    --ochre: 196 154 58;        /* progress fills */
+    --danger: 113 61 69;        /* errors speak in cherry, not alarm red */
+    --focus: 181 69 27;
+    /* legacy aliases (do not use in new code) */
+    --iris: var(--accent); --iris-ink: var(--accent-text); --lavender: var(--accent-tint);
+    --plum: var(--cherry); --on-plum: var(--on-cherry);
+    --lime: var(--butter); --lime-ink: var(--butter-text);
+    --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
+    --coral: 236 105 55; --coral-ink: var(--cherry);
+    --ring: var(--focus);
+    /* motion */
+    --dur-1: 120ms; --dur-2: 180ms; --dur-3: 280ms; --dur-4: 420ms;
+    --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in-out: cubic-bezier(.6, 0, .3, 1);
+    /* shape */
+    --r-control: 14px; --r-sheet: 24px;
+    --grain: none;
     color-scheme: light;
   }
   :root[data-theme='dark'] {
-    --bg: 33 29 27;
-    --surface: 43 38 35;
-    --raised: 54 48 44;
-    --ink: 245 239 223;
-    --muted: 190 180 166;
-    --line: 70 62 56;
-    --iris: 228 124 92;
-    --iris-ink: 240 160 130;
-    --on-accent: 33 29 27;
-    --plum: 104 61 70;
-    --on-plum: 245 239 223;
-    --lavender: 74 48 44;
-    --lime: 238 209 139;
-    --lime-ink: 60 46 12;
-    --ochre: 210 170 96;
-    --sky: 185 193 160;
-    --forest: 185 200 150;
-    --olive: 185 193 160;
-    --coral: 233 168 148;
-    --coral-ink: 245 190 172;
-    --ring: 238 209 139;
+    --bg: 31 26 22;             /* espresso night */
+    --surface: 42 35 30;
+    --raised: 53 44 38;
+    --line: 64 54 47;
+    --ink: 243 236 223;
+    --muted: 189 178 163;
+    --paprika: 236 105 55;
+    --accent: 236 105 55;       /* Paprika itself on the night background */
+    --accent-text: 242 137 94;  /* #F2895E → 7.0:1 */
+    --on-accent: 31 26 22;
+    --accent-edge: 150 58 24;
+    --accent-tint: 74 44 31;
+    --cherry: 113 61 69;
+    --on-cherry: 243 236 223;
+    --butter: 234 199 109;
+    --butter-text: 61 49 39;
+    --pistachio: 187 196 164;
+    --success: 187 196 164;
+    --ochre: 222 182 92;
+    --danger: 242 137 94;
+    --focus: 234 199 109;
+    --iris: var(--accent); --iris-ink: var(--accent-text); --lavender: var(--accent-tint);
+    --plum: var(--cherry); --on-plum: var(--on-cherry);
+    --lime: var(--butter); --lime-ink: var(--butter-text);
+    --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
+    --coral: 236 105 55; --coral-ink: 242 137 94;
+    --ring: var(--focus);
     color-scheme: dark;
   }
 
@@ -73,8 +91,8 @@
   body {
     @apply bg-bg text-ink font-sans antialiased;
     overflow-x: hidden;
-    /* Paper grain: a barely-there texture that keeps oat from feeling like a flat SaaS background. */
-    background-image: var(--grain);
+    font-size: 15.5px;
+    line-height: 1.5;
   }
   h1, h2, h3, h4 { @apply font-display; letter-spacing: 0; }
   /* Big titles: Antonio uppercase, tight leading. */
@@ -84,39 +102,56 @@
   /* Jost ships no italic here: never fake-slant it. */
   .font-serif, .font-serif.italic { font-style: normal; }
   .font-mono { font-feature-settings: 'zero' 0; }
-  ::selection { background: rgb(var(--lime)); color: rgb(var(--lime-ink)); }
-  :focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: 2px; border-radius: 10px; }
+  ::selection { background: rgb(var(--butter)); color: rgb(var(--butter-text)); }
+  :focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 2px; border-radius: 10px; }
   button { -webkit-tap-highlight-color: transparent; }
   input, textarea, select { font: inherit; }
   [hidden] { display: none !important; }
 }
 
 @layer components {
+  /* ── Type scale ──
+     Antonio = editorial voice (uppercase, tight). Jost = UI and Lumo's spoken sentences. JetBrains Mono = tiny labels. */
+  .t-hero { @apply font-display font-bold uppercase leading-[0.9] tracking-[-0.005em]; font-size: clamp(44px, 9vw, 96px); }
+  .t-h1 { @apply font-display font-bold uppercase leading-[0.95] tracking-[-0.005em]; font-size: clamp(32px, 5.4vw, 56px); }
+  .t-h2 { @apply font-display font-bold uppercase leading-[1] tracking-[0]; font-size: clamp(22px, 2.6vw, 28px); }
+  .t-h3 { @apply font-display font-semibold uppercase leading-[1.1] tracking-[0.01em] text-[18px]; }
+  /* Lumo speaking: a sentence, not a headline. */
+  .t-say { @apply font-sans font-medium leading-[1.18] tracking-[-0.012em]; font-size: clamp(24px, 3.4vw, 38px); text-transform: none; }
+  .t-body { @apply font-sans text-[15.5px] leading-[1.55]; }
+  .t-small { @apply font-sans text-[13px] leading-[1.45] text-muted; }
+  .t-label, .eyebrow { @apply font-mono text-[11px] font-normal uppercase tracking-[0.12em] text-muted; }
+
   /* Wordmark: Antonio 700, uppercase. */
   .font-wordmark { font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em; }
   .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10; }
-  .eyebrow { @apply font-mono text-[11px] font-normal uppercase tracking-[0.12em] text-muted; }
   .display-xl { @apply font-display font-extrabold tracking-[-0.005em] leading-[0.92]; }
   .serif-accent { @apply font-serif font-normal; }
-  .card { @apply rounded-[18px] bg-surface border border-ink/12; }
-  .hairline { @apply border-ink/12; }
-  /* Paper-like input: no glow, a firm bordeaux edge on focus. */
+  /* Cards are the exception: one paper sheet with a hairline, no blur shadow. Prefer .row lists. */
+  .card { @apply rounded-[18px] bg-surface border border-line; }
+  .hairline { @apply border-line; }
+  /* List row: hairline-separated, ≥ 56px, the default way to show a collection. */
+  .row { @apply flex min-h-[56px] items-center gap-3.5 border-b border-line py-3; }
+  .rows > :first-child { @apply border-t border-line; }
+  /* Paper form field: hairline box, espresso edge + paprika underline on focus. No glow. */
   .field {
-    @apply w-full rounded-[12px] border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-[15px] text-ink placeholder:text-muted/75
-      transition-colors focus:border-ink focus:outline-none focus:ring-0 hover:border-ink/30;
+    @apply w-full rounded-[12px] border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-[15px] text-ink placeholder:text-muted/80
+      transition-[border-color,box-shadow] duration-150 focus:border-ink focus:outline-none focus:ring-0 hover:border-ink/30;
   }
+  .field:focus { box-shadow: inset 0 -2px 0 rgb(var(--accent)); }
+  .field[aria-invalid='true'] { border-color: rgb(var(--danger)); }
   .label { @apply mb-1.5 block text-[13px] font-semibold text-ink; }
+  /* Chips are tags, not pills: 10px corners, hairline, espresso when selected. */
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink/15 bg-transparent px-3 py-1.5 text-[13px] font-semibold text-ink
-      transition-colors hover:border-ink/40;
+    @apply inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] border-[1.5px] border-ink/15 bg-transparent px-3 py-1.5 text-[13.5px] font-medium text-ink
+      transition-[border-color,background-color,color] duration-150 hover:border-ink/40 active:translate-y-px;
   }
   .chip[aria-pressed='true'], .chip[data-active='true'] { @apply border-ink bg-ink text-bg; }
   .link { @apply font-semibold text-accent-ink underline decoration-accent/35 decoration-2 underline-offset-4 hover:decoration-accent; }
-  /* Paper surface for sheets & modals: same grain as the page. */
   .paper { background-image: var(--grain); }
-  /* Caramel marker behind a word — drawn, slightly uneven. */
+  /* Butter marker behind a word — drawn, slightly uneven. */
   .marker {
-    background-image: linear-gradient(100deg, transparent 0.4em, rgb(var(--lime) / .9) 0.5em, rgb(var(--lime) / .75) 92%, transparent 97%);
+    background-image: linear-gradient(100deg, transparent 0.4em, rgb(var(--butter) / .9) 0.5em, rgb(var(--butter) / .75) 92%, transparent 97%);
     background-size: 100% 0.5em; background-position: 0 88%; background-repeat: no-repeat;
     padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
   }
@@ -124,6 +159,9 @@
   .scrollbar-none { scrollbar-width: none; }
   .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
   .tabular { font-variant-numeric: tabular-nums; }
+  /* Space reserved under page content for the mobile bottom nav (64px bar + safe area + breathing room). */
+  .pb-nav { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  @media (min-width: 768px) { .pb-nav { padding-bottom: 48px; } }
 }
 
 /* Skeleton shimmer */

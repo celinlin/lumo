@@ -1,6 +1,7 @@
 export default {
   fr: {
-    discover: 'Découvrir', apply: 'Candidatures', activity: 'Activité', progress: 'Progrès', profile: 'Profil',
+    discover: 'Découvrir', apply: 'Candidatures', lumo: 'Lumo', activity: 'Lumo', progress: 'Ta semaine', profile: 'Profil',
+    count_toReview: '{n} à valider', count_needsYou: '{n} qui t\'attendent',
     loading: 'Chargement…', retry: 'Réessayer', error: 'Ça a coincé.', errorHint: 'Rien n\'est perdu. Réessaie dans un instant.',
     save: 'Enregistrer', saved: 'Enregistré', cancel: 'Annuler', close: 'Fermer', continue: 'Continuer', back: 'Retour', skip: 'Passer pour l\'instant',
     edit: 'Modifier', delete: 'Supprimer', confirm: 'Confirmer', done: 'Terminé', next: 'Suivant', add: 'Ajouter', remove: 'Retirer', search: 'Rechercher',
@@ -14,7 +15,8 @@ export default {
     estimate: 'Estimation', source: 'Source', sources: 'Sources', new: 'Nouveau', optional: 'Facultatif', required: 'Obligatoire', copy: 'Copier', copied: 'Copié',
   },
   en: {
-    discover: 'Discover', apply: 'Applications', activity: 'Activity', progress: 'Progress', profile: 'Profile',
+    discover: 'Discover', apply: 'Applications', lumo: 'Lumo', activity: 'Lumo', progress: 'Your week', profile: 'Profile',
+    count_toReview: '{n} to approve', count_needsYou: '{n} waiting for you',
     loading: 'Loading…', retry: 'Try again', error: 'That got stuck.', errorHint: 'Nothing is lost. Try again in a moment.',
     save: 'Save', saved: 'Saved', cancel: 'Cancel', close: 'Close', continue: 'Continue', back: 'Back', skip: 'Skip for now',
     edit: 'Edit', delete: 'Delete', confirm: 'Confirm', done: 'Done', next: 'Next', add: 'Add', remove: 'Remove', search: 'Search',

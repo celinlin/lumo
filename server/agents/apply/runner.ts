@@ -6,10 +6,11 @@ import { env } from '../../env';
 import { registerHandler, onFinalFailure, BlockedError, type Task } from '../queue';
 import { getJob, verifyStillOpen } from '../../engines/jobs';
 import { getPassport } from '../../engines/passport';
-import { buildDossier, dossierHash, transition, currentContent, logEvent } from '../applications';
+import { buildDossier, dossierHash, transition, currentContent, logEvent, alreadyApplied } from '../applications';
 import { channelFor } from './connectors';
 import { apiConnectorForJob } from './apiConnectors';
 import { cvPdf, letterPdf, storeFile, browser } from './render';
+import { KEY_HINTS, mentionsOtherCountry } from './questions';
 
 /** Visual receipt of an API submission (stored as the proof image, like a screenshot of a confirmation page). */
 async function receiptPng(out: string, d: { connector: string; company: string; title: string; reference: string | null; at: string; fields: string[]; response: any }) {
@@ -38,15 +39,7 @@ export interface FillContext {
   answers: { key: string; question: string; answer: string | null }[];
 }
 
-const KEY_HINTS: Record<string, RegExp> = {
-  why_company: /(why .*(join|work|company|us)|pourquoi .*(rejoindre|entreprise|nous))/i,
-  why_role: /(why .*(role|position|job)|pourquoi .*(poste|ce r[oô]le))/i,
-  relevant_experience: /(relevant experience|exp[ée]riences? pertinentes?|tell us about your experience)/i,
-  availability: /(start date|can you start|when (could|can|would) you (start|join)|available|availability|notice period|disponibilit|date de d[ée]but|pr[ée]avis|commencer)/i,
-  work_authorization: /(authori[sz]ed to work|eligible to work|right to work|work permit|autorisation de travail|permis de travail|autoris\S*\s+(à|a)\s+travailler)/i,
-  salary_expectations: /(salary|compensation|pr[ée]tentions?|r[ée]mun[ée]ration|salaire)/i,
-  linkedin: /linkedin/i,
-};
+
 
 const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -64,11 +57,6 @@ function answerFor(label: string, ctx: FillContext): string | null {
     return a.answer;
   }
   return null;
-}
-
-const OTHER_COUNTRIES = /\b(uk|u\.k\.|united kingdom|england|britain|us|u\.s\.|usa|united states|america|canada|australia|ireland|germany|deutschland|netherlands|spain|italy|switzerland|singapore|india|japan|brazil|mexico|israel|uae|dubai|royaume-uni|etats-unis|états-unis|allemagne|pays-bas|espagne|italie|suisse)\b/i;
-function mentionsOtherCountry(label: string) {
-  return OTHER_COUNTRIES.test(label) && !/\b(france|french|fran[cç]ais|eu|european union|union europ[ée]enne)\b/i.test(label);
 }
 
 /** Identity fields, recognised by their label in FR/EN (incl. "legal"/"preferred" variants). */
@@ -102,6 +90,10 @@ export function formUrlFor(url: string) {
     const u = new URL(url);
     if (u.hostname === 'jobs.lever.co' && !/\/apply\/?$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/$/, '') + '/apply';
     if (u.hostname === 'jobs.ashbyhq.com' && !/\/application\/?$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/$/, '') + '/application';
+    // Greenhouse boards often redirect to the employer's careers page, where the form sits in an iframe:
+    // the official embed URL serves the same form directly.
+    const gh = /^(job-boards|boards)(\.eu)?\.greenhouse\.io$/.test(u.hostname) && u.pathname.match(/^\/([^/]+)\/jobs\/(\d+)/);
+    if (gh) return `https://${u.hostname.replace(/^boards/, 'job-boards')}/embed/job_app?for=${gh[1]}&token=${gh[2]}`;
     return u.toString();
   } catch {
     return url;
@@ -131,12 +123,43 @@ async function labelOf(el: any): Promise<string> {
   return ((await el.evaluate((e: any) => ((window as any).__lumoLabel ? (window as any).__lumoLabel(e) : ''), undefined, { timeout: 3000 }).catch(() => '')) as string) || '';
 }
 
+/** What an ATS confirmation page says once an application is registered (FR/EN). */
+export const CONFIRM_RE = /thank you for (applying|your application|your interest)|application (has been |was )?(received|submitted)|we('ve| have) received your application|your application (has been|was) (sent|submitted|received)|candidature (a bien été |a été )?(reçue|envoyée|transmise|enregistrée)|merci pour (ta|votre) candidature/i;
+
+export interface SubmitResult {
+  screenshot: string; reference: string | null; finalUrl: string; log: string[]; excerpt: string;
+  /** Text of the confirmation observed on the page (form path). */
+  confirmText?: string | null; urlChanged?: boolean;
+  /** Raw official API response (API path). */
+  receipt?: { status: number; body: any } | null;
+}
+export interface ConfirmationProof { kind: 'page' | 'api'; text: string; reference: string | null; finalUrl: string }
+
+/**
+ * "sent_confirmed" requires a proof, never an assumption: either the ATS page showed a confirmation message,
+ * or the official API answered 2xx with an application id / success flag. Anything else → null (not confirmed).
+ */
+export function confirmationProof(r: SubmitResult): ConfirmationProof | null {
+  if (r.receipt) {
+    const b = r.receipt.body || {};
+    const id = b.id ?? b.application_id ?? b.applicationId ?? null;
+    if (r.receipt.status >= 200 && r.receipt.status < 300 && (id != null || b.success === true || b.ok === true))
+      return { kind: 'api', text: `HTTP ${r.receipt.status}${id != null ? ` · id ${id}` : ''}`, reference: r.reference ?? (id != null ? String(id) : null), finalUrl: r.finalUrl };
+    return null;
+  }
+  if (r.confirmText && CONFIRM_RE.test(r.confirmText)) return { kind: 'page', text: r.confirmText, reference: r.reference, finalUrl: r.finalUrl };
+  let pathName = '';
+  try { pathName = new URL(r.finalUrl).pathname; } catch {}
+  if (r.urlChanged && /(confirm|thank|success|merci|submitted)/i.test(pathName)) return { kind: 'page', text: `URL ${pathName}`, reference: r.reference, finalUrl: r.finalUrl };
+  return null;
+}
+
 /**
  * Generic hosted-form filler for official ATS application forms (Greenhouse, Lever, Ashby, sandbox) and
  * similar. Fills only from validated data; unknown required questions → BlockedError (the user answers once,
  * it's remembered). In rehearsal mode (APPLY_LIVE_SUBMISSIONS=false) it fills everything and stops before submit.
  */
-export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: string, opts: { rehearsal?: boolean } = {}) {
+export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: string, opts: { rehearsal?: boolean; beforeSubmit?: () => void | Promise<void> } = {}) {
   const rehearsal = opts.rehearsal ?? !env.apply.liveSubmissions;
   const b = await browser();
   const context = await b.newContext({ locale: 'fr-FR', userAgent: 'Mozilla/5.0 (X11; Linux x86_64) LumoApplyAgent/1.0 (+applying-on-behalf-of-candidate)' });
@@ -153,6 +176,14 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
       if (await applyBtn.count()) await applyBtn.click().catch(() => {});
     }
     await page.waitForSelector('input[type="file"]', { state: 'attached', timeout: 20000 }).catch(() => {});
+    // Form embedded from the official ATS (Greenhouse/Lever/Ashby iframe on the employer's site): open it directly.
+    if (!(await page.locator('input[type="file"]').count())) {
+      const src = await page.locator('iframe[src*="greenhouse.io"], iframe[src*="lever.co"], iframe[src*="ashbyhq.com"]').first().getAttribute('src').catch(() => null);
+      if (src) {
+        await page.goto(new URL(src, page.url()).toString(), { waitUntil: 'domcontentloaded', timeout: 40000 });
+        await page.waitForSelector('input[type="file"]', { state: 'attached', timeout: 20000 }).catch(() => {});
+      }
+    }
     await page.waitForTimeout(800);
     await detectBlockers(page);
     // Pin the form by position NOW: some ATS replace the file input once a CV is attached (Greenhouse),
@@ -202,12 +233,20 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
       const shown = isCombo ? !!(await el.boundingBox().catch(() => null)) : await el.isVisible().catch(() => false);
       if (process.env.LUMO_APPLY_DEBUG) console.log('[fill]', i, tag, role, 'shown=', shown, 'val=', await el.inputValue().catch(() => '?'), 'label=', (await labelOf(el)).slice(0, 50));
       if (!shown) continue;
-      if (!isCombo && tag !== 'select' && (await el.inputValue().catch(() => ''))) continue; // already filled (e.g. CV parsing)
+      const prefilled = !isCombo && tag !== 'select' ? await el.inputValue().catch(() => '') : '';
       const rawLabel = (await labelOf(el)).slice(0, 200);
       const label = rawLabel || (await el.getAttribute('name')) || (await el.getAttribute('id')) || '';
       const required = (await el.getAttribute('required')) !== null || (await el.getAttribute('aria-required')) === 'true' || /\*/.test(label);
       let value = identityFor(label, ctx) ?? identityFor(`${await el.getAttribute('name') || ''}`.replace(/^_systemfield_/, '').replace(/^urls\[(.+)\]$/, '$1'), ctx) ?? answerFor(label, ctx);
       if (!value && /cover letter|lettre de motivation|additional information|informations? compl/i.test(label) && ctx.letterText && tag === 'textarea') value = ctx.letterText;
+      // Some ATS pre-fill fields by parsing the CV. Only validated data is sent: a pre-filled value is replaced by
+      // the validated one, cleared when optional, and treated as an open question when required.
+      if (prefilled && value && prefilled.trim() === value.trim()) continue;
+      if (prefilled && !value) {
+        if (required) unknownRequired.push(label || '(question sans libellé)');
+        else await el.fill('').catch(() => {});
+        continue;
+      }
       if (!value) { if (required) unknownRequired.push(label || '(question sans libellé)'); continue; }
       try {
         if (tag === 'select') {
@@ -278,11 +317,15 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
       throw new BlockedError('rehearsal', 'Répétition : j\'ai rempli le formulaire officiel mais je n\'ai rien envoyé (l\'envoi réel est désactivé sur ce serveur).', { screenshot: shot, filled: log });
     }
 
+    // Last gate, right before the click: authorization still valid for this exact dossier, and a persistent
+    // "submit started" marker so that a crash or a retry can never produce a second submission.
+    await opts.beforeSubmit?.();
+    const startUrl = page.url();
     await Promise.all([page.waitForLoadState('domcontentloaded').catch(() => {}), submit.click()]);
     submitted = true;
     // Confirmation must be observed, otherwise we do NOT claim success.
     const confirmed = await page
-      .waitForFunction(() => /thank you for (applying|your application)|application (has been )?(received|submitted)|we('ve| have) received your application|candidature (a bien été )?(reçue|envoyée|transmise)|merci pour (ta|votre) candidature/i.test(document.body.innerText) || /confirmation|thank/i.test(location.pathname), null, { timeout: 30000 })
+      .waitForFunction((re: string) => new RegExp(re, 'i').test(document.body.innerText) || /confirmation|thank/i.test(location.pathname), CONFIRM_RE.source, { timeout: 30000 })
       .then(() => true)
       .catch(() => false);
     await detectBlockers(page);
@@ -294,7 +337,9 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
     }
     const bodyText: string = await page.evaluate(() => document.body.innerText);
     const reference = bodyText.match(/(r[ée]f[ée]rence|reference|confirmation)\s*(n[°o]\.?|#|:)?\s*([A-Z0-9-]{5,})/i)?.[3] || null;
-    return { screenshot: shot, reference, finalUrl: page.url(), log, excerpt: bodyText.slice(0, 400) };
+    const confirmText = bodyText.match(CONFIRM_RE)?.[0] || null;
+    const finalUrl = page.url();
+    return { screenshot: shot, reference, finalUrl, log, excerpt: bodyText.slice(0, 400), confirmText, urlChanged: finalUrl !== startUrl, receipt: null as any };
   } catch (e) {
     // After the click we can't know for sure whether the site registered it: never retry automatically (no duplicates).
     if (submitted && !(e instanceof BlockedError)) throw new BlockedError('uncertain', 'Le formulaire a été soumis mais la réponse du site n\'a pas pu être lue. Vérifie tes emails avant de relancer : je ne renvoie pas automatiquement pour éviter un doublon.');
@@ -318,7 +363,21 @@ function pickOption(options: string[], value: string): string | null {
 }
 const shortForCombo = (v: string) => v.split(/[,(—-]/)[0].trim().slice(0, 40);
 
-async function applyHandler(t: Task) {
+/**
+ * Gate right before the irreversible step. Re-reads the authorization (the user may have revoked it or edited the
+ * dossier while the form was being filled) and records, atomically, that submission has started.
+ */
+export function markSubmitStarted(applicationId: string, authId: string, hash: string, L: (a: string, b: string) => string) {
+  q.tx(() => {
+    const a = q.get<any>('SELECT revoked_at, consumed_at, submit_started_at FROM application_authorizations WHERE id=?', [authId]);
+    if (!a || a.revoked_at || a.consumed_at) throw new BlockedError('revoked', L('Ton autorisation a été retirée pendant la préparation de l\'envoi. Rien n\'est parti.', 'Your authorization was withdrawn while I was getting ready. Nothing was sent.'));
+    if (a.submit_started_at) throw new BlockedError('uncertain', L('Un envoi est déjà en cours pour ce dossier. Je ne clique pas une deuxième fois.', 'A submission is already under way for this dossier. I will not click twice.'));
+    if (dossierHash(buildDossier(applicationId)) !== hash) throw new BlockedError('hash_mismatch', L('Le dossier a changé depuis ton accord. Rien n\'est parti : revalide-le.', 'The dossier changed since you approved it. Nothing was sent: approve it again.'));
+    q.run("UPDATE application_authorizations SET submit_started_at=datetime('now') WHERE id=?", [authId]);
+  });
+}
+
+export async function applyHandler(t: Task) {
   const { applicationId, authorizationId } = t.payload as { applicationId: string; authorizationId: string };
   const app = q.get<any>('SELECT * FROM applications WHERE id=?', [applicationId]);
   if (!app) return { skipped: 'missing' };
@@ -336,6 +395,11 @@ async function applyHandler(t: Task) {
     return { skipped: 'no_authorization' };
   }
   if (!['authorized', 'sending'].includes(app.status)) return { skipped: `status:${app.status}` };
+  // (2b) a previous attempt already clicked "submit" (crash, timeout, retry): never click again automatically.
+  if (auth.submit_started_at) throw new BlockedError('uncertain', L('Une tentative d\'envoi a déjà eu lieu pour ce dossier et je n\'ai pas pu lire la réponse du site. Regarde tes emails : si tu n\'as rien reçu, relance l\'envoi toi-même. Je ne renvoie jamais seul, pour éviter un doublon.', 'A sending attempt already happened for this dossier and I could not read the site\'s answer. Check your emails: if nothing arrived, retry yourself. I never resend on my own, to avoid a duplicate.'));
+  // (2c) already applied to this offer (same URL in the ledger, or the same offer seen on another source)
+  const prior = alreadyApplied(userId, job, applicationId);
+  if (prior) throw new BlockedError('already_applied', L(`Tu as déjà postulé à cette offre (envoi du ${prior.at.slice(0, 10)}). Je n'envoie rien de plus.`, `You already applied to this offer (sent on ${prior.at.slice(0, 10)}). I am not sending anything more.`), { applicationId: prior.applicationId });
   const dossier = buildDossier(applicationId);
   if (dossierHash(dossier) !== auth.dossier_hash) {
     q.run("UPDATE application_authorizations SET revoked_at=datetime('now') WHERE id=?", [auth.id]);
@@ -354,7 +418,10 @@ async function applyHandler(t: Task) {
   if (ch.channel === 'assisted') throw new BlockedError('assisted', ch.reason);
 
   const p = getPassport(userId);
-  const cvDoc = currentContent<CvDocument>(app.cv_doc_id)!;
+  // The CV attached is the AUTHORIZED version (snapshot taken at authorization; its hash equals the current one).
+  const snap = json<any>(auth.snapshot, null);
+  const cvContent: CvDocument = snap?.cv?.document || currentContent<CvDocument>(app.cv_doc_id)!.content;
+  const cvDoc = { content: cvContent };
   const cv = resolveCv(cvDoc.content);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lumo-apply-'));
   const safe = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').slice(0, 40);
@@ -376,15 +443,26 @@ async function applyHandler(t: Task) {
     cvPath, letterPath, letterText: dossier.letterText, answers: dossier.answers,
   };
   // ── Official application API (employer key) — tried before any browser path. Same guarantees: confirmation or BlockedError.
+  const beforeSubmit = () => markSubmitStarted(applicationId, auth.id, auth.dossier_hash, L);
   const apiConn = apiConnectorForJob(job.id);
-  const result = apiConn
+  const result: SubmitResult = apiConn
     ? await (async () => {
-        const r = await apiConn.conn.submit(apiConn.ref, apiConn.apiKey, { ...fillCtx, answerFor: (label: string) => answerFor(label, fillCtx) });
+        beforeSubmit();
+        let r;
+        try {
+          r = await apiConn.conn.submit(apiConn.ref, apiConn.apiKey, { ...fillCtx, answerFor: (label: string) => answerFor(label, fillCtx) });
+        } catch (e) {
+          if (e instanceof BlockedError) throw e;
+          // The request may have reached the API: same rule as a clicked form, no automatic resend.
+          throw new BlockedError('uncertain', L('La demande d\'envoi est partie mais la réponse de l\'API n\'a pas pu être lue. Vérifie tes emails avant de relancer : je ne renvoie pas seul.', 'The request went out but the API answer could not be read. Check your emails before retrying: I never resend on my own.'));
+        }
         const shot = path.join(tmp, `receipt-${Date.now()}.png`);
         await receiptPng(shot, { connector: apiConn.conn.label, company: job.company.name, title: job.title, reference: r.reference, at: new Date().toISOString(), fields: r.log, response: r.receipt });
-        return { screenshot: shot, reference: r.reference, finalUrl: r.finalUrl, log: r.log, excerpt: r.excerpt };
+        return { screenshot: shot, reference: r.reference, finalUrl: r.finalUrl, log: r.log, excerpt: r.excerpt, receipt: r.receipt };
       })()
-    : await fillAndSubmit(target, fillCtx, tmp, { rehearsal: ch.channel === 'sandbox' ? false : undefined }); // the test ATS is ours: always a real submit
+    : await fillAndSubmit(target, fillCtx, tmp, { rehearsal: ch.channel === 'sandbox' ? false : undefined, beforeSubmit }); // the test ATS is ours: always a real submit
+  const proof = confirmationProof(result);
+  if (!proof) throw new BlockedError('no_confirmation', L('J\'ai envoyé le formulaire mais le site n\'a montré aucune confirmation. Rien n\'est marqué comme envoyé. Vérifie tes emails avant de relancer.', 'I submitted the form but the site showed no confirmation. Nothing is marked as sent. Check your emails before retrying.'), { screenshot: result.screenshot });
   // ──
 
   // Persist exactly what was sent (immutable copies) + proof.
@@ -411,10 +489,11 @@ async function applyHandler(t: Task) {
   }
   fs.rmSync(tmp, { recursive: true, force: true });
 
-  const confirmation = { kind: ch.channel === 'sandbox' ? 'sandbox' : 'ats', detail: result.reference ? `Référence ${result.reference}` : result.excerpt.slice(0, 160), at: new Date().toISOString(), screenshotVersionId: shotVersion, reference: result.reference, finalUrl: result.finalUrl };
+  const confirmation = { kind: ch.channel === 'sandbox' ? 'sandbox' : proof.kind === 'api' ? 'api' : 'ats', detail: result.reference ? `Référence ${result.reference}` : proof.text.slice(0, 160), at: new Date().toISOString(), screenshotVersionId: shotVersion, reference: result.reference, finalUrl: result.finalUrl, proof };
   const manifest = {
     destination: job.applyUrl, connector: ch.connector, cv: { versionId: sentCvVersion, sha256: sentCv.sha }, letter: sentLetterVersion ? { versionId: sentLetterVersion, sha256: sentLetter!.sha } : null,
     answers: dossier.answers.filter((a) => a.answer).map((a) => ({ question: a.question, answer: a.answer })), fields: result.log,
+    letterText: dossier.letterText, dossierHash: auth.dossier_hash, authorizationId: auth.id,
     personalData: ['prénom', 'nom', 'email', 'téléphone', p.profile.city ? 'ville' : null].filter(Boolean),
   };
   q.tx(() => {
@@ -422,10 +501,10 @@ async function applyHandler(t: Task) {
     q.run("UPDATE application_authorizations SET consumed_at=datetime('now') WHERE id=?", [auth.id]);
     q.run("UPDATE applications SET submitted_at=datetime('now'), confirmation=?, next_step=? WHERE id=?", [confirmation, L('En attente de réponse du recruteur', 'Waiting for the recruiter'), applicationId]);
   });
-  transition(applicationId, 'sent_confirmed', 'agent', L(`Candidature transmise et confirmée par ${ch.channel === 'sandbox' ? 'l\'ATS de test' : job.company.name}`, `Application submitted and confirmed by ${ch.channel === 'sandbox' ? 'the test ATS' : job.company.name}`), { reference: result.reference });
+  transition(applicationId, 'sent_confirmed', 'agent', L(`C'est envoyé. ${ch.channel === 'sandbox' ? 'L\'ATS de test' : job.company.name} a confirmé la réception.`, `Sent. ${ch.channel === 'sandbox' ? 'The test ATS' : job.company.name} confirmed receipt.`), { reference: result.reference, proof });
   audit(userId, 'application.submitted', applicationId, { destination: job.applyUrl, connector: ch.connector, hash: auth.dossier_hash });
-  q.run("UPDATE activity SET state='done', title=?, detail=? WHERE id=?", [L(`Candidature envoyée à ${job.company.name}`, `Application sent to ${job.company.name}`), `${job.title}${result.reference ? ` · ${result.reference}` : ''}`, act]);
-  notify(userId, 'sent', L(`Candidature envoyée à ${job.company.name}`, `Application sent to ${job.company.name}`), job.title, `/app/apply/${applicationId}`);
+  q.run("UPDATE activity SET state='done', title=?, detail=? WHERE id=?", [L(`C'est envoyé à ${job.company.name}.`, `Sent to ${job.company.name}.`), `${job.title}${result.reference ? ` · ${result.reference}` : ''}`, act]);
+  notify(userId, 'sent', L(`C'est envoyé à ${job.company.name}.`, `Sent to ${job.company.name}.`), job.title, `/app/apply/${applicationId}`);
   q.run("INSERT OR IGNORE INTO badges (user_id,badge) VALUES (?, 'first_sent')", [userId]);
   return { ok: true, reference: result.reference };
 }

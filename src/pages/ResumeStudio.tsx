@@ -12,6 +12,7 @@ import { useAsync } from '@/lib/useAsync';
 import { fmtDate } from '@/lib/format';
 import { A4_H, CvPreview } from '@/features/apply/CvPreview';
 import { ChangeList, changedPaths } from '@/features/apply/shared';
+import { CvDiff } from '@/features/apply/CvDiff';
 import { ContentEditor } from '@/features/studio/ContentEditor';
 import { DesignPanel } from '@/features/studio/DesignPanel';
 
@@ -139,6 +140,12 @@ export default function ResumeStudio() {
       {tab === 'design' && <DesignPanel value={settings} onChange={onSettings} readOnly={locked} />}
       {tab === 'changes' && (
         <div className="py-4">
+          {data.document && content && (
+            <div className="mb-5 rounded-[16px] bg-surface p-4 ring-1 ring-line/80">
+              <p className="eyebrow mb-1">{t('studio.diffTitle')}</p>
+              <CvDiff before={(data.document as any).origin || resolveCv({ ...data.document, changes: [] })} after={content} compact />
+            </div>
+          )}
           <ChangeList changes={changes} onDecide={decide} onBulk={bulk} readOnly={locked} />
         </div>
       )}

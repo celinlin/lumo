@@ -87,7 +87,7 @@ await page.goto(`${BASE}/app/apply`);
 const cb = page.getByRole('checkbox').first();
 ok((await cb.getAttribute('aria-checked')) === 'false', 'checkbox unchecked by default');
 await cb.click();
-await page.getByRole('button', { name: /Autoriser ma candidature/ }).click();
+await page.getByRole('button', { name: /Autoriser l.envoi de ma candidature/ }).click();
 await page.locator('[role="dialog"]').getByText('Atelier Nova').first().waitFor();
 await shot('j-confirm');
 await page.locator('[role="dialog"]').getByRole('button', { name: /Oui, envoie/i }).last().click();
@@ -121,7 +121,8 @@ for (const [re, label] of [[/Quartz/, 'CAPTCHA'], [/Maison/, 'unknown question']
   const appId = sw.applicationId;
   await waitFor((x) => x.some((y) => y.id === appId && y.status === 'pending_review'), 40);
   await page.request.put(`${BASE}/api/applications/${appId}/answers`, { headers: H, data: { answers: [{ key: 'availability', answer: 'Disponible sous 1 mois' }, { key: 'work_authorization', answer: 'Oui' }] } });
-  await page.request.post(`${BASE}/api/applications/authorize`, { headers: H, data: { ids: [appId] } });
+  const cur = (await apps()).find((y) => y.id === appId);
+  await page.request.post(`${BASE}/api/applications/authorize`, { headers: H, data: { items: [{ id: appId, hash: cur?.dossierHash, checked: true }] } });
   const fin = await waitFor((x) => x.some((y) => y.id === appId && ['action_required', 'sent_confirmed'].includes(y.status)), 90);
   const app = fin.find((y) => y.id === appId);
   ok(app?.status === 'action_required', `${label} → paused with "action required": ${app?.nextStep?.slice(0, 90)}`);

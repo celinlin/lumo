@@ -33,7 +33,17 @@ export interface SourceConnector {
   /** Back-compat: true when status === 'active'. */
   enabled: boolean;
   /** Board-based sources (one employer per token). */
-  fetchBoard?(token: string, companyName?: string): Promise<RawPosting[]>;
+  fetchBoard?(token: string, companyName?: string): Promise<RawPosting[] | BoardListing>;
   /** Search-based sources (aggregators with an official API). */
   search?(q: { keywords?: string; location?: string; contracts?: string[] }): Promise<RawPosting[]>;
+}
+
+/**
+ * What a board run saw. `complete` = the array (plus `listedIds`) is the employer's FULL current listing, so an
+ * offer absent from it is gone. `listedIds` = ids present in the listing whose details were not fetched this run
+ * (volume caps): they must not be expired. A plain array (old connectors) is treated as complete.
+ */
+export type BoardListing = RawPosting[] & { listedIds?: string[]; complete?: boolean };
+export function listing(postings: RawPosting[], meta: { listedIds?: string[]; complete?: boolean } = {}): BoardListing {
+  return Object.assign(postings, meta);
 }

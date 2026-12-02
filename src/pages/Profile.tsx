@@ -5,7 +5,9 @@ import type { Passport, Experience, Education, ProfileItem, Profile as P } from 
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/useAsync';
-import { Button, ErrorState, Input, Sheet, Textarea, useToast } from '@/components/ui';
+import { Button, ErrorState, Input, ListRow, Sheet, Textarea, useToast } from '@/components/ui';
+import { useSession } from '@/lib/session';
+import { useIsAdmin } from '@/components/AppShell';
 import { Mascot } from '@/components/Mascot';
 import { LumoSays, SectionHead, TextAction, Facts } from '@/features/passport/brand';
 import { Icon } from '@/components/Icon';
@@ -15,8 +17,25 @@ import { DocumentsVault, ConsistencyPanel, AtsAnswers } from '@/features/passpor
 
 const fmt = (d?: string) => (!d ? '' : d.length >= 7 ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : d);
 
+/** Settings live inside Profil: one hairline list that opens /app/profile/settings at the right section. */
+const SETTINGS = ['account', 'search', 'writing', 'applications', 'agent', 'sources', 'privacy'] as const;
+function SettingsIndex({ isAdmin }: { isAdmin: boolean }) {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="set-t" className="mt-16 pb-10">
+      <SectionHead id="set-t" n="08" title={t('profile.settingsTitle')} />
+      <div className="grid gap-x-10 md:grid-cols-2">
+        {SETTINGS.map((k) => <ListRow key={k} to={`/app/profile/settings#${k}`} title={t(`settings.nav.${k}`)} meta={t(`profile.set_${k}`)} />)}
+        {isAdmin && <ListRow to="/app/admin" title={t('common.admin')} meta={t('profile.set_admin')} />}
+      </div>
+    </section>
+  );
+}
+
 export default function Profile() {
   const { t } = useI18n();
+  const { me } = useSession();
+  const isAdmin = useIsAdmin(!!me);
   const toast = useToast();
   const { data: p, error, loading, reload, setData } = useAsync(() => api.get<Passport>('/api/passport'), []);
   const [sheet, setSheet] = useState<null | 'contact' | 'skills' | 'languages' | 'practical' | 'import'>(null);
@@ -71,7 +90,7 @@ export default function Profile() {
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/app/studio/master"><Button icon={<Icon name="file" size={17} />}>{t('profile.openStudio')}</Button></Link>
             <Button variant="secondary" icon={<Icon name="upload" size={17} />} onClick={() => setSheet('import')}>{t('profile.reimport')}</Button>
-            <Link to="/app/settings"><Button variant="ghost" icon={<Icon name="settings" size={17} />}>{t('profile.settings')}</Button></Link>
+            <Link to="/app/profile/settings"><Button variant="ghost" icon={<Icon name="settings" size={17} />}>{t('profile.settings')}</Button></Link>
           </div>
         </div>
         <div className="lg:pb-2">
@@ -209,20 +228,20 @@ export default function Profile() {
             {p.languages.length ? <Facts rows={p.languages.map((l) => [l.name, l.level] as [string, string])} /> : <button onClick={() => setSheet('languages')} className="text-[14.5px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.languages')}</button>}
           </section>
 
-          <section aria-labelledby="prac-t" className="rounded-[22px] bg-plum p-6 text-on-plum">
+          <section aria-labelledby="prac-t" className="border-l-[3px] border-butter pl-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="prac-t" className="font-display text-[22px] font-extrabold">{t('profile.practical')}</h2>
-              <button onClick={() => setSheet('practical')} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-butter hover:bg-on-plum/10"><Icon name="edit" size={15} /> {t('common.edit')}</button>
+              <h2 id="prac-t" className="t-h2">{t('profile.practical')}</h2>
+              <button onClick={() => setSheet('practical')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold text-accent-ink hover:bg-ink/[0.05]"><Icon name="edit" size={15} /> {t('common.edit')}</button>
             </div>
-            <dl className="divide-y divide-on-plum/15">
+            <dl className="divide-y divide-line">
               {[[t('profile.availability'), pr.availability], [t('profile.mobility'), pr.mobility], [t('profile.workAuthorization'), pr.workAuthorization]].map(([k, v]) => (
                 <div key={k} className="py-2.5">
-                  <dt className="text-[12px] uppercase tracking-[0.12em] opacity-60">{k}</dt>
-                  <dd className="mt-0.5 text-[15px] font-medium">{v || <span className="opacity-60">{t('profile.toFill')}</span>}</dd>
+                  <dt className="t-label">{k}</dt>
+                  <dd className="mt-0.5 text-[15px] font-medium">{v || <span className="text-muted">{t('profile.toFill')}</span>}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-[12.5px] leading-snug opacity-70">{t('profile.practicalWhy')}</p>
+            <p className="mt-3 text-[13px] leading-snug text-muted">{t('profile.practicalWhy')}</p>
           </section>
         </aside>
       </div>
@@ -231,9 +250,10 @@ export default function Profile() {
         <AtsAnswers n="05" />
         <ConsistencyPanel n="06" key={consKey} onApplied={() => reload(true)} />
       </div>
-      <div className="mt-16 pb-10">
+      <div className="mt-16">
         <DocumentsVault n="07" />
       </div>
+      <SettingsIndex isAdmin={isAdmin} />
 
       {/* ── Sheets ── */}
       <EditSheet<P>

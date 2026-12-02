@@ -14,6 +14,7 @@ import { useSession } from '@/lib/session';
 import { fmtDate, relTime } from '@/lib/format';
 import { ChangeList, Destination, MascotSays, QualityList, SENT_STATUSES, StatusLabel, changedPaths, cleanCompany, needText, plural, type AppDetail, type Row } from '@/features/apply/shared';
 import { CvPreview, LetterPreview } from '@/features/apply/CvPreview';
+import { CvDiff } from '@/features/apply/CvDiff';
 import { AuthorizeSheet, destination } from '@/features/apply/AuthorizeFlow';
 import { Menu } from '@/features/apply/Menu';
 
@@ -114,6 +115,9 @@ export default function ApplicationDetail() {
         <p className="mt-5 flex items-center gap-3 rounded-[16px] bg-forest/10 px-4 py-3 text-[14px] font-medium text-forest"><Icon name="shield" size={18} />{t('apply.authorizedBanner')}</p>
       )}
       {hashMismatch && <p className="mt-5 flex items-center gap-3 rounded-[16px] bg-accent-tint px-4 py-3 text-[14px] font-medium text-accent-ink"><Icon name="info" size={18} />{t('apply.hashMismatch')}</p>}
+      {!hashMismatch && a.status === 'pending_review' && a.authorization.lastAuthorized?.revoked && a.authorization.lastAuthorized.hash !== a.dossierHash && (
+        <p className="mt-5 flex items-center gap-3 rounded-[16px] bg-accent-tint px-4 py-3 text-[14px] font-medium text-accent-ink"><Icon name="info" size={18} />{t('apply.lastAuthorizedRevoked')}</p>
+      )}
 
       {/* ── Tabs ── */}
       <nav className="scrollbar-none -mx-4 mt-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label={a.job.title}>
@@ -170,6 +174,7 @@ function ActionBar({ a, busy, run, onAuthorize }: { a: AppDetail; busy: boolean;
   const nav = useNavigate();
   const [interviewId, setInterviewId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRetry, setConfirmRetry] = useState(false);
   const openOfficial = () => window.open(a.officialUrl, '_blank', 'noopener,noreferrer');
   const assisted = a.channel === 'assisted';
   const canDelete = !SENT_STATUSES.includes(a.status) && !['authorized', 'sending'].includes(a.status);
@@ -216,10 +221,11 @@ function ActionBar({ a, busy, run, onAuthorize }: { a: AppDetail; busy: boolean;
           disabled={a.missing.length > 0}
           onClick={() =>
             run(async () => {
-              const r = await api.post<{ ok: boolean; reason?: string }>(`/api/applications/${a.id}/retry`);
+              const r = await api.post<{ ok: boolean; reason?: string; needsConfirm?: boolean }>(`/api/applications/${a.id}/retry`, {});
+              if (r.needsConfirm) { setConfirmRetry(true); return null; }
               if (!r.ok) throw new ApiError(409, r.reason || 'retry');
               return r;
-            }, t('apply.retried'))
+            })
           }
           icon={<Icon name="refresh" size={16} />}
         >
@@ -261,6 +267,9 @@ function ActionBar({ a, busy, run, onAuthorize }: { a: AppDetail; busy: boolean;
       <Modal open={!!interviewId} onClose={() => setInterviewId(null)} title={t('apply.interviewCreated')} footer={<><Button variant="secondary" onClick={() => setInterviewId(null)}>{t('common.close')}</Button><Button onClick={() => nav(`/app/interviews/${interviewId}`)}>{t('apply.prepareInterview')}</Button></>}>
         <div className="flex items-center gap-4"><Mascot pose="celebrate" size={96} /><p className="text-[14.5px] text-muted">{cleanCompany(a.job.company.name)} · {a.job.title}</p></div>
       </Modal>
+      <Modal open={confirmRetry} onClose={() => setConfirmRetry(false)} title={t('apply.retryConfirmTitle')} footer={<><Button variant="secondary" onClick={() => setConfirmRetry(false)}>{t('common.cancel')}</Button><Button onClick={async () => { setConfirmRetry(false); await run(() => api.post(`/api/applications/${a.id}/retry`, { confirmNotReceived: true }), t('apply.retried')); }}>{t('apply.retryConfirmCta')}</Button></>}>
+        <p className="text-[14.5px] leading-relaxed text-muted">{t('apply.retryConfirmBody')}</p>
+      </Modal>
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('apply.removeTitle')} footer={<><Button variant="secondary" onClick={() => setConfirmDelete(false)}>{t('common.cancel')}</Button><Button variant="danger" onClick={async () => { setConfirmDelete(false); await run(() => api.del(`/api/applications/${a.id}`), t('apply.removed')); nav('/app/apply'); }}>{t('apply.remove')}</Button></>}>
         <p className="text-[14.5px] text-muted">{t('apply.removeBody', { company: cleanCompany(a.job.company.name) })}</p>
       </Modal>
@@ -284,6 +293,7 @@ function Overview({ a, busy, run, goTo }: { a: AppDetail; busy: boolean; run: Ru
 
         <section>
           <h2 className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.whatIChanged')}</h2>
+          {a.summary && <p className="mt-2 text-[16px] leading-snug">{a.summary}</p>}
           {kept.length ? (
             <>
               <ul className="mt-3 divide-y divide-line/70 border-y border-line/70">
@@ -382,9 +392,9 @@ function MissingForm({ a, busy, run }: { a: AppDetail; busy: boolean; run: RunFn
 function CvTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; run: RunFn; editable: boolean }) {
   const { t } = useI18n();
   const nav = useNavigate();
-  const [mode, setMode] = useState<'after' | 'before' | 'both'>(() => (typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'after'));
-  // "Before" = the master CV snapshot this version was tailored from (every change ignored).
-  const before = useMemo(() => (a.cv ? resolveCv({ ...a.cv.document, changes: [] }) : null), [a.cv?.versionId]);
+  const [mode, setMode] = useState<'changes' | 'after' | 'before' | 'both'>('changes');
+  // "Before" = the master CV snapshot this version was tailored from (kept even after direct edits).
+  const before = useMemo(() => (a.cv ? a.cv.original || resolveCv({ ...a.cv.document, changes: [] }) : null), [a.cv?.versionId]);
   if (!a.cv || !before) return <EmptyState title={t('common.empty')} />;
   const doc = a.cv.document;
   const changes: Change[] = doc.changes || [];
@@ -397,12 +407,18 @@ function CvTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; run: R
           <p className="mt-1 max-w-xl text-[14px] text-muted">{t('apply.cvIntro')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented size="sm" label={t('apply.compare')} value={mode} onChange={setMode} options={[{ value: 'before', label: t('apply.before') }, { value: 'after', label: t('apply.after') }, { value: 'both', label: t('apply.sideBySide') }]} />
+          <Segmented size="sm" label={t('apply.compare')} value={mode} onChange={setMode} options={[{ value: 'changes', label: t('apply.viewChanges') }, { value: 'before', label: t('apply.before') }, { value: 'after', label: t('apply.after') }, { value: 'both', label: t('apply.sideBySide') }]} />
           <Button size="sm" variant="secondary" onClick={() => nav(`/app/studio/${a.cv!.docId}`)} icon={<Icon name="edit" size={15} />}>{t('apply.editCv')}</Button>
         </div>
       </div>
 
-      <div className={clsx('grid gap-6', mode === 'both' && 'md:grid-cols-2')}>
+      {a.summary && <p className="max-w-3xl text-[15px] leading-snug">{a.summary}</p>}
+      {mode === 'changes' && (
+        <div className="mx-auto max-w-3xl rounded-[18px] bg-surface p-4 ring-1 ring-line/80 sm:p-5">
+          <CvDiff before={before} after={a.cv.resolved} onSave={editable ? (next) => run(() => api.put(`/api/applications/${a.id}/cv`, { content: next }), t('apply.cvSaved')) : undefined} />
+        </div>
+      )}
+      <div className={clsx('grid gap-6', mode === 'both' && 'md:grid-cols-2', mode === 'changes' && 'hidden')}>
         {(mode === 'before' || mode === 'both') && (
           <figure className="min-w-0">
             <figcaption className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.beforeCaption')}</figcaption>

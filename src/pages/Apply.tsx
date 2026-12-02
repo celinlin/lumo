@@ -16,6 +16,7 @@ import { AuthorizeSheet } from '@/features/apply/AuthorizeFlow';
 import { Menu } from '@/features/apply/Menu';
 import { CvThumb } from '@/features/apply/CvThumb';
 import { CvPreview, LetterPreview } from '@/features/apply/CvPreview';
+import { CvDiff } from '@/features/apply/CvDiff';
 import { Tracker, TRACKED } from '@/features/apply/Tracker';
 
 /**
@@ -238,7 +239,7 @@ export default function Apply() {
                 {n ? plural(t, n, 'apply.selectedOne', 'apply.selectedMany') : complete.length ? t('apply.tickToAuthorize') : t('apply.completeFirst')}
               </span>
               <Button size="md" disabled={!n} onClick={() => setConfirmOpen(true)} icon={<Icon name="send" size={17} />} className="flex-1 sm:flex-none">
-                {n > 1 ? t('apply.authorizeN', { n }) : n === 1 ? t('apply.authorizeOne') : complete.length ? t('apply.tickToAuthorize') : t('apply.completeFirst')}
+                {n > 1 ? t('apply.authorizeSendN', { n }) : n === 1 ? t('apply.authorizeSendOne') : complete.length ? t('apply.tickToAuthorize') : t('apply.completeFirst')}
               </Button>
             </div>
           </motion.div>
@@ -259,45 +260,103 @@ export default function Apply() {
   );
 }
 
-/** One dossier: the paper CV on the left, the essentials in words, the decision on the far left. */
+/**
+ * One prepared dossier, readable in five seconds: who, what, the one-sentence summary of what changed, what is
+ * missing, where it goes. The documents themselves (CV changes, letter, answers) unfold on demand.
+ * The checkbox is always unchecked to start with: ticking it is the user's decision, nothing else.
+ */
 function DossierRow({ a, checked, onCheck, onOpen, onPreview, menu }: { a: Row; checked: boolean; onCheck: (v: boolean) => void; onOpen: () => void; onPreview: () => void; menu: any[] }) {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   const ok = COMPLETE(a);
   const company = cleanCompany(a.job.company.name);
   const firstMissing = a.missing[0] ? needText(t, a.missing[0]) : null;
+  const panelId = `dossier-${a.id}`;
+  const d = a.dossier;
+  const answered = d?.answers.filter((x) => x.answer) || [];
   return (
-    <div className={clsx('group flex items-start gap-3 py-5 sm:gap-4', checked && 'bg-accent-tint/30')}>
-      <div className="pt-1">
-        <Checkbox checked={checked} onChange={onCheck} disabled={!ok} label={t('apply.checkLabel', { company, title: a.job.title })} />
-      </div>
-      <button onClick={onPreview} className="shrink-0 transition-transform hover:-rotate-2" aria-label={t('apply.previewOf', { company })}>
-        {a.cvPreview ? <CvThumb content={a.cvPreview.content} settings={a.cvPreview.settings} width={48} className="sm:hidden" /> : null}
-        {a.cvPreview ? <CvThumb content={a.cvPreview.content} settings={a.cvPreview.settings} width={64} className="hidden sm:block" /> : <div className="h-[68px] w-12 rounded-[3px] bg-raised sm:h-[90px] sm:w-16" />}
-      </button>
-      <div className="min-w-0 flex-1">
-        <button onClick={onOpen} className="block w-full text-left">
-          <span className="block text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{company}</span>
-          <span className="mt-0.5 block font-display text-[19px] font-bold leading-tight tracking-tight sm:text-[21px]">{a.job.title}</span>
-        </button>
-        <p className="mt-1.5 text-[13px] text-ink/75">
-          {plural(t, a.changesCount, 'apply.changesOne', 'apply.changesMany')}
-          {a.answersCount ? ` · ${plural(t, a.answersCount, 'apply.answersOne', 'apply.answersMany')}` : ''}
-          {a.hasLetter ? ` · ${t('apply.withLetter')}` : ''}
-          {a.match ? ` · ${t('apply.compatShort', { n: a.match.score })}` : ''}
-        </p>
-        {firstMissing ? (
-          <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-semibold text-accent-ink">
-            <Icon name="info" size={14} className="mt-0.5 shrink-0" />
-            {a.missing.length > 1 ? t('apply.missingMany', { what: firstMissing, n: a.missing.length - 1 }) : t('apply.missingLine', { what: firstMissing })}
-          </p>
-        ) : null}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Destination a={a} />
-          {a.job.isDemo && <span className="text-[12px] text-muted">{t('apply.demoOffer')}</span>}
-          {!ok && <button onClick={onOpen} className="text-[12.5px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{t('apply.complete')}</button>}
+    <div className={clsx('py-5 transition-colors', checked && 'bg-accent-tint/30')}>
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="pt-1">
+          <Checkbox checked={checked} onChange={onCheck} disabled={!ok} label={t('apply.checkLabel', { company, title: a.job.title })} describedBy={`${panelId}-sum`} />
         </div>
+        <button onClick={onPreview} className="hidden shrink-0 transition-transform hover:-rotate-2 sm:block" aria-label={t('apply.previewOf', { company })}>
+          {a.cvPreview ? <CvThumb content={a.cvPreview.content} settings={a.cvPreview.settings} width={64} /> : <div className="h-[90px] w-16 rounded-[3px] bg-raised" />}
+        </button>
+        <div className="min-w-0 flex-1">
+          <button onClick={onOpen} className="block w-full text-left">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{company}</span>
+            <span className="mt-0.5 block font-display text-[19px] font-bold leading-tight tracking-tight sm:text-[21px]">{a.job.title}</span>
+          </button>
+          {a.summary && <p id={`${panelId}-sum`} className="mt-2 text-[14px] leading-snug text-ink/90">{a.summary}</p>}
+          <p className="mt-1.5 text-[12.5px] text-muted">
+            {t('apply.docCv')}
+            {a.hasLetter ? ` · ${t('apply.letterShort')}` : ''}
+            {a.answersCount ? ` · ${plural(t, a.answersCount, 'apply.answersOne', 'apply.answersMany')}` : ''}
+            {a.match ? ` · ${t('apply.compatShort', { n: a.match.score })}` : ''}
+          </p>
+          {firstMissing ? (
+            <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-semibold text-accent-ink">
+              <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+              {a.missing.length > 1 ? t('apply.missingMany', { what: firstMissing, n: a.missing.length - 1 }) : t('apply.missingLine', { what: firstMissing })}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Destination a={a} />
+            {!ok && <button onClick={onOpen} className="text-[12.5px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{t('apply.complete')}</button>}
+            {d && (
+              <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={panelId} className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent-ink hover:underline">
+                {open ? t('apply.hideDossier') : t('apply.viewDossier')}
+                <Icon name="chevronDown" size={14} className={clsx('transition-transform', open && 'rotate-180')} />
+              </button>
+            )}
+          </div>
+        </div>
+        <Menu label={t('apply.more')} items={menu} />
       </div>
-      <Menu label={t('apply.more')} items={menu} />
+
+      {open && d && (
+        <div id={panelId} className="mt-4 space-y-5 rounded-[18px] bg-surface p-4 ring-1 ring-line/80 sm:ml-[52px] sm:p-5">
+          <section>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.docCv')}</h3>
+              <button onClick={onPreview} className="text-[12.5px] font-semibold text-ink underline decoration-ink/30 underline-offset-4">{t('apply.preview')}</button>
+            </div>
+            {a.cvPreview?.original ? <CvDiff before={a.cvPreview.original} after={a.cvPreview.content} compact /> : <p className="text-[13.5px] text-muted">{t('apply.noChanges')}</p>}
+          </section>
+          <section>
+            <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.docLetter')}</h3>
+            {d.letterText ? <LetterSnippet text={d.letterText} /> : <p className="text-[13.5px] text-muted">{t('apply.noLetter')}</p>}
+          </section>
+          {d.answers.length > 0 && (
+            <section>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.docAnswers')} <span className="normal-case tracking-normal">· {answered.length}/{d.answers.length}</span></h3>
+              <dl className="divide-y divide-line/60">
+                {d.answers.map((x) => (
+                  <div key={x.key} className="py-2">
+                    <dt className="text-[13px] font-semibold">{x.question}{x.required && <span className="text-accent-ink"> *</span>}</dt>
+                    <dd className={clsx('mt-0.5 line-clamp-3 whitespace-pre-line text-[13px]', x.answer ? 'text-ink/80' : 'font-semibold text-accent-ink')}>{x.answer || t('apply.answerMissing')}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <div className="flex justify-end">
+            <Button size="sm" variant="secondary" onClick={onOpen} icon={<Icon name="edit" size={14} />}>{t('apply.editDossier')}</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LetterSnippet({ text }: { text: string }) {
+  const { t } = useI18n();
+  const [full, setFull] = useState(false);
+  return (
+    <div>
+      <p className={clsx('whitespace-pre-line font-serif text-[15px] leading-relaxed text-ink/85', !full && 'line-clamp-4')}>{text}</p>
+      <button onClick={() => setFull((v) => !v)} aria-expanded={full} className="mt-1 text-[12.5px] font-semibold text-accent-ink hover:underline">{full ? t('apply.hideDossier') : t('apply.readLetter')}</button>
     </div>
   );
 }

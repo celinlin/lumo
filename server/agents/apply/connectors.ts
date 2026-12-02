@@ -46,3 +46,21 @@ export function channelFor(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'> & {
     reason: `Aucun connecteur d'envoi automatique conforme n'est encore disponible pour ${name}. Ton dossier est prêt : ouvre le lien officiel, joins les documents, puis indique-le ici.`,
   };
 }
+
+/**
+ * Destination in plain words for the validation screen: which ATS / site, and how the dossier gets there
+ * (official API with the employer's key, the official hosted form filled by Lumo, the local test ATS, or by you).
+ */
+export interface DestinationInfo { ats: string; host: string; method: 'api' | 'form' | 'sandbox' | 'assisted' }
+const ATS_NAMES: Record<string, string> = {
+  greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', lba: 'La bonne alternance', workday: 'Workday', smartrecruiters: 'SmartRecruiters',
+  teamtailor: 'Teamtailor', recruitee: 'Recruitee', personio: 'Personio', successfactors: 'SAP SuccessFactors', sandbox: 'ATS de test',
+};
+export function destinationOf(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'> & { id?: string }): DestinationInfo {
+  const ch = channelFor(job);
+  let host = 'local';
+  try { host = job.applyUrl.startsWith('/') ? 'local' : new URL(job.applyUrl).hostname.replace(/^www\./, ''); } catch {}
+  const ats = ATS_NAMES[job.isDemo ? 'sandbox' : job.atsType] || host;
+  const method = ch.channel === 'sandbox' ? 'sandbox' : ch.channel === 'assisted' ? 'assisted' : /-api$/.test(ch.connector) ? 'api' : 'form';
+  return { ats, host, method };
+}

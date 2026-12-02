@@ -6,6 +6,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 process.env.DB_PATH ||= path.join(os.tmpdir(), 'lumo-rehearsal.db');
+process.env.APPLY_LIVE_SUBMISSIONS = 'false'; // belt and braces: a rehearsal can never submit
+const { formQuestions } = await import('../server/agents/apply/questions');
+/** ATS + reference from a hosted posting URL, to read the recruiter's questions the same way the prepare step does. */
+function refOf(url: string): { atsType: string; ref: any } {
+  const u = new URL(url);
+  const parts = u.pathname.split('/').filter(Boolean);
+  if (/greenhouse\.io$/.test(u.hostname)) return { atsType: 'greenhouse', ref: { board: parts[0], jobId: parts[2] || u.searchParams.get('gh_jid') } };
+  if (u.hostname === 'jobs.lever.co') return { atsType: 'lever', ref: { site: parts[0], postingId: parts[1] } };
+  if (u.hostname === 'jobs.ashbyhq.com') return { atsType: 'ashby', ref: { org: parts[0], jobId: parts[1] } };
+  return { atsType: 'unknown', ref: {} };
+}
 const { fillAndSubmit } = await import('../server/agents/apply/runner');
 const { BlockedError } = await import('../server/agents/queue');
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'rehearsal-'));
@@ -18,7 +29,12 @@ const ctx = {
     { key: 'work_authorization', question: 'Autorisation de travail', answer: 'Oui — nationalité française' },
   ],
 };
+// Optional extra validated answers for the recruiter's own questions: REHEARSAL_ANSWERS=answers.json ([{question, answer}]).
+if (process.env.REHEARSAL_ANSWERS) for (const a of JSON.parse(fs.readFileSync(process.env.REHEARSAL_ANSWERS, 'utf8'))) ctx.answers.push({ key: `custom:${a.question.slice(0, 20)}`, question: a.question, answer: a.answer });
 for (const url of process.argv.slice(2)) {
+  const { atsType, ref } = refOf(url);
+  const qs = await formQuestions({ atsType, applyUrl: url }, ref);
+  console.log(`\n${url}\n  recruiter questions read before authorization (${qs.length}): ${qs.map((x) => `${x.required ? '*' : ''}${x.question.slice(0, 70)}`).join(' | ') || '-'}`);
   try {
     await fillAndSubmit(url, ctx as any, out, { rehearsal: true });
     console.log('UNEXPECTED: returned without rehearsal stop', url);

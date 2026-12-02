@@ -1,6 +1,6 @@
 export default {
   fr: {
-    back: 'Activité',
+    back: 'Lumo',
     eyebrow: 'Réponses',
     title: 'Ce que les recruteurs t\'ont répondu',
     intro: 'Colle un email reçu : je le classe, je le relie à ta candidature et je te propose la suite. Rien ne bouge sans ton accord.',
@@ -45,7 +45,7 @@ export default {
     engineLocal: 'Lu par Lumo',
   },
   en: {
-    back: 'Activity',
+    back: 'Lumo',
     eyebrow: 'Replies',
     title: 'What recruiters said',
     intro: 'Paste an email you got: I file it, link it to your application and suggest what\'s next. Nothing changes without your OK.',

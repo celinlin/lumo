@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = process.env.BASE || 'http://localhost:5201';
-const WIDTHS = (process.env.WIDTHS || '320,375,390,768,1024,1440').split(',').map(Number);
+const WIDTHS = (process.env.WIDTHS || '320,375,390,430,768,1024,1440').split(',').map(Number);
 const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
@@ -15,7 +15,9 @@ const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
 if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
 
 const PUBLIC = ['/', '/login', '/signup'];
-const PRIVATE = ['/onboarding', '/app/discover', '/app/apply', '/app/apply/:id', '/app/studio/master', '/app/activity', '/app/activity?view=progress', '/app/inbox', '/app/profile', '/app/settings', '/app/admin'];
+// Four spaces (Découvrir · Candidatures · Lumo · Profil) + their sub-views, and the old addresses that must redirect.
+const PRIVATE = ['/onboarding', '/app/discover', '/app/apply', '/app/apply/:id', '/app/studio/master', '/app/lumo', '/app/lumo/replies', '/app/lumo/week', '/app/profile', '/app/profile/settings', '/app/admin'];
+const REDIRECTS = { '/app/activity': '/app/lumo', '/app/activity?view=progress': '/app/lumo/week', '/app/progress': '/app/lumo/week', '/app/inbox': '/app/lumo/replies', '/app/settings': '/app/profile/settings' };
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ deviceScaleFactor: 1 });
@@ -36,7 +38,22 @@ if (!appId) {
   if (job) appId = (await (await req.post(`${BASE}/api/swipe`, { headers: h, data: { jobId: job.id, action: 'like' } })).json())?.applicationId;
 }
 
+let redirectFailures = 0;
 if (!appId) { console.error('could not get an application id (rate limited or no jobs?)'); process.exit(2); }
+
+// Old routes land in their new space.
+{
+  const pg = await ctx.newPage();
+  for (const [from, to] of Object.entries(REDIRECTS)) {
+    await pg.goto(BASE + from, { waitUntil: 'domcontentloaded' });
+    await pg.waitForURL((u) => u.pathname === to, { timeout: 8000 }).catch(() => {});
+    const got = new URL(pg.url()).pathname;
+    const ok = got === to;
+    if (!ok) redirectFailures++;
+    console.log(`${ok ? ' ok ' : 'FAIL'} redirect ${from} → ${got}${ok ? '' : ` (expected ${to})`}`);
+  }
+  await pg.close();
+}
 
 const routes = [...PUBLIC, ...PRIVATE].map((r) => r.replace(':id', appId || 'missing')).filter((r) => !only || r === only);
 
@@ -74,7 +91,15 @@ function audit() {
     const W = r.width + Math.max(0, grow[0]), H = r.height + Math.max(0, grow[1]);
     if (r.width > 2 && r.height > 2 && W < 32 && H < 32 && !el.closest('[aria-hidden=true]')) small.push(`${el.tagName.toLowerCase()} ${Math.round(r.width)}×${Math.round(r.height)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}"`);
   }
-  return { vw, overflow, offenders: outer.slice(0, 6), small };
+  // Content never hidden by the mobile bottom nav: the page must reserve at least the nav's height below the content.
+  const nav = document.querySelector('nav.fixed.bottom-0');
+  const main = document.querySelector('main');
+  let navCover = 0;
+  if (nav && main && getComputedStyle(nav).display !== 'none') {
+    const pb = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+    navCover = Math.max(0, Math.round(nav.getBoundingClientRect().height - pb));
+  }
+  return { vw, overflow, offenders: outer.slice(0, 6), small, navCover };
 }
 
 let failures = 0;
@@ -100,10 +125,10 @@ for (const scheme of SCHEMES) {
       const final = new URL(page.url()).pathname;
       // A private route that bounced to /login means the session was lost: that is a failure, not a pass.
       const lost = !PUBLIC.includes(r) && r !== '/onboarding' && final === '/login';
-      const bad = res.overflow > 0 || res.offenders.length > 0 || lost;
+      const bad = res.overflow > 0 || res.offenders.length > 0 || lost || res.navCover > 0;
       if (bad) failures++;
       rows.push({ scheme, w, r, ...res, bad, final });
-      console.log(`${bad ? 'FAIL' : ' ok '} ${scheme.padEnd(5)} ${String(w).padStart(4)} ${r.padEnd(30)} overflow=${res.overflow}px small-targets=${res.small.length}${rows.at(-1).final !== r.split("?")[0] ? ` → ${rows.at(-1).final}` : ""}`);
+      console.log(`${bad ? 'FAIL' : ' ok '} ${scheme.padEnd(5)} ${String(w).padStart(4)} ${r.padEnd(30)} overflow=${res.overflow}px${res.navCover ? ` nav-covers=${res.navCover}px` : ''} small-targets=${res.small.length}${rows.at(-1).final !== r.split("?")[0] ? ` → ${rows.at(-1).final}` : ""}`);
       if (process.env.SHOW_TARGETS) for (const x of res.small) console.log(`       · ${x}`);
       if (bad) for (const o of res.offenders) console.log(`       ↳ ${o.el} [${o.left}…${o.right}] "${o.text}"`);
       if (shotsDir && (bad || process.env.ALL_SHOTS)) {
@@ -114,5 +139,5 @@ for (const scheme of SCHEMES) {
   }
 }
 await browser.close();
-console.log(`\n${rows.length} checks, ${failures} with horizontal overflow.`);
-process.exit(failures ? 1 : 0);
+console.log(`\n${rows.length} checks, ${failures} failing (overflow / hidden by nav / lost session), ${redirectFailures} broken redirects.`);
+process.exit(failures || redirectFailures ? 1 : 0);

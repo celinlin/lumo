@@ -82,9 +82,20 @@ authRoutes.get('/api/me', (c) => {
   const interviews = count("SELECT COUNT(*) n FROM applications WHERE user_id=? AND status='interview' AND updated_at > datetime('now','-3 days')");
   const scouting = count("SELECT COUNT(*) n FROM agent_tasks WHERE user_id=? AND type='scout' AND status IN ('queued','running')");
   const sentRecent = count("SELECT COUNT(*) n FROM applications WHERE user_id=? AND status='sent_confirmed' AND submitted_at > datetime('now','-1 day')");
-  const newJobs = count(`SELECT COUNT(*) n FROM jobs j WHERE j.status='active' AND (j.owner_user_id IS NULL OR j.owner_user_id=?1)
-     AND NOT EXISTS (SELECT 1 FROM job_interactions i WHERE i.user_id=?1 AND i.job_id=j.id) AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.user_id=?1 AND a.job_id=j.id)`.replace(/\?1/g, '?'));
+  const newJobs = q.get<any>(`SELECT COUNT(*) n FROM jobs j WHERE j.status='active' AND (j.owner_user_id IS NULL OR j.owner_user_id=?)
+     AND NOT EXISTS (SELECT 1 FROM job_interactions i WHERE i.user_id=? AND i.job_id=j.id) AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.user_id=? AND a.job_id=j.id)`, [u.id, u.id, u.id])?.n || 0;
   const unread = count('SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL');
+  // Offers Lumo scored as a real fit (score ≥ 65 and eligible) that the user has not looked at yet — the honest
+  // "new offers for you" number (newJobs counts every unseen active offer, relevant or not).
+  const newForYou = q.get<any>(`SELECT COUNT(*) n FROM match_results m JOIN jobs j ON j.id=m.job_id WHERE m.user_id=?1 AND m.score >= 65
+     AND json_extract(m.data,'$.eligibility.ok') = 1 AND j.status='active' AND (j.owner_user_id IS NULL OR j.owner_user_id=?1)
+     AND NOT EXISTS (SELECT 1 FROM job_interactions i WHERE i.user_id=?1 AND i.job_id=j.id) AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.user_id=?1 AND a.job_id=j.id)`, [u.id])?.n || 0;
+  // Recruiter emails Lumo classified that still wait for the user's decision.
+  const replies = count('SELECT COUNT(*) n FROM emails WHERE user_id=? AND handled=0');
+  // Read-only: is the background search really running? The platform scheduler ticks every 5 min; a run in the last
+  // 20 min (and the agent not paused) means "I keep looking" is true. The UI never claims it otherwise.
+  const lastRun = q.get<any>("SELECT MAX(started_at) at FROM source_runs")?.at || null;
+  const recentRun = !!q.get<any>("SELECT 1 x FROM source_runs WHERE started_at > datetime('now','-20 minutes') LIMIT 1");
   const fr = u.locale !== 'en';
   let state: string = 'idle';
   let text = fr ? 'Lumo veille' : 'Lumo is on watch';
@@ -100,8 +111,9 @@ authRoutes.get('/api/me', (c) => {
     user: { id: u.id, email: u.email, name: u.name, locale: u.locale, theme: u.theme, isDemo: !!u.is_demo },
     onboardingDone: p.onboardingDone, onboardingStep: p.onboardingStep, demoMode: env.demoMode,
     ai: { provider: env.ai.provider === 'anthropic' && env.ai.apiKey ? 'anthropic' : 'local' }, liveSubmissions: env.apply.liveSubmissions,
-    counts: { toReview, actionRequired, newJobs, unread },
+    counts: { toReview, actionRequired, newJobs, unread, replies, newForYou },
     agent: { state, text, paused: p.agentPaused },
+    search: { active: recentRun && !p.agentPaused, lastRunAt: lastRun },
   });
 });
 

@@ -163,3 +163,123 @@ export function displayTerm(canon: string, text: string): string {
   }
   return canon;
 }
+
+/* ───────────── Transferable skills (hybrid matching) ─────────────
+ * Canonical skill → skills it transfers to, with partial credit. Read as: "someone who does X can credibly pick up Y".
+ * Deliberately short and explainable; every edge is shown to the user as a reason. */
+export const TRANSFERABLE: Record<string, string[]> = {
+  'project management': ['product management', 'agile', 'stakeholder management', 'event management', 'digital transformation'],
+  'product management': ['project management', 'user research', 'agile', 'data analysis', 'stakeholder management'],
+  agile: ['project management', 'product management'],
+  'data analysis': ['sql', 'excel', 'power bi', 'tableau', 'python', 'financial modeling', 'research'],
+  sql: ['data analysis', 'power bi', 'tableau'],
+  excel: ['data analysis', 'financial modeling', 'power bi'],
+  'power bi': ['tableau', 'data analysis'],
+  tableau: ['power bi', 'data analysis'],
+  python: ['data analysis', 'machine learning'],
+  javascript: ['typescript', 'react'],
+  typescript: ['javascript', 'react'],
+  react: ['javascript', 'typescript'],
+  'ux design': ['ui design', 'user research', 'figma', 'product management'],
+  'ui design': ['ux design', 'figma'],
+  figma: ['ui design', 'ux design'],
+  'user research': ['ux design', 'research', 'product management'],
+  marketing: ['content marketing', 'seo', 'social media', 'communication', 'crm'],
+  'content marketing': ['writing', 'seo', 'social media', 'communication'],
+  seo: ['content marketing', 'marketing'],
+  'social media': ['content marketing', 'communication', 'marketing'],
+  communication: ['content marketing', 'social media', 'writing'],
+  writing: ['content marketing', 'communication'],
+  sales: ['customer success', 'negotiation', 'crm', 'stakeholder management'],
+  'customer success': ['sales', 'stakeholder management', 'crm'],
+  negotiation: ['sales', 'stakeholder management'],
+  finance: ['accounting', 'financial modeling', 'excel', 'strategy'],
+  accounting: ['finance', 'excel'],
+  'financial modeling': ['finance', 'excel', 'data analysis'],
+  consulting: ['strategy', 'stakeholder management', 'project management', 'problem solving'],
+  strategy: ['consulting', 'problem solving'],
+  leadership: ['stakeholder management', 'project management'],
+  hr: ['communication', 'stakeholder management'],
+  'supply chain': ['project management', 'negotiation', 'excel'],
+  'machine learning': ['python', 'data analysis'],
+  cloud: ['devops'],
+  devops: ['cloud'],
+  research: ['data analysis', 'writing', 'user research'],
+};
+
+/* ───────────── Sectors (excluded industries = hard; wanted sectors = soft) ───────────── */
+export const SECTORS: Record<string, string[]> = {
+  defense: ['défense', 'defense', 'armement', 'armes', 'weapons', 'military', 'militaire', 'missile'],
+  tobacco: ['tabac', 'tobacco', 'cigarette', 'vape'],
+  gambling: ['paris sportifs', 'jeux d\'argent', 'gambling', 'casino', 'betting', 'sportsbook'],
+  oil_gas: ['pétrole', 'petrole', 'oil and gas', 'oil & gas', 'hydrocarbures', 'fossil fuels'],
+  crypto: ['crypto', 'cryptocurrency', 'blockchain', 'web3', 'bitcoin', 'nft'],
+  fintech: ['fintech', 'néobanque', 'neobank', 'paiement', 'payments', 'banking'],
+  health: ['santé', 'sante', 'healthcare', 'health', 'medtech', 'médical', 'medical', 'hôpital', 'hospital', 'patients'],
+  mobility: ['mobilité', 'mobilite', 'mobility', 'transport', 'automotive', 'automobile', 'covoiturage'],
+  energy: ['énergie', 'energie', 'energy', 'renewable', 'renouvelable', 'solaire', 'solar'],
+  retail: ['retail', 'e-commerce', 'ecommerce', 'commerce', 'marketplace'],
+  education: ['edtech', 'éducation', 'education', 'formation', 'learning'],
+  media: ['média', 'media', 'presse', 'streaming', 'music', 'musique'],
+  gaming: ['jeux vidéo', 'video games', 'gaming', 'game studio', 'mobile games'],
+  saas: ['saas', 'b2b software', 'logiciel'],
+  luxury: ['luxe', 'luxury', 'mode', 'fashion'],
+  public: ['secteur public', 'public sector', 'administration', 'collectivité'],
+  nonprofit: ['association', 'ong', 'ngo', 'non-profit', 'nonprofit', 'esus'],
+  ai: ['intelligence artificielle', 'artificial intelligence', 'machine learning', 'llm', 'generative ai'],
+};
+const sectorIndex: [string, RegExp][] = Object.entries(SECTORS).map(([k, words]) => [k, new RegExp(`(^| )(${[k.replace('_', ' '), ...words].map((w) => escapeRe(norm(w))).join('|')})( |$)`)]);
+/** Canonical sector key for a free-text sector name typed by the user ("Santé", "Fintech", "Défense"). */
+export function canonicalSector(s: string): string {
+  const t = ` ${norm(s)} `;
+  for (const [k, re] of sectorIndex) if (re.test(t.trim()) || re.test(t)) return k;
+  return norm(s);
+}
+/** Sectors evidenced by a text (company description + posting). Requires ≥ 2 mentions to avoid one-off words. */
+export function sectorsOf(text: string): string[] {
+  const t = ` ${norm(text)} `;
+  const out: string[] = [];
+  for (const [k, re] of sectorIndex) {
+    const g = new RegExp(re.source, 'g');
+    const hits = t.match(g)?.length || 0;
+    if (hits >= 2) out.push(k);
+  }
+  return out;
+}
+
+/* ───────────── Posting language (must-have language) ───────────── */
+const STOP: Record<string, string[]> = {
+  french: ['le', 'la', 'les', 'des', 'et', 'vous', 'nous', 'pour', 'avec', 'une', 'est', 'dans', 'sur', 'tu'],
+  english: ['the', 'and', 'you', 'we', 'for', 'with', 'our', 'are', 'will', 'your', 'to', 'of', 'in'],
+  german: ['der', 'die', 'und', 'das', 'wir', 'sie', 'mit', 'für', 'fur', 'ist', 'ein', 'eine', 'bei', 'auf'],
+  spanish: ['el', 'los', 'las', 'y', 'con', 'para', 'una', 'del', 'por', 'nuestro', 'que', 'es'],
+  italian: ['il', 'gli', 'della', 'con', 'per', 'una', 'che', 'del', 'siamo', 'nostro', 'sono'],
+  portuguese: ['os', 'as', 'com', 'para', 'uma', 'do', 'da', 'que', 'nossa', 'voce', 'você', 'são'],
+  dutch: ['de', 'het', 'een', 'en', 'wij', 'jij', 'met', 'voor', 'van', 'zijn', 'ons'],
+};
+/** Language the posting is written in (by stop-word frequency). Null when too short to tell. */
+export function postingLanguage(text: string): string | null {
+  const words = (text || '').toLowerCase().slice(0, 4000).split(/[^a-zà-ÿ]+/).filter(Boolean);
+  if (words.length < 40) return null;
+  let best: [string, number] | null = null;
+  for (const [lang, sw] of Object.entries(STOP)) {
+    const set = new Set(sw);
+    const n = words.filter((w) => set.has(w)).length;
+    if (!best || n > best[1]) best = [lang, n];
+  }
+  return best && best[1] / words.length > 0.04 ? best[0] : null;
+}
+const LANG_WORDS: Record<string, string> = {
+  english: 'english|anglais', french: 'french|français|francais', spanish: 'spanish|espagnol|español', german: 'german|allemand|deutsch',
+  italian: 'italian|italien|italiano', portuguese: 'portuguese|portugais|português', dutch: 'dutch|néerlandais|neerlandais',
+};
+const REQ_CUE = /(required|requis|indispensable|obligatoire|must|mandatory|fluent|fluency|courant|native|natif|bilingue|bilingual|ma[iî]trise|business level|professional (working )?proficiency|excellent|parfait|c1|c2)/i;
+/** Languages the posting explicitly requires (a language named in a sentence that also carries a requirement cue). */
+export function requiredLanguages(text: string): string[] {
+  const out = new Set<string>();
+  for (const sentence of (text || '').split(/[.\n•;!?]+/)) {
+    if (!REQ_CUE.test(sentence)) continue;
+    for (const [lang, words] of Object.entries(LANG_WORDS)) if (new RegExp(`\\b(${words})\\b`, 'i').test(sentence)) out.add(lang);
+  }
+  return [...out];
+}

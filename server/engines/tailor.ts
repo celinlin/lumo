@@ -32,7 +32,7 @@ export function masterSettings(w: WritingPrefs, lang: Locale): CvSettings {
 const VERB_UPGRADES: [RegExp, string, string][] = [
   [/^participation (à|a) /i, 'Contribution à ', 'fr'],
   [/^aide (à|a) (la |l')?/i, 'Contribution à $2', 'fr'],
-  [/^en charge de (la |l'|du |des )?/i, 'Gestion $1', 'fr'],
+  [/^en charge (de la |de l'|du |des |de )/i, 'Gestion $1', 'fr'],
   [/^responsable (de la|du|des|de l') /i, 'Pilotage $1 ', 'fr'],
   [/^j'ai (travaillé sur|participé à) /i, 'Contribution à ', 'fr'],
   [/^worked on /i, 'Contributed to ', 'en'],
@@ -133,7 +133,7 @@ export async function tailorCv(p: Passport, job: Job, w: WritingPrefs, lang: Loc
   }
 
   // 3. Hide least relevant experiences for 1-page CVs with many entries (hidden in this version only)
-  if (w.cvLength === 1 && base.experiences.length > 4) {
+  if (targetPages(p, w) === 1 && base.experiences.length > 4) {
     const low = scored.filter((x) => x.s === 0).slice(-(base.experiences.length - 4));
     for (const { e } of low) push({ kind: 'removed', section: 'experience', path: `exp.${e.id}.hidden`, prev: false, value: true, before: `${e.title} · ${e.company}`, reason: L('Peu liée au poste : masquée pour tenir sur une page. Elle reste dans ton CV maître.', 'Unrelated to the role: hidden to fit one page. It stays in your master CV.') });
   }
@@ -174,7 +174,44 @@ export async function tailorCv(p: Passport, job: Job, w: WritingPrefs, lang: Loc
   const jobLang = detectLang(job.descriptionText);
   if (w.appLanguage === 'auto' && jobLang !== lang) notes.push(L(`L'annonce est en ${jobLang === 'en' ? 'anglais' : 'français'}. ${ai.available ? '' : 'La traduction automatique nécessite un modèle IA configuré.'}`, `The posting is in ${jobLang === 'en' ? 'English' : 'French'}. ${ai.available ? '' : 'Automatic translation requires a configured AI model.'}`));
 
-  return { doc: { settings, base, changes }, engine: ai.available ? 'ai' : 'local-engine', notes };
+  // What the CV now puts forward (used for the one-sentence summary shown to the user).
+  const focus = matchedSkills.slice(0, 2).map((s) => candCanon.get(s) || s);
+  return { doc: { settings, base, changes, focus } as CvDocument, engine: ai.available ? 'ai' : 'local-engine', notes };
+}
+
+/** Juniors (under ~3 years of experience) get a one-page CV whatever the preference. */
+export function targetPages(p: Passport, w: Pick<WritingPrefs, 'cvLength'>): 1 | 2 {
+  const months = p.experiences.reduce((n, e) => {
+    const a = Date.parse(`${(e.start || '').slice(0, 7)}-01`);
+    const b = e.current || !e.end ? Date.now() : Date.parse(`${e.end.slice(0, 7)}-01`);
+    return n + (Number.isFinite(a) && Number.isFinite(b) && b > a ? (b - a) / 2.63e9 : 6);
+  }, 0);
+  return months < 36 ? 1 : w.cvLength;
+}
+
+/**
+ * One plain sentence describing what changed, from the changes the user kept.
+ * « J'ai mis en avant ton expérience en gestion de projet et adapté le vocabulaire au poste. »
+ */
+export function summarizeChanges(changes: Change[], lang: Locale, focus: string[] = []): string {
+  const kept = changes.filter((c) => c.status !== 'rejected');
+  const fr = lang === 'fr';
+  if (!kept.length) return fr ? 'Ton CV maître colle déjà au poste : je n\'ai rien changé.' : 'Your master CV already fits this role: I left it as is.';
+  const parts: string[] = [];
+  const has = (f: (c: Change) => boolean) => kept.some(f);
+  const lowerSkills = focus.map((x) => (x.length <= 4 ? x.toUpperCase() : x.toLowerCase()));
+  if (lowerSkills.length && has((c) => c.path === 'skills' || c.path === 'header.headline' || c.path === 'order.experiences'))
+    parts.push(fr ? `mis en avant ton expérience en ${lowerSkills.join(' et ')}` : `put your ${lowerSkills.join(' and ')} experience up front`);
+  else if (has((c) => c.path === 'order.experiences')) parts.push(fr ? 'placé ton expérience la plus proche du poste en premier' : 'moved your most relevant role to the top');
+  if (has((c) => c.kind === 'rephrased' && !!c.path?.startsWith('exp.'))) parts.push(fr ? 'adapté le vocabulaire au poste' : 'matched the wording to the posting');
+  else if (has((c) => c.kind === 'moved' && !!c.path?.startsWith('exp.'))) parts.push(fr ? 'remonté tes réalisations les plus utiles' : 'put your most useful achievements first');
+  if (has((c) => c.path === 'summary')) parts.push(fr ? 'resserré ton profil sur ce poste' : 'focused your profile on this role');
+  const hidden = kept.filter((c) => c.kind === 'removed').length;
+  if (hidden) parts.push(fr ? `masqué ${hidden} expérience${hidden > 1 ? 's' : ''} sans lien pour tenir sur une page` : `hid ${hidden} unrelated role${hidden > 1 ? 's' : ''} to fit one page`);
+  if (!parts.length) parts.push(fr ? 'ajusté l\'ordre de quelques éléments' : 'reordered a few items');
+  const last = parts.pop()!;
+  const body = parts.length ? `${parts.join(', ')} ${fr ? 'et' : 'and'} ${last}` : last;
+  return fr ? `J'ai ${body}.` : `I ${body}.`;
 }
 
 export function detectLang(text: string): Locale {
