@@ -72,14 +72,19 @@
   html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
   body {
     @apply bg-bg text-ink font-sans antialiased;
-    font-feature-settings: 'cv11', 'ss01', 'ss03';
     overflow-x: hidden;
     /* Paper grain: a barely-there texture that keeps oat from feeling like a flat SaaS background. */
     background-image: var(--grain);
   }
-  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  h1, h2, h3, h4 { @apply font-display; letter-spacing: 0; }
+  /* Big titles: Antonio uppercase, tight leading. */
+  h1, h2 { text-transform: uppercase; line-height: 0.95; }
+  /* Accent words inside titles keep the title face; only their colour changes. */
+  :is(h1, h2, h3, .font-display) :is(.font-serif, .serif-accent) { font-family: inherit; font-style: normal; font-weight: inherit; }
+  /* Jost ships no italic here: never fake-slant it. */
+  .font-serif, .font-serif.italic { font-style: normal; }
+  .font-mono { font-feature-settings: 'zero' 0; }
   ::selection { background: rgb(var(--lime)); color: rgb(var(--lime-ink)); }
-  h1, h2, h3, .font-display { font-variation-settings: 'wdth' 100, 'opsz' 48; }
   :focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: 2px; border-radius: 10px; }
   button { -webkit-tap-highlight-color: transparent; }
   input, textarea, select { font: inherit; }
@@ -87,10 +92,12 @@
 }
 
 @layer components {
+  /* Wordmark: Antonio 700, uppercase. */
+  .font-wordmark { font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em; }
   .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10; }
-  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.16em] text-muted; }
-  .display-xl { @apply font-display font-extrabold tracking-[-0.04em] leading-[0.92]; }
-  .serif-accent { @apply font-serif italic font-normal tracking-[-0.01em]; }
+  .eyebrow { @apply font-mono text-[11px] font-normal uppercase tracking-[0.12em] text-muted; }
+  .display-xl { @apply font-display font-extrabold tracking-[-0.005em] leading-[0.92]; }
+  .serif-accent { @apply font-serif font-normal; }
   .card { @apply rounded-[18px] bg-surface border border-ink/12; }
   .hairline { @apply border-ink/12; }
   /* Paper-like input: no glow, a firm bordeaux edge on focus. */
@@ -169,3 +176,20 @@
 .mascot--wait .mascot-think { animation: m-pop 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
 .mascot--blocked .mascot-drop { animation: m-drop 1.8s ease-in infinite; }
 .mascot--response .mascot-notice { animation: m-pop .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* ---------- Lumo the octopus: glowing orange aura + gentle breathing ---------- */
+.octo-aura {
+  position: absolute;
+  inset: 2% -2% 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 120, 56, 0.9), rgba(255, 122, 61, 0.55) 50%, rgba(255, 160, 100, 0.16) 80%, transparent);
+  pointer-events: none;
+}
+:root[data-theme='dark'] .octo-aura { background: radial-gradient(closest-side, rgba(255, 120, 56, 0.75), rgba(255, 110, 50, 0.4) 50%, rgba(255, 120, 60, 0.1) 80%, transparent); }
+.octo-body { transform-origin: 50% 82%; }
+@media (prefers-reduced-motion: no-preference) {
+  .octo-alive .octo-aura { animation: octo-glow 4.2s ease-in-out infinite; }
+  .octo-alive .octo-body { animation: octo-breathe 4.2s ease-in-out infinite; }
+}
+@keyframes octo-glow { 0%, 100% { opacity: 0.78; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes octo-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.985); } }

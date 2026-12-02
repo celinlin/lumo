@@ -47,7 +47,7 @@ export function SectionHead({ n, title, action, id, kicker }: { n?: string; titl
             {kicker}
           </p>
         )}
-        <h2 id={id} className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] md:text-[28px]">{title}</h2>
+        <h2 id={id} className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.005em] md:text-[28px]">{title}</h2>
       </div>
       {action}
     </div>

@@ -87,7 +87,7 @@ export function Missions({ data }: { data: ProgressResp }) {
           {data.missions.map((m, i) => (
             <li key={m.key}>
               <Link to={m.link} className="group flex items-center gap-4 py-3.5">
-                <span className="w-6 shrink-0 font-serif text-[20px] italic text-accent-ink">{String(i + 1).padStart(2, '0')}</span>
+                <span className="w-6 shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">{String(i + 1).padStart(2, '0')}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold">{t(`progress.mi_${m.key}`, (m.meta as any) || {})}</span>
                   <span className="block text-[13px] text-muted">{t(`progress.mi_${m.key}_d`, (m.meta as any) || {})}</span>
@@ -137,7 +137,7 @@ function fmtMinutes(min: number, t: (k: string, v?: any) => string) {
 }
 const plr = (t: (k: string) => string, key: string, n: number) => t(`progress.${key}_${n === 1 ? '1' : 'n'}`);
 const Big = ({ n, className }: { n: React.ReactNode; className?: string }) => (
-  <p className={clsx('font-display text-[76px] font-extrabold leading-[0.85] tracking-[-0.05em] tabular md:text-[112px]', className)}>{n}</p>
+  <p className={clsx('font-display text-[76px] font-extrabold leading-[0.85] tracking-[-0.005em] tabular md:text-[112px]', className)}>{n}</p>
 );
 
 export function RecapStory() {
@@ -215,7 +215,7 @@ export function RecapStory() {
                   <div><Big n={r.responses} /><p className="mt-3 font-display text-[19px] font-bold">{plr(t, 'r_responses', r.responses)}</p></div>
                   <div><Big n={r.interviews} /><p className="mt-3 font-display text-[19px] font-bold">{plr(t, 'r_interviews', r.interviews)}</p></div>
                   <div>
-                    <p className="font-display text-[52px] font-extrabold leading-none tracking-[-0.04em] tabular md:text-[64px]">{fmtMinutes(r.timeSaved.minutes, t)}</p>
+                    <p className="font-display text-[52px] font-extrabold leading-none tracking-[-0.005em] tabular md:text-[64px]">{fmtMinutes(r.timeSaved.minutes, t)}</p>
                     <p className="mt-3 font-display text-[19px] font-bold">{t('progress.r_time')} <span className="ml-1 rounded-full border border-current px-2 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide">{t('common.estimate')}</span></p>
                     <p className="mt-2 text-[12.5px] opacity-80">{t('progress.r_timeEstimate', { a: r.timeSaved.formula.perDossier, b: r.timeSaved.formula.perSubmission, c: r.timeSaved.formula.perScreened })}</p>
                   </div>

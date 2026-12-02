@@ -187,7 +187,7 @@ export default function Onboarding() {
             <motion.section key={`${step}-${!!draft}`} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }} aria-labelledby={`step-${step}`}>
               {step === 1 && (
                 <div>
-                  <h1 id="step-1" className="font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[56px]">
+                  <h1 id="step-1" className="font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.005em] sm:text-[56px]">
                     {t('onboarding.helloA')} <span className="font-serif font-medium italic text-accent-ink">{t('onboarding.helloB')}</span>
                   </h1>
                   <p className="mt-4 max-w-md text-[16px] leading-relaxed text-muted">{t('onboarding.welcomeBody')}</p>
@@ -214,7 +214,7 @@ export default function Onboarding() {
 
               {step === 2 && (
                 <div>
-                  <h1 id="step-2" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.goalTitle')}</h1>
+                  <h1 id="step-2" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.005em] sm:text-[44px]">{t('onboarding.goalTitle')}</h1>
                   <div role="radiogroup" aria-label={t('onboarding.goalTitle')} className="mt-6 border-t border-ink/15">
                     {GOALS.map((g, i) => {
                       const on = goal === g;
@@ -243,7 +243,7 @@ export default function Onboarding() {
 
               {step === 3 && (
                 <div>
-                  <h1 id="step-3" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">
+                  <h1 id="step-3" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.005em] sm:text-[44px]">
                     {draft ? t('onboarding.reviewTitle') : t('onboarding.importTitle')}
                   </h1>
                   {!draft && !reading && <p className="mt-3 text-[15px] text-muted">{t('onboarding.importWhy')}</p>}
@@ -263,7 +263,7 @@ export default function Onboarding() {
 
               {step === 4 && (
                 <div>
-                  <h1 id="step-4" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.prefsTitle')}</h1>
+                  <h1 id="step-4" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.005em] sm:text-[44px]">{t('onboarding.prefsTitle')}</h1>
                   <p className="mt-3 text-[15px] text-muted">{t('onboarding.prefsWhy')}</p>
                   <div className="mt-4"><PreferencesForm value={prefs} onChange={patchPrefs} part="essentials" /></div>
                   <Fold label={t('onboarding.moreCriteria')}><PreferencesForm value={prefs} onChange={patchPrefs} part="more" /></Fold>
@@ -272,7 +272,7 @@ export default function Onboarding() {
 
               {step === 5 && (
                 <div>
-                  <h1 id="step-5" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.styleTitle')}</h1>
+                  <h1 id="step-5" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.005em] sm:text-[44px]">{t('onboarding.styleTitle')}</h1>
                   <p className="mt-3 text-[15px] text-muted">{t('onboarding.styleWhy')}</p>
                   <div className="mt-6"><StyleCards value={writing.style} onChange={(style) => patchWriting({ style })} /></div>
                   <Fold label={t('onboarding.samplesFold')}><SamplesEditor samples={writing.samples} onSaved={setWriting} /></Fold>
@@ -281,7 +281,7 @@ export default function Onboarding() {
 
               {step === 6 && (
                 <div>
-                  <h1 id="step-6" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.appTitle')}</h1>
+                  <h1 id="step-6" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.005em] sm:text-[44px]">{t('onboarding.appTitle')}</h1>
                   <div className="mt-6 rounded-[22px] bg-plum p-6 text-on-plum">
                     <p className="font-display text-[24px] font-extrabold leading-tight">{t('onboarding.consentTitle')}</p>
                     <p className="mt-2 text-[15px] leading-relaxed opacity-80">{t('onboarding.consentBody')}</p>
@@ -337,7 +337,7 @@ function FirstSelection() {
           </motion.div>
         ))}
       </div>
-      <h1 id="step-7" className="mt-4 font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">
+      <h1 id="step-7" className="mt-4 font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.005em] sm:text-[44px]">
         {t('onboarding.firstTitleA')} <span className="font-serif font-medium italic text-accent-ink">{t('onboarding.firstTitleB')}</span>
       </h1>
       <p className="mt-3 max-w-sm text-[15.5px] leading-relaxed text-muted">{t('onboarding.firstBody')}</p>

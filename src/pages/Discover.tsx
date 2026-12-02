@@ -300,7 +300,7 @@ export default function Discover() {
   const emptyBlock = (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <Mascot pose={sessionDone ? 'wave' : error ? 'blocked' : 'rest'} size={150} />
-      <p className="mt-4 font-display text-[22px] font-extrabold tracking-[-0.02em]">{error ? t('discover.errorLine') : sessionDone ? t('discover.lumoDone') : t('discover.emptyTitle')}</p>
+      <p className="mt-4 font-display text-[22px] font-extrabold tracking-[-0.005em]">{error ? t('discover.errorLine') : sessionDone ? t('discover.lumoDone') : t('discover.emptyTitle')}</p>
       <p className="mt-2 max-w-xs text-[14.5px] leading-relaxed text-muted">{error ? '' : sessionDone ? t('discover.lumoDoneHint') : t('discover.emptyBody')}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {error ? (
@@ -331,7 +331,7 @@ export default function Discover() {
             <Mascot pose={pose} size={58} className="-ml-1 shrink-0" />
             <div className="min-w-0">
               <p className="eyebrow">{name ? t('discover.hello', { name }) : t('discover.helloNoName')}</p>
-              <h1 id="drop-title" className="mt-0.5 font-display text-[21px] font-extrabold leading-[1.1] tracking-[-0.025em]">{headline(false)}</h1>
+              <h1 id="drop-title" className="mt-0.5 font-display text-[21px] font-extrabold leading-[1.1] tracking-[-0.005em]">{headline(false)}</h1>
             </div>
           </div>
 
@@ -340,7 +340,7 @@ export default function Discover() {
             <Mascot pose={pose} size={176} sticker className="-ml-3" />
             <p className="eyebrow mt-6">{t('discover.eyebrow')} · {fmtDate(new Date().toISOString(), locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             <p className="mt-3 text-[15px] font-semibold text-muted">{name ? t('discover.hello', { name }) : t('discover.helloNoName')}</p>
-            <h1 aria-hidden className={clsx('mt-1 font-display font-extrabold leading-[0.98] tracking-[-0.035em]', view === 'cards' ? 'text-[54px]' : 'text-[40px]')}>{headline(true)}</h1>
+            <h1 aria-hidden className={clsx('mt-1 font-display font-extrabold leading-[0.98] tracking-[-0.005em]', view === 'cards' ? 'text-[54px]' : 'text-[40px]')}>{headline(true)}</h1>
             {!nothing && !sessionDone && !error && data && <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink/75">{t('discover.lumoHint')}</p>}
           </div>
 

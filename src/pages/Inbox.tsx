@@ -53,7 +53,7 @@ export default function Inbox() {
       <header className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4 border-b border-line pb-6 md:pb-8">
         <div className="min-w-0">
           <p className="eyebrow mb-3">{t('inbox.eyebrow')}</p>
-          <h1 className="max-w-[20ch] font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] md:text-[46px]">{t('inbox.title')}</h1>
+          <h1 className="max-w-[20ch] font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.005em] md:text-[46px]">{t('inbox.title')}</h1>
           <p className="mt-3 max-w-xl text-[15px] text-muted">{t('inbox.intro')}</p>
           <a href="/api/calendar.ics" className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent-ink hover:underline"><Icon name="calendar" size={15} />{t('inbox.calendar')}</a>
         </div>

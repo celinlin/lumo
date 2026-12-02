@@ -63,7 +63,7 @@ export default function Profile() {
             <span className="h-px w-10 bg-ink/25" />
             <span className="tabular">{t('profile.filled', { n: p.completeness.score })}</span>
           </p>
-          <h1 className="font-display text-[44px] font-extrabold leading-[0.95] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[72px]">{name}</h1>
+          <h1 className="font-display text-[44px] font-extrabold leading-[0.95] tracking-[-0.005em] [overflow-wrap:anywhere] sm:text-[72px]">{name}</h1>
           <p className="mt-3 font-serif text-[22px] italic leading-snug text-ink/75 sm:text-[28px]">{pr.headline || <button className="text-muted underline decoration-dotted underline-offset-4" onClick={() => setSheet('contact')}>{t('profile.headlineHint')}</button>}</p>
           <div className="mt-4 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuenow={p.completeness.score} aria-valuemin={0} aria-valuemax={100} aria-label={t('profile.filled', { n: p.completeness.score })}>
             <div className="h-full rounded-full bg-ochre transition-all duration-700" style={{ width: `${p.completeness.score}%` }} />
@@ -89,8 +89,8 @@ export default function Profile() {
       </header>
 
       {/* ── Body: main column + side rail ── */}
-      <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="space-y-14">
+      <div className="mt-14 grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-14">
           <section aria-labelledby="sum-t">
             <SectionHead n="01" id="sum-t" title={t('profile.summary')} action={<TextAction onClick={() => setSheet('contact')}>{t('common.edit')}</TextAction>} />
             {pr.summary ? (
@@ -113,12 +113,12 @@ export default function Profile() {
             ) : (
               <ol className="relative">
                 {p.experiences.map((e, i) => (
-                  <li key={e.id} className="grid grid-cols-[76px_1fr] gap-4 border-b border-ink/10 last:border-0 sm:grid-cols-[110px_1fr]">
+                  <li key={e.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-4 border-b border-ink/10 last:border-0 sm:grid-cols-[110px_minmax(0,1fr)]">
                     <div className="pt-5 text-[12px] font-semibold leading-tight text-muted tabular">
                       <span className="block">{fmt(e.start)}</span>
                       <span className="block">{e.current ? <span className="text-accent-ink">{t('profile.present')}</span> : fmt(e.end)}</span>
                     </div>
-                    <button onClick={() => setExp({ i, v: e })} className="group -mx-2 rounded-[14px] px-2 py-4 text-left transition hover:bg-ink/[0.035]">
+                    <button onClick={() => setExp({ i, v: e })} className="group min-w-0 rounded-[14px] py-4 text-left transition hover:bg-ink/[0.035]">
                       <p className="font-display text-[19px] font-bold leading-snug">{e.title}</p>
                       <p className="text-[14px] font-medium text-muted">{e.company}{e.location ? ` · ${e.location}` : ''}</p>
                       {e.achievements.length > 0 && (

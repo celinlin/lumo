@@ -29,14 +29,14 @@ function SidePanel() {
     <aside className="relative hidden overflow-hidden bg-plum text-on-plum lg:flex lg:flex-col lg:justify-between lg:p-12">
       <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2 font-wordmark text-[28px] leading-none text-on-plum">
         <AgentMark state="idle" size={32} label="" />
-        {BRAND.name.toLowerCase()}
+        {BRAND.name.toUpperCase()}
       </Link>
       <div className="relative mx-auto my-8 grid place-items-center" aria-hidden>
         <div className="absolute h-[300px] w-[300px] rounded-full bg-bg/[0.07]" />
         <Mascot pose="wave" size={240} />
       </div>
       <div className="relative z-10">
-        <h2 className="font-display text-[46px] font-extrabold leading-[0.98] tracking-[-0.04em]">
+        <h2 className="font-display text-[46px] font-extrabold leading-[0.98] tracking-[-0.005em]">
           {t('auth.sideTitleA')}<br /><span className="font-serif font-medium italic text-butter">{t('auth.sideTitleB')}</span>
         </h2>
         <p className="mt-4 max-w-sm text-[15.5px] leading-relaxed opacity-80">{t('auth.sideBody')}</p>

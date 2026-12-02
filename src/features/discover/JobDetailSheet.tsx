@@ -37,10 +37,10 @@ function Prov({ kind }: { kind: 'posting' | 'mine' }) {
 function Section({ n, title, prov, children }: { n: string; title: string; prov?: 'posting' | 'mine'; children: ReactNode }) {
   return (
     <section className="grid grid-cols-[28px_1fr] gap-x-3 border-t border-ink/10 py-6">
-      <span className="pt-0.5 font-serif text-[16px] italic text-accent-ink">{n}</span>
+      <span className="pt-0.5 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">{n}</span>
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-[19px] font-extrabold tracking-[-0.02em]">{title}</h3>
+          <h3 className="font-display text-[19px] font-extrabold tracking-[-0.005em]">{title}</h3>
           {prov && <Prov kind={prov} />}
         </div>
         {children}
@@ -103,7 +103,7 @@ export function JobDetailSheet({ jobId, onClose, onDecide, preview }: { jobId: s
               </div>
               <Compat score={d.match.score} />
             </div>
-            <h2 className="mt-4 font-display text-[28px] font-extrabold leading-[1.03] tracking-[-0.03em]" style={{ textWrap: 'balance' as any }}>{job.title}</h2>
+            <h2 className="mt-4 font-display text-[28px] font-extrabold leading-[1.03] tracking-[-0.005em]" style={{ textWrap: 'balance' as any }}>{job.title}</h2>
             <p className="mt-2 text-[14px] text-ink/80">
               {metaLine(preview || ({ ...job } as any), locale)}
               <span className="mx-1.5 text-ink/30">/</span>

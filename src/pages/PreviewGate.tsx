@@ -18,7 +18,7 @@ export default function PreviewGate() {
       <div className="w-full max-w-md text-center">
         <Mascot pose="blocked" size={150} sticker className="mx-auto" />
         <p className="eyebrow mt-6">{fr ? 'Aperçu en ligne' : 'Online preview'}</p>
-        <h1 className="mt-3 font-display text-[34px] font-extrabold leading-[1] tracking-[-0.035em]">
+        <h1 className="mt-3 font-display text-[34px] font-extrabold leading-[1] tracking-[-0.005em]">
           {fr ? <>L'appli complète a besoin de <span className="font-serif font-medium italic text-accent-ink">son serveur</span>.</> : <>The full app needs <span className="font-serif font-medium italic text-accent-ink">its server</span>.</>}
         </h1>
         <p className="mt-4 text-[15.5px] leading-relaxed text-muted">

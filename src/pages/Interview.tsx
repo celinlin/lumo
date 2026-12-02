@@ -52,7 +52,7 @@ export default function InterviewPage() {
           <div className="flex items-center gap-4">
             <CompanyLogo name={clean(data.company)} url={data.logoUrl} size={52} />
             <div className="min-w-0">
-              <h1 className="font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.03em] md:text-[46px]">{clean(data.company)}</h1>
+              <h1 className="font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.005em] md:text-[46px]">{clean(data.company)}</h1>
               <p className="mt-1 text-[15px] text-muted">{data.title}</p>
             </div>
           </div>
@@ -77,7 +77,7 @@ export default function InterviewPage() {
                 </section>
                 <section className="bg-surface p-6" aria-labelledby="ask-h">
                   <h2 id="ask-h" className="font-display text-[20px] font-extrabold tracking-tight">{t('interview.ask')}</h2>
-                  <ol className="mt-3 space-y-2.5 text-[14.5px] leading-snug">{p.ask.map((s, i) => <li key={i} className="flex gap-3"><span className="font-serif italic text-accent-ink">{String(i + 1).padStart(2, '0')}</span>{s}</li>)}</ol>
+                  <ol className="mt-3 space-y-2.5 text-[14.5px] leading-snug">{p.ask.map((s, i) => <li key={i} className="flex gap-3"><span className="font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink">{String(i + 1).padStart(2, '0')}</span>{s}</li>)}</ol>
                 </section>
               </div>
 
@@ -146,7 +146,7 @@ function QuestionItem({ q, n, onPractice }: { q: Q; n: number; onPractice: (q: s
   return (
     <li>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-4 py-4 text-left">
-        <span className="w-7 shrink-0 pt-0.5 font-serif text-[19px] italic text-accent-ink">{String(n).padStart(2, '0')}</span>
+        <span className="w-7 shrink-0 pt-0.5 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">{String(n).padStart(2, '0')}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15.5px] font-semibold leading-snug">{q.question}</span>
           <span className="mt-1 block text-[12px] font-medium uppercase tracking-[0.1em] text-muted">{t(`interview.k_${q.kind}`)}</span>

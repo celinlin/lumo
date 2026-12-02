@@ -94,7 +94,7 @@ export default function Apply() {
       <header className="mb-8 grid items-end gap-6 lg:grid-cols-[1fr_auto]">
         <div>
           <p className="eyebrow mb-3">{t('apply.eyebrow')}</p>
-          <h1 className="font-display text-[38px] font-extrabold leading-[0.98] tracking-[-0.035em] sm:text-[52px]">
+          <h1 className="font-display text-[38px] font-extrabold leading-[0.98] tracking-[-0.005em] sm:text-[52px]">
             {readyN ? t('apply.titleA') : t('apply.titleEmptyA')} <span className="font-serif font-medium italic text-accent-ink">{readyN ? t('apply.titleB') : t('apply.titleEmptyB')}</span>
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{readyN ? t('apply.intro') : t('apply.introEmpty')}</p>

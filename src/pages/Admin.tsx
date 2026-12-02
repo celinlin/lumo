@@ -71,7 +71,7 @@ export default function Admin() {
         <section aria-label={t('admin.activeOffers')} className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
           {/* Headline figures as an editorial line, not a grid of tiles */}
           <div>
-            <p className="font-display text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular md:text-[96px]">{o.activeOffers.toLocaleString(locale)}</p>
+            <p className="font-display text-[64px] font-extrabold leading-[0.9] tracking-[-0.005em] tabular md:text-[96px]">{o.activeOffers.toLocaleString(locale)}</p>
             <p className="mt-2 text-[15px] text-muted">
               {t('admin.activeOffers')} · <strong className="text-ink">{o.companies}</strong> {t('admin.companies')} · <strong className="text-ink">{o.duplicatesMerged}</strong> {t('admin.merged')}
             </p>
@@ -97,13 +97,13 @@ export default function Admin() {
       {conns.error ? <ErrorState onRetry={() => conns.reload()} /> : !conns.data ? <Loading /> : (
         <ul className="divide-y divide-ink/10 border-y border-ink/10">
           {conns.data.sources.map((c) => (
-            <li key={c.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 md:grid-cols-[220px_150px_1fr_auto] md:items-baseline">
+            <li key={c.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 lg:grid-cols-[180px_130px_minmax(0,1fr)_auto] lg:items-baseline">
               <p className="font-display text-[17px] font-bold">{c.label}</p>
-              <p className="flex items-center justify-end gap-2 text-[13px] font-semibold md:order-last">
+              <p className="flex items-center justify-end gap-2 text-[13px] font-semibold lg:order-last">
                 <span className={clsx('h-2 w-2 rounded-full', STATUS_DOT[c.status])} aria-hidden />{t(`admin.status_${c.status}`)}
               </p>
               <p className="text-[12.5px] font-semibold uppercase tracking-[0.12em] text-muted">{t(`admin.kind_${c.kind}`)}{c.boards ? ` · ${t('admin.boardsCount', { n: c.boards })}` : ''}</p>
-              <p className="col-span-2 text-[13.5px] leading-relaxed text-muted md:col-span-1">{c.requires}</p>
+              <p className="col-span-2 text-[13.5px] leading-relaxed text-muted lg:col-span-1">{c.requires}</p>
             </li>
           ))}
         </ul>
@@ -115,12 +115,12 @@ export default function Admin() {
       {conns.data && (
         <ul className="divide-y divide-ink/10 border-y border-ink/10">
           {conns.data.apply.map((a) => (
-            <li key={a.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 md:grid-cols-[320px_1fr_auto] md:items-baseline">
+            <li key={a.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 lg:grid-cols-[260px_minmax(0,1fr)_auto] lg:items-baseline">
               <p className="font-semibold">{a.label}</p>
-              <p className="flex items-center justify-end gap-2 text-[13px] font-semibold md:order-last">
+              <p className="flex items-center justify-end gap-2 text-[13px] font-semibold lg:order-last">
                 <span className={clsx('h-2 w-2 rounded-full', STATUS_DOT[a.status])} aria-hidden />{t(`admin.status_${a.status}`)}
               </p>
-              <p className="col-span-2 text-[13.5px] text-muted md:col-span-1">{a.requires}</p>
+              <p className="col-span-2 text-[13.5px] text-muted lg:col-span-1">{a.requires}</p>
             </li>
           ))}
         </ul>
@@ -144,7 +144,7 @@ export default function Admin() {
       </div>
       {boards.error ? <ErrorState onRetry={() => boards.reload()} /> : !boards.data ? <Loading /> : (
         <div role="table" aria-label={t('admin.boards')} className="border-y border-ink/10">
-          <div role="row" className="hidden grid-cols-[1.4fr_1fr_90px_110px_150px_200px] gap-4 border-b border-ink/10 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted md:grid">
+          <div role="row" className="hidden grid-cols-[1.4fr_1fr_90px_110px_150px_200px] gap-4 border-b border-ink/10 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted xl:grid">
             <span role="columnheader">{t('admin.colCompany')}</span><span role="columnheader">{t('admin.colSource')}</span><span role="columnheader" className="text-right">{t('admin.colOffers')}</span>
             <span role="columnheader" className="text-right">{t('admin.col24')}</span><span role="columnheader">{t('admin.colLast')}</span><span role="columnheader" className="text-right">{t('admin.colState')}</span>
           </div>
@@ -159,11 +159,11 @@ export default function Admin() {
       ) : (
         <ol className="mb-16 divide-y divide-ink/10 border-y border-ink/10 text-[13.5px]">
           {runs.data.map((r) => (
-            <li key={r.id} className="grid grid-cols-[1fr_auto] gap-x-4 py-2.5 md:grid-cols-[150px_1fr_1fr_auto]">
+            <li key={r.id} className="grid grid-cols-[1fr_auto] gap-x-4 py-2.5 lg:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
               <span className="text-muted tabular">{relTime(r.startedAt, locale)} · {t(`admin.trigger_${r.trigger}`)}</span>
-              <span className="text-right font-semibold md:order-last">{r.ok === false ? <span className="text-accent-ink">{t('admin.failing')}</span> : r.ok ? `${(r.durationMs || 0) / 1000}s` : '…'}</span>
+              <span className="text-right font-semibold lg:order-last">{r.ok === false ? <span className="text-accent-ink">{t('admin.failing')}</span> : r.ok ? `${(r.durationMs || 0) / 1000}s` : '…'}</span>
               <span className="font-semibold">{r.company || r.connector}</span>
-              <span className={clsx('col-span-2 md:col-span-1', r.error ? 'text-accent-ink' : 'text-muted')}>{r.error || `${r.fetched} lues · +${r.created} · ${r.updated} modif. · ${r.expired} exp.`}</span>
+              <span className={clsx('col-span-2 lg:col-span-1', r.error ? 'text-accent-ink' : 'text-muted')}>{r.error || `${r.fetched} lues · +${r.created} · ${r.updated} modif. · ${r.expired} exp.`}</span>
             </li>
           ))}
         </ol>

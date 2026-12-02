@@ -1,0 +1,106 @@
+// Responsive audit: every route × widths × light/dark.
+// Reports horizontal overflow (px) and the elements that stick out of the viewport.
+// Usage: BASE=http://localhost:5201 node e2e/responsive.mjs [--shots DIR] [--only /app/discover]
+// Needs a server running with DEMO_MODE=true (demo login via POST /api/auth/demo).
+import { chromium } from './pw.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const BASE = process.env.BASE || 'http://localhost:5201';
+const WIDTHS = (process.env.WIDTHS || '320,375,390,768,1024,1440').split(',').map(Number);
+const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
+const argv = process.argv.slice(2);
+const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
+const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
+if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
+
+const PUBLIC = ['/', '/login', '/signup'];
+const PRIVATE = ['/onboarding', '/app/discover', '/app/apply', '/app/apply/:id', '/app/studio/master', '/app/activity', '/app/activity?view=progress', '/app/inbox', '/app/profile', '/app/settings', '/app/admin'];
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ deviceScaleFactor: 1 });
+const req = ctx.request;
+const h = { 'x-requested-with': 'lumo', 'content-type': 'application/json' };
+
+// Demo session (cookie is shared with pages of this context).
+const login = await req.post(`${BASE}/api/auth/demo`, { headers: h });
+if (!login.ok()) { console.error('demo login failed', login.status(), await login.text()); process.exit(2); }
+
+// An application id for /app/apply/:id — reuse one, or like the first discover card (live submissions stay off in tests).
+let appId = (await (await req.get(`${BASE}/api/applications`)).json())?.[0]?.id;
+if (!appId) {
+  const d = await (await req.get(`${BASE}/api/discover`)).json();
+  const job = d?.cards?.[0];
+  if (job) appId = (await (await req.post(`${BASE}/api/swipe`, { headers: h, data: { jobId: job.id, action: 'like' } })).json())?.applicationId;
+}
+
+if (!appId) { console.error('could not get an application id (rate limited or no jobs?)'); process.exit(2); }
+
+const routes = [...PUBLIC, ...PRIVATE].map((r) => r.replace(':id', appId || 'missing')).filter((r) => !only || r === only);
+
+function audit() {
+  const vw = document.documentElement.clientWidth;
+  const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - vw;
+  // An element is only a problem if no ancestor clips or scrolls it horizontally.
+  const clipped = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ox = getComputedStyle(p).overflowX;
+      if (ox !== 'visible') return true;
+    }
+    return false;
+  };
+  const offenders = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.position === 'fixed' && r.right <= vw + 1) continue;
+    if ((r.right > vw + 1 || r.left < -1) && !clipped(el)) {
+      const name = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 4).join('.') : '');
+      offenders.push({ el: name.slice(0, 120), left: Math.round(r.left), right: Math.round(r.right), text: (el.textContent || '').trim().slice(0, 40) });
+    }
+  }
+  // Keep the outermost offenders only (children of an offender are noise).
+  const outer = offenders.filter((o, i) => i === 0 || !offenders.slice(0, i).some((p) => p.left <= o.left && p.right >= o.right && p.text.includes(o.text)));
+  // Small tap targets (informational).
+  let small = 0;
+  for (const el of document.querySelectorAll('a[href],button,[role=button],input[type=checkbox],input[type=radio],select')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height && r.width < 32 && r.height < 32 && !el.closest('[aria-hidden=true]')) small++;
+  }
+  return { vw, overflow, offenders: outer.slice(0, 6), small };
+}
+
+let failures = 0;
+const rows = [];
+for (const scheme of SCHEMES) {
+  for (const w of WIDTHS) {
+    const page = await ctx.newPage();
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: w, height: w < 768 ? 800 : 900 });
+    for (const r of routes) {
+      try {
+        await page.goto(BASE + r, { waitUntil: 'networkidle', timeout: 20000 });
+      } catch {
+        await page.waitForTimeout(500);
+      }
+      await page.waitForTimeout(250);
+      const res = await page.evaluate(audit);
+      const final = new URL(page.url()).pathname;
+      // A private route that bounced to /login means the session was lost: that is a failure, not a pass.
+      const lost = !PUBLIC.includes(r) && r !== '/onboarding' && final === '/login';
+      const bad = res.overflow > 0 || res.offenders.length > 0 || lost;
+      if (bad) failures++;
+      rows.push({ scheme, w, r, ...res, bad, final });
+      console.log(`${bad ? 'FAIL' : ' ok '} ${scheme.padEnd(5)} ${String(w).padStart(4)} ${r.padEnd(30)} overflow=${res.overflow}px small-targets=${res.small}${rows.at(-1).final !== r.split("?")[0] ? ` → ${rows.at(-1).final}` : ""}`);
+      if (bad) for (const o of res.offenders) console.log(`       ↳ ${o.el} [${o.left}…${o.right}] "${o.text}"`);
+      if (shotsDir && (bad || process.env.ALL_SHOTS)) {
+        await page.screenshot({ path: path.join(shotsDir, `${scheme}-${w}-${r.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: true });
+      }
+    }
+    await page.close();
+  }
+}
+await browser.close();
+console.log(`\n${rows.length} checks, ${failures} with horizontal overflow.`);
+process.exit(failures ? 1 : 0);

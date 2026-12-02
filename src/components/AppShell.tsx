@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
 import { useT } from '@/i18n';
 import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
+import { prefetchProps, prefetchRoute } from '@/lib/prefetch';
 import { Icon } from './Icon';
 import { AgentMark } from './Agent';
 import { BRAND } from '@shared/brand';
@@ -35,7 +36,7 @@ export function Wordmark({ className, mark = true }: { className?: string; mark?
   return (
     <span className={clsx('inline-flex items-center gap-1.5 font-wordmark text-[26px] leading-none tracking-[-0.01em] text-ink', className)}>
       {mark && <AgentMark state="idle" size={30} label="" />}
-      <span className="-mt-0.5">{BRAND.name.toLowerCase()}</span>
+      <span className="-mt-0.5">{BRAND.name.toUpperCase()}</span>
     </span>
   );
 }
@@ -53,6 +54,16 @@ function useIsAdmin(enabled: boolean) {
 }
 
 export function AppShell() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 6);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    // Warm the other spaces' code once the current screen is idle: switching tabs is then instant.
+    const ric: (cb: () => void) => number = (window as any).requestIdleCallback || ((cb: () => void) => window.setTimeout(cb, 1200));
+    const id = ric(() => NAV.forEach((n) => prefetchRoute(n.to)));
+    return () => { window.removeEventListener('scroll', on); (window as any).cancelIdleCallback?.(id); };
+  }, []);
   const t = useT();
   const { me } = useSession();
   const loc = useLocation();
@@ -90,6 +101,7 @@ export function AppShell() {
         <nav className="mt-6 flex flex-1 flex-col gap-1 px-3" aria-label={t('common.menu')}>
           {NAV.map((n) => (
             <NavLink
+              {...prefetchProps(n.to)}
               key={n.to}
               to={n.to}
               title={collapsed ? t(`common.${n.key}`) : undefined}
@@ -122,7 +134,7 @@ export function AppShell() {
             <Link to="/app/activity" className="group flex items-center gap-3 rounded-[16px] border border-ink/12 bg-surface p-3 transition hover:border-ink/30">
               <AgentMark state={agentState} size={36} label="" />
               <span className="min-w-0">
-                <span className="block font-wordmark text-[13px] leading-none text-ink/60">{BRAND.agentName.toLowerCase()}</span>
+                <span className="block font-wordmark text-[13px] leading-none text-ink/60">{BRAND.agentName.toUpperCase()}</span>
                 <span className="mt-1 block truncate text-[13.5px] font-semibold">{agentText}</span>
               </span>
             </Link>
@@ -131,7 +143,7 @@ export function AppShell() {
       </aside>
 
       {/* ── Mobile top bar ── */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-ink/10 bg-bg/95 px-4 backdrop-blur md:hidden">
+      <header className={clsx('sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 transition-[background-color,border-color] duration-200 md:hidden', scrolled ? 'border-ink/10 bg-bg/85 backdrop-blur-md' : 'border-transparent bg-bg')}>
         <Link to="/app/discover" aria-label={BRAND.name}><Wordmark className="text-[23px]" /></Link>
         <Link to="/app/activity" className="flex max-w-[60%] items-center gap-2 rounded-full border border-ink/12 bg-surface py-1 pl-1 pr-3" aria-label={agentText}>
           <AgentMark state={agentState} size={26} label="" />
@@ -146,18 +158,17 @@ export function AppShell() {
       )}
 
       <main id="main" className={clsx('pb-[calc(96px+env(safe-area-inset-bottom))] transition-[padding] duration-300 md:pb-12', collapsed ? 'md:pl-[78px]' : 'md:pl-[236px]')}>
-        <AnimatePresence mode="wait">
-          <motion.div key={section} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -4 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+        {/* No exit animation: the next page mounts immediately and fades in (≤160 ms) — no waiting between screens. */}
+        <motion.div key={section} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}>
+          <Outlet />
+        </motion.div>
       </main>
 
       {/* ── Mobile bottom bar — thumb zone ── */}
       <nav aria-label={t('common.menu')} className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-bg/95 backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-3 pb-1 pt-2">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} className={({ isActive }) => clsx('relative flex h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-[11.5px] font-semibold transition-colors', isActive ? 'text-ink' : 'text-ink/55')}>
+            <NavLink key={n.to} to={n.to} {...prefetchProps(n.to)} className={({ isActive }) => clsx('relative flex h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-[11.5px] font-semibold transition-colors', isActive ? 'text-ink' : 'text-ink/55')}>
               {({ isActive }) => (
                 <>
                   <span className={clsx('grid h-8 w-14 place-items-center rounded-full transition-all duration-200', isActive ? 'bg-ink text-bg' : '')}>
@@ -182,7 +193,7 @@ export function Page({ title, eyebrow, actions, children, wide, intro }: { title
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 md:mb-10">
         <div className="min-w-0">
           {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
-          <h1 className="font-display text-[34px] font-extrabold leading-[0.98] tracking-[-0.035em] md:text-[52px]">{title}</h1>
+          <h1 className="font-display text-[34px] font-extrabold leading-[0.98] tracking-[-0.005em] md:text-[52px]">{title}</h1>
           {intro && <div className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-muted">{intro}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

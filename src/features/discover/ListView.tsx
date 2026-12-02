@@ -19,7 +19,7 @@ export function OfferRow({ card, index, onOpen, onDecide, busy }: { card: Card; 
   return (
     <li className="group grid grid-cols-[auto_1fr_auto] gap-x-4 gap-y-2 py-5">
       {index != null ? (
-        <span className="pt-1 font-serif text-[18px] italic text-accent-ink tabular">{String(index + 1).padStart(2, '0')}</span>
+        <span className="pt-1 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">{String(index + 1).padStart(2, '0')}</span>
       ) : (
         <CompanyLogo name={company} url={card.company.logoUrl} size={40} className="!rounded-[12px]" />
       )}
@@ -29,7 +29,7 @@ export function OfferRow({ card, index, onOpen, onDecide, busy }: { card: Card; 
           <span className="font-normal"> · {relTime(card.publishedAt || card.lastCheckedAt, locale)}</span>
           {card.isDemo && <span className="ml-2 rounded-full border border-ink/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">{t('discover.demo')}</span>}
         </p>
-        <p className="mt-0.5 font-display text-[19px] font-extrabold leading-tight tracking-[-0.02em] group-hover:text-accent-ink">{card.title}</p>
+        <p className="mt-0.5 font-display text-[19px] font-extrabold leading-tight tracking-[-0.005em] group-hover:text-accent-ink">{card.title}</p>
         <p className="mt-1 truncate text-[13px] text-ink/70">
           {metaLine(card, locale)}
           {salary && <span className="font-semibold text-ink"> · {salary}</span>}

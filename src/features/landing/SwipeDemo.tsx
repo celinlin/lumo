@@ -44,7 +44,7 @@ function Card({ i, top, onDecide }: { i: number; top: boolean; onDecide: (d: 'li
           <span className="text-[14px] font-semibold">{c.company}</span>
           <span className="rounded-full border border-ink/20 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink/70">{t('landing.demoLabel')}</span>
         </div>
-        <h3 className="mt-6 font-display text-[27px] font-extrabold leading-[1.02] tracking-[-0.03em]">{c.title[locale]}</h3>
+        <h3 className="mt-6 font-display text-[27px] font-extrabold leading-[1.02] tracking-[-0.005em]">{c.title[locale]}</h3>
         <p className="mt-2 text-[13.5px] text-ink/75">{c.meta[locale]}{c.pay ? ` · ${c.pay}` : ''}</p>
         <motion.span style={{ opacity: like }} className="absolute right-4 top-14 rotate-[8deg] rounded-[10px] border-2 border-accent px-2.5 py-1 font-display text-[15px] font-extrabold uppercase text-accent-ink">{t('landing.demoLike')}</motion.span>
         <motion.span style={{ opacity: pass }} className="absolute left-4 top-14 -rotate-[8deg] rounded-[10px] border-2 border-ink/60 px-2.5 py-1 font-display text-[15px] font-extrabold uppercase text-ink/70">{t('landing.demoPass')}</motion.span>

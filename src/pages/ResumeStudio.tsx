@@ -157,7 +157,7 @@ export default function ResumeStudio() {
             <Link to="/app/profile" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('studio.backToProfile')}</Link>
           )}
           <p className="eyebrow">{t('studio.eyebrow')}</p>
-          <h1 className="mt-1 truncate font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.035em] md:text-[44px]">{isMaster ? t('studio.masterTitle') : data.job ? `${data.job.company} · ${data.job.title}` : data.title}</h1>
+          <h1 className="mt-1 truncate font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.005em] md:text-[44px]">{isMaster ? t('studio.masterTitle') : data.job ? `${data.job.company} · ${data.job.title}` : data.title}</h1>
           <p className="mt-1 max-w-2xl text-[13.5px] text-muted">{locked ? t('studio.locked') : isMaster ? t('studio.masterNote') : t('studio.tailoredNote', { company: data.job?.company || '' })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

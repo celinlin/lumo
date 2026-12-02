@@ -257,7 +257,7 @@ export function EmptyState({ title, body, action, art, pose = 'rest' }: { title:
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <div className="mb-4">{art ?? <Mascot pose={pose} size={132} />}</div>
-      <h3 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">{title}</h3>
+      <h3 className="font-display text-[22px] font-extrabold tracking-[-0.005em]">{title}</h3>
       {body && <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-muted">{body}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
@@ -374,7 +374,7 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
         <div className="fixed inset-0 z-50 grid place-items-end p-3 sm:place-items-center">
           <motion.div className="absolute inset-0 bg-ink/35" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="paper relative w-full max-w-lg rounded-[22px] border border-ink/15 bg-bg p-6 shadow-[6px_6px_0_rgb(var(--ink)/0.1)] outline-none sm:p-7" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.98 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">{title}</h2>
+            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.005em]">{title}</h2>
             <div className="mt-3">{children}</div>
             {footer && <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{footer}</div>}
           </motion.div>
@@ -469,7 +469,7 @@ export function CompanyLogo({ name, url, domain, size = 44, className }: { name:
 export function Stat({ value, label, hint, tone }: { value: ReactNode; label: string; hint?: string; tone?: 'lime' | 'lavender' | 'plain' }) {
   return (
     <div className={clsx('rounded-[18px] p-4', tone === 'lime' ? 'bg-butter text-butter-ink' : tone === 'lavender' ? 'bg-accent-tint text-ink' : 'border-t-2 border-ink !rounded-none px-0 pt-3')}>
-      <p className="font-display text-[34px] font-extrabold leading-none tracking-[-0.035em] tabular">{value}</p>
+      <p className="font-display text-[34px] font-extrabold leading-none tracking-[-0.005em] tabular">{value}</p>
       <p className="mt-1.5 text-[13px] font-medium opacity-80">{label}</p>
       {hint && <p className="mt-0.5 text-[11.5px] opacity-60">{hint}</p>}
     </div>
@@ -482,7 +482,7 @@ export function SectionTitle({ eyebrow, title, action, id }: { eyebrow?: string;
     <div className="mb-4 flex items-end justify-between gap-4">
       <div>
         {eyebrow && <Kicker className="mb-1.5">{eyebrow}</Kicker>}
-        <h2 id={id} className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.025em]">{title}</h2>
+        <h2 id={id} className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.005em]">{title}</h2>
       </div>
       {action}
     </div>

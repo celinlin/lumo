@@ -80,7 +80,7 @@ export default function Activity() {
         <div className="min-w-0">
           <p className="eyebrow mb-3">{t('activity.eyebrow')}</p>
           {o ? (
-            <h1 className="max-w-[18ch] font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] md:max-w-[22ch] md:text-[46px]" aria-live="polite">{line}</h1>
+            <h1 className="max-w-[18ch] font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.005em] md:max-w-[22ch] md:text-[46px]" aria-live="polite">{line}</h1>
           ) : (
             <div className="space-y-2"><Skeleton className="h-8 w-3/4 md:h-12" /><Skeleton className="h-8 w-1/2 md:h-12" /></div>
           )}
@@ -161,7 +161,7 @@ function WeekStrip({ w }: { w: Overview['week'] }) {
       <dl className="scrollbar-none -mx-4 flex gap-0 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {cells.map((c, i) => (
           <div key={c.l} className={clsx('min-w-[104px] flex-1 py-1 pr-4', i > 0 && 'border-l border-line pl-4')}>
-            <dd className="font-display text-[34px] font-extrabold leading-none tracking-[-0.04em] tabular md:text-[40px]">{c.n}</dd>
+            <dd className="font-display text-[34px] font-extrabold leading-none tracking-[-0.005em] tabular md:text-[40px]">{c.n}</dd>
             <dt className="mt-1.5 text-[12.5px] leading-tight text-muted">{c.l}</dt>
           </div>
         ))}

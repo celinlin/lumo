@@ -33,7 +33,7 @@ export function Compat({ score, size = 'md' }: { score: number; size?: 'sm' | 'm
   return (
     <Tooltip content={t('discover.compatTip')}>
       <span className="inline-flex flex-col items-end leading-none" aria-label={`${score}% ${t('discover.compat')}`}>
-        <span className={clsx('font-display font-extrabold tabular tracking-[-0.04em]', tone, size === 'lg' ? 'text-[44px]' : size === 'md' ? 'text-[34px]' : 'text-[22px]')}>
+        <span className={clsx('font-display font-extrabold tabular tracking-[-0.005em]', tone, size === 'lg' ? 'text-[44px]' : size === 'md' ? 'text-[34px]' : 'text-[22px]')}>
           {score}<span className={clsx('align-top font-bold', size === 'sm' ? 'text-[11px]' : 'text-[15px]')}>%</span>
         </span>
         <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('discover.compat')}</span>
@@ -89,7 +89,7 @@ export function JobCardBody({ card, dense }: { card: Card; dense?: boolean }) {
       </div>
 
       <div className={clsx('flex min-h-0 flex-1 flex-col px-6', dense ? 'pt-4' : 'pt-6')}>
-        <h3 className={clsx('font-display font-extrabold leading-[1.02] tracking-[-0.03em]', dense ? 'text-[23px]' : 'text-[28px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
+        <h3 className={clsx('font-display font-extrabold leading-[1.02] tracking-[-0.005em]', dense ? 'text-[23px]' : 'text-[28px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
           {card.title}
         </h3>
         <p className="mt-2.5 text-[13.5px] text-ink/75">
@@ -104,7 +104,7 @@ export function JobCardBody({ card, dense }: { card: Card; dense?: boolean }) {
             <ol className="space-y-2">
               {missions.map((m, i) => (
                 <li key={i} className="flex gap-3 text-[14px] leading-snug">
-                  <span className="shrink-0 font-serif text-[15px] italic text-accent-ink">0{i + 1}</span>
+                  <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">0{i + 1}</span>
                   <span className="line-clamp-2">{m}</span>
                 </li>
               ))}

@@ -41,9 +41,9 @@ export function DocumentsVault({ n }: { n?: string }) {
       ) : !groups.length ? (
         <div className="flex items-center gap-4 rounded-[18px] bg-raised p-5"><Mascot pose="prepare" size={72} /><div><p className="font-display text-[18px] font-bold">{t('profile.docsEmpty')}</p><Button className="mt-3" size="sm" onClick={() => setUpload(true)}>{t('profile.upload')}</Button></div></div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {groups.map((g) => (
-            <div key={g.k}>
+            <div key={g.k} className="min-w-0">
               <p className="eyebrow mb-2">{t(`profile.doc.${g.k}`)} · {g.docs.length}</p>
               <ul className="divide-y divide-ink/10 border-y border-ink/15">
                 {g.docs.map((d) => (

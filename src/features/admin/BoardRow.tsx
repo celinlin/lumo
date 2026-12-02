@@ -52,21 +52,21 @@ export function BoardRow({ b, onChanged }: { b: Board; onChanged: () => void }) 
       <button
         onClick={() => setOpen((x) => !x)}
         aria-expanded={open}
-        className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left md:grid-cols-[1.4fr_1fr_90px_110px_150px_200px] md:gap-4"
+        className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left xl:grid-cols-[1.4fr_1fr_90px_110px_150px_200px] xl:gap-4"
       >
         <span role="cell" className="flex min-w-0 items-center gap-3">
           <CompanyLogo name={b.company} size={32} className="!rounded-[9px]" url={b.logo} />
           <span className="min-w-0">
             <span className="block truncate font-semibold">{b.company}</span>
-            <span className="block truncate text-[12px] text-muted md:hidden">{ATS_LABEL[b.ats] || b.ats} · {b.active} {t('admin.colOffers').toLowerCase()}</span>
+            <span className="block truncate text-[12px] text-muted xl:hidden">{ATS_LABEL[b.ats] || b.ats} · {b.active} {t('admin.colOffers').toLowerCase()}</span>
           </span>
         </span>
-        <span role="cell" className="hidden truncate text-[13.5px] text-muted md:block">{ATS_LABEL[b.ats] || b.ats} <span className="text-ink/40">· {b.token}</span></span>
-        <span role="cell" className="hidden text-right font-display text-[17px] font-bold tabular md:block">{b.active}</span>
-        <span role="cell" className="hidden text-right text-[13px] tabular text-muted md:block">
+        <span role="cell" className="hidden truncate text-[13.5px] text-muted xl:block">{ATS_LABEL[b.ats] || b.ats} <span className="text-ink/40">· {b.token}</span></span>
+        <span role="cell" className="hidden text-right font-display text-[17px] font-bold tabular xl:block">{b.active}</span>
+        <span role="cell" className="hidden text-right text-[13px] tabular text-muted xl:block">
           {b.new24 ? <span className="font-semibold text-accent-ink">+{b.new24}</span> : '0'}{b.expired24 ? ` · −${b.expired24}` : ''}
         </span>
-        <span role="cell" className="hidden text-[13px] text-muted md:block">{b.lastRunAt ? relTime(b.lastRunAt, locale) : '—'}</span>
+        <span role="cell" className="hidden text-[13px] text-muted xl:block">{b.lastRunAt ? relTime(b.lastRunAt, locale) : '—'}</span>
         <span role="cell" className="flex items-center justify-end gap-2 text-[13px] font-semibold">
           <span className={clsx('h-2 w-2 rounded-full', state === 'ok' ? 'bg-forest' : state === 'failing' ? 'bg-accent' : 'bg-ink/30')} aria-hidden />
           {t(`admin.${state}`)}
