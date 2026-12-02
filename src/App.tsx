@@ -7,6 +7,9 @@ import { AppShell } from '@/components/AppShell';
 import { AgentMark } from '@/components/Agent';
 
 const Landing = lazy(() => import('@/pages/Landing'));
+const PreviewGate = lazy(() => import('@/pages/PreviewGate'));
+/** GitHub Pages build: landing only, everything that needs the server explains how to launch it. */
+const STATIC_PREVIEW = import.meta.env.VITE_STATIC_PREVIEW === 'true';
 const Auth = lazy(() => import('@/pages/Auth'));
 const Onboarding = lazy(() => import('@/pages/Onboarding'));
 const Discover = lazy(() => import('@/pages/Discover'));
@@ -46,8 +49,14 @@ export default function App() {
     <I18nProvider>
       <SessionProvider>
         <ToastProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
             <Suspense fallback={<Splash />}>
+              {STATIC_PREVIEW ? (
+                <Routes>
+                  <Route path="/" element={<Landing />} />
+                  <Route path="*" element={<PreviewGate />} />
+                </Routes>
+              ) : (
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Auth mode="login" />} />
@@ -68,6 +77,7 @@ export default function App() {
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              )}
             </Suspense>
           </BrowserRouter>
         </ToastProvider>

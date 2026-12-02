@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
 export default defineConfig({
+  // VITE_BASE=/lumo/ for the GitHub Pages preview (served from a sub-path).
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   resolve: {
     alias: {
