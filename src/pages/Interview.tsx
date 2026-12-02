@@ -48,7 +48,7 @@ export default function InterviewPage() {
       <Link to="/app/activity" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('interview.back')}</Link>
       <header className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4 border-b border-line pb-6 md:pb-8">
         <div className="min-w-0">
-          <p className="eyebrow mb-3 flex items-center gap-2">{t('interview.eyebrow')} <StatusBadge status={data.applicationStatus} /></p>
+          <p className="eyebrow mb-3 flex items-center gap-2">{t('interview.eyebrow')} {data.applicationStatus !== 'interview' && <StatusBadge status={data.applicationStatus} />}</p>
           <div className="flex items-center gap-4">
             <CompanyLogo name={clean(data.company)} url={data.logoUrl} size={52} />
             <div className="min-w-0">
