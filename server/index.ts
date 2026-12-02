@@ -44,7 +44,8 @@ app.onError((err, c) => {
 app.get('/api/health', (c) => c.json({ ok: true, ai: env.ai.provider, demo: env.demoMode }));
 for (const r of [authRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes]) app.route('/', r as any);
 
-if (env.isProd) {
+// SERVE_DIST=true lets a demo deployment serve the built UI without switching to production (which disables demo mode).
+if (env.isProd || process.env.SERVE_DIST === 'true') {
   app.use('/*', serveStatic({ root: './dist' }));
   const indexHtml = fs.existsSync(path.join('dist', 'index.html')) ? fs.readFileSync(path.join('dist', 'index.html'), 'utf8') : '';
   app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'not_found' }, 404) : c.html(indexHtml)));
