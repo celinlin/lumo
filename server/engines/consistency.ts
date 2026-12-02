@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { q, json } from '../db';
 import type { Passport, Experience, Locale } from '../../shared/types';
 import { getPassport, savePassportSections } from './passport';
-import { canonicalSkill, norm } from './ontology';
+import { canonicalSkill, norm, displayTerm } from './ontology';
 import type { CvDraft } from './cvParse';
 
 export type IssueKind = 'date_mismatch' | 'missing_experience' | 'title_mismatch' | 'undocumented_skill' | 'stale_current' | 'missing_in_source';
@@ -98,7 +98,17 @@ export function findIssues(userId: string, loc: Locale): ConsistencyIssue[] {
   }
   // Skills used in experiences but not listed
   const listed = new Set(p.skills.map((x) => canonicalSkill(x.name)));
-  const used = [...new Set(p.experiences.flatMap((e) => e.skills).map(canonicalSkill))].filter((x) => x && !listed.has(x));
+  // Experience skills are stored as canonical keys; show them in the user's own words (from their experiences).
+  const expText = p.experiences.map((e) => [e.title, e.description || '', ...e.achievements].join('\n')).join('\n');
+  const rawOf = new Map<string, string>();
+  for (const raw of p.experiences.flatMap((e) => e.skills)) if (!rawOf.has(canonicalSkill(raw))) rawOf.set(canonicalSkill(raw), raw);
+  const used = [...rawOf.keys()]
+    .filter((x) => x && !listed.has(x))
+    .map((x) => {
+      const inText = displayTerm(x, expText);
+      return inText !== x ? inText : rawOf.get(x)!;
+    })
+    .filter((label) => norm(expText).includes(norm(label)) || !/\s/.test(label));
   if (used.length)
     issues.push({ id: hid('used', used.join(',')), kind: 'undocumented_skill', source: 'cv', sourceLabel: L('Tes expériences', 'Your experiences'), target: 'passport', applicable: true,
       title: L('Compétences utilisées dans tes expériences mais absentes de ta liste', 'Skills used in your experiences but missing from your list'), before: '—', after: used.slice(0, 10).join(', '), data: { skills: used.slice(0, 10) } });

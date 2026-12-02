@@ -5,7 +5,8 @@ import { Segmented } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useT } from '@/i18n';
 
-const ACCENTS = ['#6055F5', '#191D24', '#246B50', '#9A3B2B', '#2F5D8A'];
+/** Quiet, print-safe accents. One colour at most on a CV. */
+const ACCENTS = ['#9A3A1D', '#1D1A17', '#3F5A3A', '#2E4A6B', '#6B3B5A'];
 
 function SectionItem({ k, hidden, onToggle, onUp, onDown, first, last, readOnly }: { k: CvSectionKey; hidden: boolean; onToggle: () => void; onUp: () => void; onDown: () => void; first: boolean; last: boolean; readOnly?: boolean }) {
   const t = useT();
@@ -39,7 +40,7 @@ export function DesignPanel({ value, onChange, readOnly }: { value: CvSettings; 
         <p className="label">{t('studio.template')}</p>
         <div className="grid grid-cols-3 gap-2">
           {(['editorial', 'classic', 'compact'] as const).map((tpl) => (
-            <button key={tpl} type="button" disabled={readOnly} aria-pressed={value.template === tpl} onClick={() => set({ template: tpl })} className={clsx('rounded-xl2 border-2 p-2 text-left transition', value.template === tpl ? 'border-iris bg-lavender/50' : 'border-line hover:border-ink/30')}>
+            <button key={tpl} type="button" disabled={readOnly} aria-pressed={value.template === tpl} onClick={() => set({ template: tpl })} className={clsx('rounded-xl2 border-2 p-2 text-left transition', value.template === tpl ? 'border-accent bg-accent-tint/50' : 'border-line hover:border-ink/30')}>
               <TemplateThumb tpl={tpl} accent={value.accent} />
               <span className="mt-1.5 block text-[12.5px] font-semibold">{t(`studio.tpl_${tpl}`)}</span>
             </button>
@@ -58,7 +59,7 @@ export function DesignPanel({ value, onChange, readOnly }: { value: CvSettings; 
         <p className="label">{t('studio.accent')}</p>
         <div className="flex gap-2" role="radiogroup" aria-label={t('studio.accent')}>
           {ACCENTS.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={value.accent === c} aria-label={c} disabled={readOnly} onClick={() => set({ accent: c })} className={clsx('h-9 w-9 rounded-full ring-offset-2 ring-offset-bg transition', value.accent === c ? 'ring-2 ring-ink' : 'hover:scale-105')} style={{ background: c }} />
+            <button key={c} type="button" role="radio" aria-checked={(value.accent || '').toUpperCase() === c || (c === '#9A3A1D' && (value.accent || '').toUpperCase() === '#6055F5')} aria-label={c} disabled={readOnly} onClick={() => set({ accent: c })} className={clsx('h-9 w-9 rounded-full ring-offset-2 ring-offset-bg transition', (value.accent || '').toUpperCase() === c || (c === '#9A3A1D' && (value.accent || '').toUpperCase() === '#6055F5') ? 'ring-2 ring-ink' : 'hover:scale-105')} style={{ background: c }} />
           ))}
         </div>
       </div>
@@ -99,20 +100,42 @@ function Range({ label, min, max, step, value, unit, onChange, disabled }: { lab
 }
 
 function TemplateThumb({ tpl, accent }: { tpl: CvSettings['template']; accent: string }) {
-  const head = tpl === 'editorial' ? accent : '#191D24';
+  const a = !accent || accent.toUpperCase() === '#6055F5' ? '#9A3A1D' : accent;
+  const ink = '#1D1A17';
+  const line = '#dcd6cf';
+  const centered = tpl === 'classic';
+  const x = (w: number) => (centered ? 30 - w / 2 : 6);
   return (
-    <svg viewBox="0 0 60 78" className="w-full rounded-md bg-white ring-1 ring-black/5" aria-hidden>
-      <rect x="6" y="6" width={tpl === 'compact' ? 26 : 32} height="5" rx="1" fill="#191D24" />
-      <rect x="6" y="13" width="22" height="2.5" rx="1" fill={tpl === 'editorial' ? accent : '#9aa0aa'} />
-      <rect x="6" y={tpl === 'compact' ? 18 : 20} width="48" height={tpl === 'editorial' ? 1.2 : 0.6} fill={tpl === 'editorial' ? accent : '#cfd3da'} />
-      {[0, 1, 2].map((i) => (
-        <g key={i} transform={`translate(0 ${(tpl === 'compact' ? 22 : 26) + i * (tpl === 'compact' ? 17 : 17)})`}>
-          <rect x="6" y="0" width="14" height="2" rx="1" fill={head} />
-          <rect x="6" y="5" width="44" height="1.6" rx=".8" fill="#d6d9df" />
-          <rect x="6" y="8.5" width="38" height="1.6" rx=".8" fill="#d6d9df" />
-          <rect x="6" y="12" width="41" height="1.6" rx=".8" fill="#d6d9df" />
-        </g>
-      ))}
+    <svg viewBox="0 0 60 78" className="w-full rounded-[4px] bg-white ring-1 ring-black/5" aria-hidden>
+      {tpl === 'compact' ? (
+        <>
+          <rect x="6" y="6" width="22" height="4" rx="1" fill={ink} />
+          <rect x="6" y="11.5" width="15" height="1.8" rx=".9" fill={a} />
+          <rect x="36" y="7" width="18" height="1.4" rx=".7" fill={line} />
+          <rect x="40" y="10" width="14" height="1.4" rx=".7" fill={line} />
+          <rect x="6" y="15.5" width="48" height=".7" fill={ink} />
+        </>
+      ) : (
+        <>
+          <rect x={x(32)} y="6" width="32" height="5" rx="1" fill={ink} />
+          <rect x={x(22)} y="13" width="22" height="2.2" rx="1" fill={tpl === 'editorial' ? a : '#8a837c'} />
+          <rect x={x(36)} y="17" width="36" height="1.3" rx=".6" fill={line} />
+          {tpl === 'editorial' && <rect x="6" y="21" width="48" height="1.2" fill={a} />}
+        </>
+      )}
+      {[0, 1, 2].map((i) => {
+        const top = (tpl === 'compact' ? 20 : 25) + i * (tpl === 'compact' ? 18 : 17);
+        return (
+          <g key={i} transform={`translate(0 ${top})`}>
+            {tpl === 'editorial' && <rect x="6" y=".4" width="4" height="1.1" fill={a} />}
+            <rect x={tpl === 'editorial' ? 12 : 6} y="0" width="14" height="2" rx="1" fill={ink} />
+            {tpl === 'classic' && <rect x="6" y="3" width="48" height=".5" fill={line} />}
+            <rect x="6" y="5.5" width="44" height="1.5" rx=".75" fill={line} />
+            <rect x="6" y="9" width="38" height="1.5" rx=".75" fill={line} />
+            <rect x="6" y="12.5" width="41" height="1.5" rx=".75" fill={line} />
+          </g>
+        );
+      })}
     </svg>
   );
 }

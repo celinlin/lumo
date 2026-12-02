@@ -8,7 +8,18 @@ import { getJob, verifyStillOpen } from '../../engines/jobs';
 import { getPassport } from '../../engines/passport';
 import { buildDossier, dossierHash, transition, currentContent, logEvent } from '../applications';
 import { channelFor } from './connectors';
+import { apiConnectorForJob } from './apiConnectors';
 import { cvPdf, letterPdf, storeFile, browser } from './render';
+
+/** Visual receipt of an API submission (stored as the proof image, like a screenshot of a confirmation page). */
+async function receiptPng(out: string, d: { connector: string; company: string; title: string; reference: string | null; at: string; fields: string[]; response: any }) {
+  const b = await browser();
+  const page = await b.newPage({ viewport: { width: 760, height: 560 } });
+  const esc = (x: string) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  await page.setContent(`<body style="font-family:system-ui;padding:28px;color:#4A1A0E;background:#F7F3EA"><h2 style="margin:0">Accusé de réception</h2><p>${esc(d.connector)} · ${esc(new Date(d.at).toLocaleString('fr-FR'))}</p><p><b>${esc(d.company)}</b> — ${esc(d.title)}</p><p>Référence : <b>${esc(d.reference || '—')}</b></p><p>Champs transmis : ${esc(d.fields.join(', '))}</p><pre style="white-space:pre-wrap;font-size:11px;background:#fff;padding:12px;border-radius:8px">${esc(JSON.stringify(d.response, null, 2).slice(0, 1500))}</pre></body>`);
+  await page.screenshot({ path: out, fullPage: true });
+  await page.close();
+}
 import { resolveCv, type CvDocument } from '../../../shared/cv';
 import crypto from 'node:crypto';
 
@@ -209,15 +220,22 @@ async function applyHandler(t: Task) {
   }
 
   const target = job.applyUrl.startsWith('/') ? `http://127.0.0.1:${env.port}${job.applyUrl}` : job.applyUrl;
-  const result = await fillAndSubmit(
-    target,
-    {
-      firstName: p.profile.firstName, lastName: p.profile.lastName, email: p.profile.email, phone: p.profile.phone, city: p.profile.city,
-      linkedin: p.profile.links.find((l) => /linkedin/i.test(l.url))?.url, website: p.profile.links.find((l) => !/linkedin/i.test(l.url))?.url,
-      cvPath, letterPath, letterText: dossier.letterText, answers: dossier.answers,
-    },
-    tmp,
-  );
+  const fillCtx: FillContext = {
+    firstName: p.profile.firstName, lastName: p.profile.lastName, email: p.profile.email, phone: p.profile.phone, city: p.profile.city,
+    linkedin: p.profile.links.find((l) => /linkedin/i.test(l.url))?.url, website: p.profile.links.find((l) => !/linkedin/i.test(l.url))?.url,
+    cvPath, letterPath, letterText: dossier.letterText, answers: dossier.answers,
+  };
+  // ── Official application API (employer key) — tried before any browser path. Same guarantees: confirmation or BlockedError.
+  const apiConn = apiConnectorForJob(job.id);
+  const result = apiConn
+    ? await (async () => {
+        const r = await apiConn.conn.submit(apiConn.ref, apiConn.apiKey, { ...fillCtx, answerFor: (label: string) => answerFor(label, fillCtx) });
+        const shot = path.join(tmp, `receipt-${Date.now()}.png`);
+        await receiptPng(shot, { connector: apiConn.conn.label, company: job.company.name, title: job.title, reference: r.reference, at: new Date().toISOString(), fields: r.log, response: r.receipt });
+        return { screenshot: shot, reference: r.reference, finalUrl: r.finalUrl, log: r.log, excerpt: r.excerpt };
+      })()
+    : await fillAndSubmit(target, fillCtx, tmp);
+  // ──
 
   // Persist exactly what was sent (immutable copies) + proof.
   const sentCv = storeFile(userId, cvBuf, 'pdf');

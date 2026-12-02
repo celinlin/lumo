@@ -97,7 +97,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
 
   // Learned preferences (from swipes) — small nudge, capped
   const fam = jobFam || 'other';
-  const nudge = Math.max(-0.08, Math.min(0.08, (learned[`fam:${fam}`] || 0) * 0.02 + (learned[`co:${norm(job.company.name)}`] || 0) * 0.02));
+  const nudge = affinity(job, learned) * 0.6; // small: compatibility stays about the offer, ranking adds the rest
 
   const breakdown: MatchBreakdown[] = [
     { key: 'skills', label: L(loc, 'Compétences', 'Skills'), score: skillScore, weight: 0.32, note: matched.length ? matched.slice(0, 4).join(', ') : L(loc, 'Peu de recoupement documenté', 'Little documented overlap') },
@@ -156,12 +156,78 @@ export function cardReason(m: Match, loc: Locale) {
 }
 
 /** Learning from swipes: bounded counters per job family / company. Resettable. */
+/* ───────────── Learning from swipes ─────────────
+ * Bounded counters per facet (job family, company, contract, city, seniority, work mode, salary stated),
+ * decaying ~3%/day so old habits fade. Influence on ranking is capped (see affinity) so a strong, eligible
+ * match is never hidden by past swipes. Fully resettable by the user. `_t` = last update timestamp. */
+const CAP = 4;
+function decay(learned: Record<string, number>) {
+  const now = Date.now();
+  const last = learned._t || now;
+  const days = (now - last) / 864e5;
+  if (days > 0.25) {
+    const f = Math.pow(0.97, days);
+    for (const k of Object.keys(learned)) {
+      if (k === '_t') continue;
+      const v = Math.round(learned[k] * f * 100) / 100;
+      if (Math.abs(v) < 0.15) delete learned[k];
+      else learned[k] = v;
+    }
+  }
+  learned._t = now;
+}
+
+export function facetsOf(job: Job): string[] {
+  const out = [`fam:${titleFamily(job.title) || 'other'}`, `co:${norm(job.company.name)}`];
+  if (job.contract) out.push(`ct:${job.contract}`);
+  const city = norm((job.location || '').split(/[,;|/(]/)[0]);
+  if (city) out.push(`loc:${city}`);
+  out.push(`sen:${seniorityOf(job.title, job.descriptionText)}`);
+  if (job.remote) out.push(`rm:${job.remote}`);
+  if (job.salary?.min || job.salary?.max) out.push('sal:stated');
+  return out;
+}
+
 export function learnFromSwipe(learned: Record<string, number>, job: Job, action: 'like' | 'pass' | 'save') {
-  const d = action === 'pass' ? -1 : 1;
-  const fam = `fam:${titleFamily(job.title) || 'other'}`;
-  const co = `co:${norm(job.company.name)}`;
-  learned[fam] = Math.max(-4, Math.min(4, (learned[fam] || 0) + d));
-  learned[co] = Math.max(-4, Math.min(4, (learned[co] || 0) + d));
-  if (job.contract) learned[`ct:${job.contract}`] = Math.max(-4, Math.min(4, (learned[`ct:${job.contract}`] || 0) + d));
+  decay(learned);
+  const d = action === 'pass' ? -1 : action === 'save' ? 0.6 : 1;
+  for (const k of facetsOf(job)) learned[k] = Math.max(-CAP, Math.min(CAP, Math.round(((learned[k] || 0) + d) * 100) / 100));
   return learned;
+}
+
+const WEIGHT: Record<string, number> = { fam: 0.02, co: 0.018, ct: 0.012, loc: 0.01, sen: 0.01, rm: 0.008, sal: 0.006 };
+/** Affinity in [-0.08, 0.08] from learned facets. */
+export function affinity(job: Job, learned: Record<string, number>) {
+  let a = 0;
+  for (const k of facetsOf(job)) a += (learned[k] || 0) * (WEIGHT[k.split(':')[0]] || 0);
+  return Math.max(-0.08, Math.min(0.08, a));
+}
+
+const FAM_LABEL: Record<string, [string, string]> = {
+  product: ['produit', 'product'], project: ['gestion de projet', 'project management'], data: ['data', 'data'], engineering: ['développement', 'engineering'],
+  design: ['design', 'design'], marketing: ['marketing', 'marketing'], sales: ['vente', 'sales'], customer: ['relation client', 'customer success'],
+  finance: ['finance', 'finance'], consulting: ['conseil', 'consulting'], operations: ['opérations', 'operations'], people: ['RH', 'HR'],
+};
+const CT_LABEL: Record<string, [string, string]> = { permanent: ['CDI', 'permanent roles'], fixed_term: ['CDD', 'fixed-term'], internship: ['stages', 'internships'], apprenticeship: ['alternances', 'apprenticeships'], vie: ['VIE', 'VIE'], freelance: ['freelance', 'freelance'] };
+const SEN_LABEL: Record<string, [string, string]> = { intern: ['postes de stagiaire', 'intern roles'], apprentice: ['alternance', 'work-study'], junior: ['postes juniors', 'junior roles'], mid: ['postes confirmés', 'mid-level roles'], senior: ['postes seniors', 'senior roles'], lead: ['postes de lead', 'lead roles'] };
+const RM_LABEL: Record<string, [string, string]> = { remote: ['le télétravail', 'remote work'], hybrid: ['l\'hybride', 'hybrid'], onsite: ['le présentiel', 'on-site'] };
+
+/** Human summary of what was learned: "Tu sembles aimer : produit, Paris, CDI". */
+export function describeLearned(learned: Record<string, number>, loc: Locale) {
+  const i = loc === 'fr' ? 0 : 1;
+  const label = (k: string) => {
+    const [f, ...rest] = k.split(':');
+    const v = rest.join(':');
+    if (f === 'fam') return FAM_LABEL[v]?.[i] || null;
+    if (f === 'co') return v.replace(/\b\w/g, (c) => c.toUpperCase());
+    if (f === 'ct') return CT_LABEL[v]?.[i] || v;
+    if (f === 'loc') return v.replace(/\b\w/g, (c) => c.toUpperCase());
+    if (f === 'sen') return SEN_LABEL[v]?.[i] || null;
+    if (f === 'rm') return RM_LABEL[v]?.[i] || null;
+    if (f === 'sal') return loc === 'fr' ? 'les offres avec salaire affiché' : 'offers with a stated salary';
+    return null;
+  };
+  const entries = Object.entries(learned).filter(([k]) => k !== '_t' && k !== 'fam:other');
+  const pick = (sign: 1 | -1) => entries.filter(([, v]) => v * sign >= 1).sort((a, b) => b[1] * sign - a[1] * sign).map(([k]) => label(k)).filter(Boolean).slice(0, 5) as string[];
+  return { likes: pick(1), dislikes: pick(-1), signals: entries.length };
 }

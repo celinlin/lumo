@@ -4,9 +4,9 @@ import clsx from 'clsx';
 import type { Passport, Experience, Education, Skill, Language, ProfileItem, Profile } from '@shared/types';
 import { useT } from '@/i18n';
 import { api, ApiError } from '@/lib/api';
-import { Button, Input, Textarea, Badge, Sheet, useToast, EngineTag } from '@/components/ui';
+import { Button, Input, Textarea, Badge, Sheet, useToast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { AgentMark } from '@/components/Agent';
+import { Mascot } from '@/components/Mascot';
 import { haptic } from '@/lib/haptics';
 import { ExperienceFields, EducationFields, SkillsEditor, LanguagesEditor } from './Editors';
 
@@ -25,11 +25,13 @@ function errText(t: (k: string) => string, e: unknown) {
   const code = e instanceof ApiError ? e.code : '';
   if (code === 'no_text') return t('onboarding.readErrorScanned');
   if (code === 'unsupported_file') return t('onboarding.unsupported');
-  if (code === 'unzip_first') return t('onboarding.unzip');
+  if (code === 'unzip_first' || code === 'bad_zip') return t('onboarding.unzip');
+  if (code === 'no_linkedin_files') return t('onboarding.noLinkedinFiles');
+  if (code === 'too_large') return t('onboarding.tooLarge');
   return t('onboarding.readError');
 }
 
-/* ───────── Reading animation ───────── */
+/* ───────── Reading: Lumo goes through the CV for real (the request is in flight) ───────── */
 export function Reading() {
   const t = useT();
   const [i, setI] = useState(0);
@@ -40,20 +42,20 @@ export function Reading() {
     return () => clearInterval(id);
   }, [lines.length]);
   return (
-    <div className="flex flex-col items-center py-10 text-center" role="status" aria-live="polite">
-      <div className="relative mb-6 h-40 w-32">
-        <div className="absolute inset-0 rounded-2xl bg-surface shadow-card ring-1 ring-line">
-          {[18, 34, 46, 62, 74, 90, 102, 118].map((y, k) => (
-            <div key={y} className="absolute left-4 h-2 rounded-full bg-ink/10" style={{ top: y, width: k % 3 === 0 ? 56 : 84 }} />
+    <div className="flex flex-col items-center py-8 text-center" role="status" aria-live="polite">
+      <div className="relative mb-6 h-44 w-56">
+        <div className="absolute left-2 top-0 h-40 w-32 rotate-[-4deg] rounded-[6px] bg-surface shadow-card ring-1 ring-line">
+          {[16, 30, 40, 54, 64, 78, 88, 102, 112].map((y, k) => (
+            <div key={y} className={clsx('absolute left-3 h-[6px] rounded-full', k === 0 ? 'bg-accent/70' : 'bg-ink/12')} style={{ top: y, width: k === 0 ? 40 : k % 3 === 0 ? 60 : 92 }} />
           ))}
+          {!reduce && (
+            <motion.div className="absolute inset-x-1.5 h-6 rounded bg-butter/70 mix-blend-multiply" initial={{ top: 8 }} animate={{ top: [8, 112, 8] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} />
+          )}
         </div>
-        {!reduce && (
-          <motion.div className="absolute inset-x-2 h-8 rounded-lg bg-lime/60 mix-blend-multiply" initial={{ top: 8 }} animate={{ top: [8, 120, 8] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
-        )}
-        <AgentMark state="preparing" size={40} className="absolute -bottom-4 -right-4" label="" />
+        <Mascot pose="analyze" size={120} className="absolute -bottom-3 right-0" />
       </div>
       <AnimatePresence mode="wait">
-        <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="font-display text-lg font-bold">
+        <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="font-display text-[20px] font-bold">
           {lines[i]}
         </motion.p>
       </AnimatePresence>
@@ -62,7 +64,7 @@ export function Reading() {
 }
 
 /* ───────── Import panel ───────── */
-export function ImportPanel({ onDraft, onManual }: { onDraft: (d: CvDraft) => void; onManual?: () => void }) {
+export function ImportPanel({ onDraft, onManual, onReading }: { onDraft: (d: CvDraft) => void; onManual?: () => void; onReading?: (b: boolean) => void }) {
   const t = useT();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -74,6 +76,7 @@ export function ImportPanel({ onDraft, onManual }: { onDraft: (d: CvDraft) => vo
   const file = useRef<HTMLInputElement>(null);
   const liFiles = useRef<HTMLInputElement>(null);
 
+  useEffect(() => { onReading?.(busy); }, [busy]);
   const run = async (fn: () => Promise<{ draft: CvDraft }>) => {
     setBusy(true);
     setError(null);
@@ -104,42 +107,46 @@ export function ImportPanel({ onDraft, onManual }: { onDraft: (d: CvDraft) => vo
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) uploadCv(f); }}
-        className={clsx('relative flex flex-col items-center rounded-xl3 border-2 border-dashed px-6 py-10 text-center transition-colors', drag ? 'border-iris bg-lavender' : 'border-ink/15 bg-surface')}
+        className={clsx('relative overflow-hidden rounded-[22px] px-6 py-9 transition-colors', drag ? 'bg-accent text-on-accent' : 'bg-butter text-butter-ink')}
       >
-        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-lime text-lime-ink">
-          <Icon name="upload" size={26} strokeWidth={2} />
-        </div>
-        <p className="font-display text-xl font-bold">{drag ? t('onboarding.dropActive') : t('onboarding.dropTitle')}</p>
-        <p className="mt-1 text-[14px] text-muted">{t('onboarding.dropBody')}</p>
-        <Button className="mt-5" variant="ink" onClick={() => file.current?.click()}>{t('onboarding.browse')}</Button>
+        <svg aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 opacity-40" viewBox="0 0 100 100"><path d="M20 10h44l16 16v64H20z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M64 10v16h16" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M32 46h36M32 56h36M32 66h24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <p className="relative font-display text-[26px] font-extrabold leading-tight">{drag ? t('onboarding.dropActive') : t('onboarding.dropTitle')}</p>
+        <p className="relative mt-1 text-[14px] opacity-80">{t('onboarding.dropBody')}</p>
+        <Button className="relative mt-6" variant="ink" icon={<Icon name="upload" size={17} />} onClick={() => file.current?.click()}>{t('onboarding.browse')}</Button>
         <input ref={file} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" aria-label={t('onboarding.dropTitle')} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCv(f); e.target.value = ''; }} />
       </div>
       {error && <p role="alert" className="mt-3 rounded-xl bg-coral/20 px-4 py-3 text-[14px] font-medium text-coral-ink">{error}</p>}
 
-      <p className="eyebrow mb-3 mt-7">{t('onboarding.otherWays')}</p>
-      <div className="grid grid-cols-2 gap-2.5">
+      <p className="eyebrow mb-1 mt-8">{t('onboarding.otherWays')}</p>
+      <ul className="border-t border-ink/15">
         {([
-          ['linkedin', 'link', t('onboarding.linkedin')],
-          ['paste', 'file', t('onboarding.paste')],
-          ['portfolio', 'globe', t('onboarding.portfolio')],
-          ['manual', 'edit', t('onboarding.manual')],
-        ] as const).map(([k, icon, label]) => (
-          <button key={k} onClick={() => (k === 'manual' ? onManual?.() : setMode(k))} className="flex min-h-[64px] items-center gap-3 rounded-xl2 bg-surface p-3.5 text-left ring-1 ring-line/70 transition hover:ring-ink/25 active:scale-[0.98]">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised"><Icon name={icon} size={18} /></span>
-            <span className="text-[14px] font-semibold leading-tight">{label}</span>
-          </button>
+          ['linkedin', 'link', t('onboarding.linkedin'), t('onboarding.linkedinShort')],
+          ['paste', 'file', t('onboarding.paste'), t('onboarding.pasteShort')],
+          ['portfolio', 'globe', t('onboarding.portfolio'), t('onboarding.portfolioShort')],
+          ['manual', 'edit', t('onboarding.manual'), t('onboarding.manualShort')],
+        ] as const).map(([k, icon, label, hint]) => (
+          <li key={k} className="border-b border-ink/10">
+            <button onClick={() => (k === 'manual' ? onManual?.() : setMode(k))} className="flex min-h-[60px] w-full items-center gap-3 px-1 py-3 text-left transition hover:bg-ink/[0.04]">
+              <Icon name={icon} size={19} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold leading-tight">{label}</span>
+                <span className="block text-[13px] text-muted">{hint}</span>
+              </span>
+              <Icon name="chevron" size={17} className="text-muted" />
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <Sheet open={mode === 'linkedin'} onClose={() => setMode(null)} title={t('onboarding.linkedin')}>
         <p className="text-[14px] text-muted">{t('onboarding.linkedinBody')}</p>
-        <p className="mt-3 rounded-xl bg-lavender p-3.5 text-[13px] leading-relaxed text-ink">{t('onboarding.linkedinHow')}</p>
+        <p className="mt-3 rounded-[14px] bg-raised p-3.5 text-[13px] leading-relaxed text-ink">{t('onboarding.linkedinHow')}</p>
         <Button className="mt-4" variant="secondary" icon={<Icon name="upload" size={16} />} onClick={() => liFiles.current?.click()}>{t('onboarding.linkedinFiles')}</Button>
         <input
           ref={liFiles}
           type="file"
           multiple
-          accept=".csv,text/csv"
+          accept=".csv,.zip,text/csv,application/zip"
           className="sr-only"
           aria-label={t('onboarding.linkedinFiles')}
           onChange={(e) => {
@@ -240,18 +247,19 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
 
   return (
     <div>
-      <div className="mb-5 flex items-start gap-3 rounded-xl2 bg-lime/60 p-4 text-lime-ink">
-        <Icon name="sparkle" size={20} className="mt-0.5 shrink-0" />
-        <div className="flex-1">
-          <p className="text-[14.5px] font-semibold">{t('onboarding.found', { exp: d.experiences.length, edu: d.education.length, skills: d.skills.length })}</p>
-          <p className="mt-0.5 text-[13px] opacity-80">{t('profile.draftIntro')}</p>
-        </div>
-        <EngineTag engine={d.engine} />
+      <div className="mb-6 grid grid-cols-3 border-y border-ink/15 text-center">
+        {[[d.experiences.length, t('onboarding.cntExp')], [d.education.length, t('onboarding.cntEdu')], [d.skills.length, t('onboarding.cntSkills')]].map(([n, l], i) => (
+          <div key={i} className={clsx('py-4', i > 0 && 'border-l border-ink/10')}>
+            <p className="font-display text-[30px] font-extrabold leading-none tabular">{n}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{l}</p>
+          </div>
+        ))}
       </div>
+      <p className="-mt-2 mb-6 text-[14px] text-muted">{t('profile.draftIntro')}</p>
 
       {/* Contact */}
       <section className="mb-6">
-        <h3 className="mb-3 font-display text-[17px] font-bold">{t('profile.contact')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.contact')}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label={t('profile.firstName')} value={d.profile.firstName || ''} onChange={(e) => setProfile({ firstName: e.target.value })} />
           <Input label={t('profile.lastName')} value={d.profile.lastName || ''} onChange={(e) => setProfile({ lastName: e.target.value })} />
@@ -265,10 +273,10 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
 
       {/* Experiences */}
       <section className="mb-6">
-        <h3 className="mb-3 font-display text-[17px] font-bold">{t('profile.experiences')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.experiences')}</h3>
         <ul className="space-y-2">
           {d.experiences.map((e, i) => (
-            <li key={e.id || i} className="flex items-start gap-3 rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
+            <li key={e.id || i} className="flex items-start gap-3 rounded-[16px] bg-surface p-4 shadow-[0_1px_0_rgb(var(--ink)/0.05)] ring-1 ring-line/70">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold leading-snug">{e.title || '—'} <span className="font-medium text-muted">· {e.company || '—'}</span></p>
                 <p className="mt-0.5 text-[12.5px] text-muted tabular">{e.start || '?'} → {e.current ? t('profile.present') : e.end || '?'}{e.location ? ` · ${e.location}` : ''}</p>
@@ -285,7 +293,7 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
 
       {/* Education */}
       <section className="mb-6">
-        <h3 className="mb-3 font-display text-[17px] font-bold">{t('profile.education')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.education')}</h3>
         <ul className="space-y-2">
           {d.education.map((e, i) => (
             <li key={e.id || i} className="flex items-center gap-3 rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
@@ -302,16 +310,16 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
       </section>
 
       <section className="mb-6">
-        <h3 className="mb-3 font-display text-[17px] font-bold">{t('profile.skills')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.skills')}</h3>
         <SkillsEditor value={d.skills} onChange={(skills) => set({ skills })} />
       </section>
       <section className="mb-6">
-        <h3 className="mb-3 font-display text-[17px] font-bold">{t('profile.languages')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.languages')}</h3>
         <LanguagesEditor value={d.languages} onChange={(languages) => set({ languages })} />
       </section>
 
       {hasExisting && (
-        <section className="mb-4 rounded-xl2 bg-raised p-4">
+        <section className="mb-4 rounded-[16px] bg-raised p-4">
           <p className="mb-2 text-[14px] font-semibold">{t('profile.mergeMode')}</p>
           <div className="flex flex-wrap gap-2">
             {(['merge', 'replace'] as const).map((m) => (

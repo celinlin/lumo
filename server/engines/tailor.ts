@@ -39,6 +39,18 @@ const VERB_UPGRADES: [RegExp, string, string][] = [
   [/^responsible for /i, 'Owned ', 'en'],
   [/^helped (to )?/i, 'Supported ', 'en'],
   [/^was in charge of /i, 'Managed ', 'en'],
+  [/^contribu(é|e) (à|a) /i, 'Contribution à ', 'fr'],
+  [/^j'ai (géré|gere) /i, 'Gestion de ', 'fr'],
+  [/^j'ai (organisé|organise) /i, 'Organisation de ', 'fr'],
+  [/^j'ai (créé|cree) /i, 'Création de ', 'fr'],
+  [/^j'ai (mis en place) /i, 'Mise en place de ', 'fr'],
+  [/^suivi quotidien (de|des) /i, 'Suivi $1 ', 'fr'],
+  [/^tasks included /i, 'Handled ', 'en'],
+  [/^involved in /i, 'Contributed to ', 'en'],
+  [/^took part in /i, 'Contributed to ', 'en'],
+  [/^assisted (with|in) /i, 'Supported ', 'en'],
+  [/^did /i, 'Delivered ', 'en'],
+  [/^made /i, 'Built ', 'en'],
 ];
 
 function relevance(text: string, jobSkills: Set<string>, jobWords: Set<string>) {

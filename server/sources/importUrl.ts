@@ -1,5 +1,7 @@
 import type { RawPosting } from './types';
-import { getText, greenhouse, lever, ashby } from './connectors';
+import { getText, boardConnectors } from './connectors';
+import { detectFromUrl } from './detect';
+import { extractJobPostings, jobPostingToRaw } from './jsonld';
 import { stripHtml, decodeEntities } from '../security/untrusted';
 import { contractOf, remoteOf } from '../engines/ontology';
 import { ai } from '../ai/provider';
@@ -22,54 +24,28 @@ export async function importFromUrl(rawUrl: string): Promise<RawPosting> {
   if (!/^https?:$/.test(url.protocol)) throw new Error('invalid_url');
   if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(url.hostname) || url.hostname.endsWith('.internal')) throw new Error('invalid_url'); // SSRF guard
 
-  const h = url.hostname;
-  // Greenhouse: boards.greenhouse.io/{token}/jobs/{id} | job-boards.greenhouse.io/{token}/jobs/{id} | ?gh_jid=
-  let m = url.pathname.match(/^\/([^/]+)\/jobs\/(\d+)/);
-  if (/greenhouse\.io$/.test(h) && m) {
-    const list = await greenhouse.fetchBoard!(m[1]);
-    const hit = list.find((p) => p.externalId === `${m![1]}:${m![2]}`);
-    if (hit) return hit;
-  }
-  m = url.pathname.match(/^\/([^/]+)\/([0-9a-f-]{36})/);
-  if (h === 'jobs.lever.co' && m) {
-    const list = await lever.fetchBoard!(m[1]);
-    const hit = list.find((p) => p.externalId === `${m![1]}:${m![2]}`);
-    if (hit) return hit;
-  }
-  if (h === 'jobs.ashbyhq.com' && m) {
-    const list = await ashby.fetchBoard!(m[1]);
-    const hit = list.find((p) => p.externalId === `${m![1]}:${m![2]}`);
-    if (hit) return hit;
+  // 1. A known ATS: read the posting through that ATS's official/public connector (exact data + real apply link).
+  const det = detectFromUrl(url.toString());
+  if (det && boardConnectors[det.ats]?.fetchBoard) {
+    try {
+      const list = await boardConnectors[det.ats].fetchBoard!(det.token);
+      const clean = (s: string) => s.replace(/[?#].*$/, '').replace(/\/(apply|application)\/?$/, '').replace(/\/$/, '');
+      const target = clean(url.toString());
+      const idInUrl = url.pathname.match(/([0-9a-f-]{36}|\d{5,})/)?.[1];
+      const hit = list.find((p) => clean(p.url) === target || clean(p.applyUrl) === target || (idInUrl && p.externalId.endsWith(`:${idInUrl}`)));
+      if (hit) return hit;
+    } catch {}
   }
 
+  // 2. The employer's page with schema.org JobPosting.
   const { html, finalUrl } = await getText(url.toString());
-  const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((x) => x[1]);
-  for (const b of blocks) {
-    let data: any;
-    try {
-      data = JSON.parse(b.trim());
-    } catch {
-      continue;
+  const jp = extractJobPostings(html)[0];
+  if (jp) {
+    const raw = jobPostingToRaw(jp, finalUrl, detectAts(finalUrl, html), 'jsonld');
+    if (raw) {
+      raw.externalId = crypto.createHash('sha1').update(finalUrl).digest('hex').slice(0, 16);
+      return raw;
     }
-    const nodes = Array.isArray(data) ? data : data['@graph'] ? data['@graph'] : [data];
-    const jp = nodes.find((n: any) => (Array.isArray(n['@type']) ? n['@type'].includes('JobPosting') : n['@type'] === 'JobPosting'));
-    if (!jp) continue;
-    const org = jp.hiringOrganization || {};
-    const addr = (Array.isArray(jp.jobLocation) ? jp.jobLocation[0] : jp.jobLocation)?.address || {};
-    const loc = [addr.addressLocality, addr.addressRegion].filter(Boolean).join(', ');
-    const text = stripHtml(decodeEntities(jp.description || ''));
-    const bs = jp.baseSalary?.value;
-    const et = Array.isArray(jp.employmentType) ? jp.employmentType.join(' ') : jp.employmentType || '';
-    return {
-      source: 'jsonld', externalId: crypto.createHash('sha1').update(finalUrl).digest('hex').slice(0, 16), url: finalUrl,
-      applyUrl: jp.directApply === false && jp.url ? jp.url : finalUrl, official: true,
-      company: { name: org.name || h.replace(/^www\./, ''), domain: org.sameAs ? safeHost(org.sameAs) : null, logoUrl: typeof org.logo === 'string' ? org.logo : org.logo?.url || null },
-      title: decodeEntities(jp.title || ''), location: loc || (jp.jobLocationType === 'TELECOMMUTE' ? 'Remote' : ''), country: addr.addressCountry?.name || addr.addressCountry || null,
-      contract: contractOf(`${et} ${jp.title}`) || (/FULL_TIME/.test(et) ? 'permanent' : /INTERN/.test(et) ? 'internship' : /CONTRACT|TEMPORARY/.test(et) ? 'fixed_term' : null),
-      remote: jp.jobLocationType === 'TELECOMMUTE' ? 'remote' : remoteOf(text.slice(0, 2000)),
-      salary: bs ? { min: bs.minValue ?? bs.value ?? null, max: bs.maxValue ?? null, currency: jp.baseSalary.currency ?? null, text: null } : null,
-      descriptionText: text, publishedAt: jp.datePosted || null, atsType: detectAts(finalUrl, html), atsRef: { url: finalUrl },
-    };
   }
   // No structured data. Try the LLM on the visible text if available, otherwise ask for a paste.
   const text = stripHtml(html).slice(0, 15000);
@@ -80,19 +56,14 @@ export async function importFromUrl(rawUrl: string): Promise<RawPosting> {
   throw new Error('no_structured_data');
 }
 
-function safeHost(u: string) {
-  try {
-    return new URL(Array.isArray(u) ? u[0] : u).hostname;
-  } catch {
-    return null;
-  }
-}
 export function detectAts(u: string, html = '') {
   if (/greenhouse\.io/.test(u) || /grnhse|greenhouse/i.test(html.slice(0, 50000))) return 'greenhouse';
   if (/lever\.co/.test(u)) return 'lever';
   if (/ashbyhq\.com/.test(u)) return 'ashby';
   if (/myworkdayjobs\.com/.test(u)) return 'workday';
   if (/smartrecruiters\.com/.test(u)) return 'smartrecruiters';
+  if (/teamtailor\.com/.test(u)) return 'teamtailor';
+  if (/recruitee\.com/.test(u)) return 'recruitee';
   if (/teamtailor\.com/.test(u)) return 'teamtailor';
   if (/successfactors/.test(u)) return 'successfactors';
   return 'unknown';

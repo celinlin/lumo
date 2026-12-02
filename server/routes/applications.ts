@@ -42,11 +42,18 @@ applicationsRoutes.get('/api/applications', (c) => {
     const set = status.split(',');
     rows = rows.filter((r) => set.includes(r.status));
   }
-  let items = rows.map((r) => ({
-    ...applicationSummary(r, locOf(u)),
-    cvVersion: r.cv_doc_id ? currentContent(r.cv_doc_id)?.version ?? null : null,
-    answersCount: q.get<any>('SELECT COUNT(*) n FROM application_answers WHERE application_id=? AND answer IS NOT NULL', [r.id])?.n || 0,
-  }));
+  let items = rows.map((r) => {
+    const cv = r.cv_doc_id ? currentContent<CvDocument>(r.cv_doc_id) : null;
+    return {
+      ...applicationSummary(r, locOf(u)),
+      cvVersion: cv?.version ?? null,
+      answersCount: q.get<any>('SELECT COUNT(*) n FROM application_answers WHERE application_id=? AND answer IS NOT NULL', [r.id])?.n || 0,
+      hasLetter: !!r.letter_doc_id,
+      interviewId: q.get<any>('SELECT id FROM interviews WHERE application_id=?', [r.id])?.id ?? null,
+      // Thumbnail of the tailored CV, only where the user is about to decide (keeps the payload small).
+      cvPreview: cv && r.status === 'pending_review' ? { content: resolveCv(cv.content), settings: cv.content.settings } : null,
+    };
+  });
   if (search) {
     const s = search.toLowerCase();
     items = items.filter((i) => `${i.job.company.name} ${i.job.title}`.toLowerCase().includes(s));
@@ -122,11 +129,14 @@ function recomputeQuality(appId: string, userId: string, loc: Locale) {
 
 function learn(userId: string, before: string, after: string) {
   if (!before || before === after) return;
-  const { removedCliches } = learnFromEdit(before, after);
-  if (!removedCliches.length) return;
+  const { removedCliches, removedPhrases } = learnFromEdit(before, after);
+  const learned = [...removedCliches, ...removedPhrases];
+  if (!learned.length) return;
   const w = getWriting(userId);
-  const rules = [...w.rules];
-  for (const cl of removedCliches) if (!rules.some((r) => r.kind === 'avoid' && r.text.toLowerCase() === cl.toLowerCase())) rules.push({ id: uid('wr_'), kind: 'avoid', text: cl, createdAt: new Date().toISOString() });
+  let rules = [...w.rules];
+  for (const cl of learned) if (!rules.some((r) => r.kind === 'avoid' && r.text.toLowerCase() === cl.toLowerCase())) rules.push({ id: uid('wr_'), kind: 'avoid', text: cl, createdAt: new Date().toISOString() });
+  // Writing memory stays small and reviewable in Profil → Réglages (newest 40 rules).
+  rules = rules.slice(-40);
   saveWriting(userId, { rules });
 }
 

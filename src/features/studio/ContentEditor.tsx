@@ -76,7 +76,7 @@ export function ContentEditor({ value, onChange, readOnly, tailored }: { value: 
                 {e.hidden ? t('studio.hideInVersion') : t('studio.showInVersion')}
               </label>
               {!tailored && (
-                <button type="button" className="text-[12.5px] font-semibold text-coral-ink hover:underline" onClick={() => set({ experiences: value.experiences.filter((_, k) => k !== i) })}>{t('common.remove')}</button>
+                <button type="button" className="text-[12.5px] font-semibold text-accent-ink hover:underline" onClick={() => set({ experiences: value.experiences.filter((_, k) => k !== i) })}>{t('common.remove')}</button>
               )}
             </div>
           </div>
@@ -97,7 +97,7 @@ export function ContentEditor({ value, onChange, readOnly, tailored }: { value: 
                 <Input label={t('studio.end')} value={e.end || ''} onChange={(ev) => set({ education: value.education.map((x, k) => (k === i ? { ...x, end: ev.target.value } : x)) })} />
               </div>
             </div>
-            {!tailored && <button type="button" className="mt-2 text-[12.5px] font-semibold text-coral-ink hover:underline" onClick={() => set({ education: value.education.filter((_, k) => k !== i) })}>{t('common.remove')}</button>}
+            {!tailored && <button type="button" className="mt-2 text-[12.5px] font-semibold text-accent-ink hover:underline" onClick={() => set({ education: value.education.filter((_, k) => k !== i) })}>{t('common.remove')}</button>}
           </div>
         ))}
         {!tailored && <button type="button" className="chip" onClick={() => set({ education: [...value.education, { id: `e_${rid()}`, school: '' }] })}><Icon name="plus" size={14} />{t('studio.addEducation')}</button>}

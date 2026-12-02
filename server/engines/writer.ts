@@ -141,35 +141,191 @@ ${wrapUntrusted('job_post', `${job.title} — ${job.company.name}\n${job.descrip
     if (text && text.length > 200) return { text: text.trim(), engine: 'ai', sources: research.facts.map((f) => f.url || f.source) };
   }
 
-  // Local engine: composed from verified facts only.
-  const ev = pickEvidence(p, job);
-  const since = p.experiences.map((e) => e.start).filter(Boolean).sort()[0]?.slice(0, 4) || '';
-  const skills = extractSkills(job.descriptionText).slice(0, 2).join(lang === 'fr' ? ' et ' : ' and ');
-  const mission = research.missions[0] || job.title;
-  const field = p.education[0]?.field || p.education[0]?.degree || '';
-  const focus = research.facts[0]?.text ? lowerFirst(research.facts[0].text.replace(/^.*?(construit|builds?|develops?|développe)\s+/i, '').replace(/\.$/, '')).slice(0, 90) : lowerFirst(job.title);
-  const opener = fill(OPENERS[w.style][lang], { title: job.title, company: job.company.name, since: since || (lang === 'fr' ? 'plusieurs années' : 'several years'), skills: skills || job.title, mission: mission.replace(/\.$/, ''), field: field || job.title, focus });
-
-  const evid = ev
-    .filter((x) => x.e)
-    .map(({ e, best }) =>
-      lang === 'fr'
-        ? `Chez ${e.company}, en tant que ${e.title.toLowerCase()}, ${best?.a ? lowerFirst(best.a.replace(/\.$/, '')) : 'j\'ai travaillé sur des sujets proches'}.`
-        : `At ${e.company}, as ${e.title}, ${best?.a ? lowerFirst(best.a.replace(/\.$/, '')) : 'I worked on closely related topics'}.`,
-    );
-  const missionLine = research.missions.length
-    ? lang === 'fr'
-      ? `Le poste demande notamment de ${lowerFirst(research.missions[0].replace(/\.$/, ''))}. C'est sur ce type de sujet que je peux être utile rapidement.`
-      : `The role involves ${lowerFirst(research.missions[0].replace(/\.$/, ''))}. That is where I can be useful quickly.`
-    : '';
-  const companyLine = research.facts[0]
-    ? lang === 'fr' ? `Ce qui m'attire chez ${job.company.name} : ${lowerFirst(research.facts[0].text.replace(/\.$/, ''))}.` : `What draws me to ${job.company.name}: ${lowerFirst(research.facts[0].text.replace(/\.$/, ''))}.`
-    : '';
-  const close = lang === 'fr' ? `Je serais heureux·se d'échanger avec vous sur ce poste.\n\n${name}` : `I would be glad to talk about the role.\n\n${name}`;
-  const salutation = lang === 'fr' ? 'Bonjour,' : 'Hello,';
-  const text = [salutation, opener, evid.join(' '), [missionLine, companyLine].filter(Boolean).join(' '), close].filter((x) => x && x.trim()).join('\n\n');
-  return { text, engine: 'local-engine', sources: research.facts.map((f) => f.url || f.source) };
+  return { text: localLetter(p, job, research, w, lang), engine: 'local-engine', sources: research.facts.map((f) => f.url || f.source) };
 }
+
+/* ── Local letter engine ──
+ * A real letter, not a template with the company name swapped:
+ *  · 2 concrete missions taken from THIS posting,
+ *  · each answered with the candidate's most relevant REAL achievement (from the passport),
+ *  · 1 verified company fact (official page / posting), quoted as such,
+ *  · structure and tone vary with the writing style; 200–280 words; clichés and the user's "avoid" rules removed.
+ */
+type Ach = { e: Passport['experiences'][number]; a: string; skills: Set<string> };
+
+function achievements(p: Passport): Ach[] {
+  return p.experiences.flatMap((e) =>
+    (e.achievements.length ? e.achievements : (e.description || '').split(/\n|•/)).map((a) => a.trim()).filter((a) => a.length > 12).map((a) => ({ e, a, skills: new Set(extractSkills(a).map(canonicalSkill)) })),
+  );
+}
+function recencyBonus(e: Passport['experiences'][number], p: Passport) {
+  const idx = p.experiences.indexOf(e);
+  return e.current ? 1.2 : idx === 0 ? 0.8 : /\b(stage|intern|assistant)/i.test(e.title) ? -0.6 : 0;
+}
+/** For each mission, the achievement that best answers it (distinct achievements). */
+function pairMissions(p: Passport, job: Job, missions: string[]) {
+  const all = achievements(p);
+  const jobSkills = new Set(extractSkills(`${job.title}\n${job.descriptionText}`).map(canonicalSkill));
+  const used = new Set<string>();
+  const pairs: { mission: string; ach: Ach | null }[] = [];
+  for (const m of missions.slice(0, 2)) {
+    const ms = new Set(extractSkills(m).map(canonicalSkill));
+    // Stems (5 letters) so "piloter" meets "pilotage", "coordonner" meets "coordination".
+    const words = new Set(norm(m).split(' ').filter((x) => x.length > 4).map((x) => x.slice(0, 5)));
+    let best: { ach: Ach; s: number } | null = null;
+    for (const ach of all) {
+      if (used.has(ach.a)) continue;
+      let sc = 0;
+      for (const k of ach.skills) sc += ms.has(k) ? 3 : jobSkills.has(k) ? 1 : 0;
+      for (const w2 of new Set(norm(ach.a).split(' ').filter((x) => x.length > 4).map((x) => x.slice(0, 5)))) if (words.has(w2)) sc += 1.4;
+      if (/\d/.test(ach.a)) sc += 0.5;
+      sc += recencyBonus(ach.e, p);
+      if (!best || sc > best.s) best = { ach, s: sc };
+    }
+    if (best) used.add(best.ach.a);
+    pairs.push({ mission: m, ach: best?.ach ?? null });
+  }
+  return pairs;
+}
+
+const clean = (s: string) => s.replace(/^[•\-*·\s]+/, '').replace(/\s+/g, ' ').replace(/[.;:,\s]+$/, '').trim();
+const short = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, '')}…` : s);
+const firstWord = (s: string) => norm(s).split(' ')[0] || '';
+/** "Piloter la refonte…" → "de piloter la refonte…"; "Pilotage de…" → ": pilotage de…" (keeps grammar right). */
+function missionClause(m: string, lang: Locale) {
+  const c = lowerFirst(clean(m));
+  const w = firstWord(c);
+  if (lang === 'fr') return /(er|ir|re|oir)$/.test(w) ? `de ${c}` : `: ${c}`;
+  return /ing$/.test(w) ? `involves ${c}` : `asks you to ${c}`;
+}
+/** CV bullets are often nominal ("Pilotage de la refonte…"). In a letter they become first-person sentences. */
+const FR_NOUN_VERB: [RegExp, string][] = [
+  [/^pilotage/i, "j'ai piloté"], [/^participation/i, "j'ai participé"], [/^coordination/i, "j'ai coordonné"], [/^suivi/i, "j'ai suivi"],
+  [/^mise en place/i, "j'ai mis en place"], [/^cr[ée]ation/i, "j'ai créé"], [/^r[ée]daction/i, "j'ai rédigé"], [/^organisation/i, "j'ai organisé"],
+  [/^animation/i, "j'ai animé"], [/^gestion/i, "j'ai géré"], [/^migration/i, "j'ai migré"], [/^conception/i, "j'ai conçu"],
+  [/^d[ée]veloppement/i, "j'ai développé"], [/^lancement/i, "j'ai lancé"], [/^analyse/i, "j'ai analysé"], [/^refonte/i, "j'ai mené la refonte"],
+  [/^en charge/i, "j'étais en charge"], [/^contribution/i, "j'ai contribué"], [/^accompagnement/i, "j'ai accompagné"], [/^formation/i, "j'ai formé"],
+  [/^r[ée]alisation/i, "j'ai réalisé"], [/^am[ée]lioration/i, "j'ai amélioré"], [/^d[ée]ploiement/i, "j'ai déployé"], [/^n[ée]gociation/i, "j'ai négocié"],
+];
+const FR_ART: [RegExp, string][] = [[/^de la /i, 'la '], [/^de l'/i, "l'"], [/^du /i, 'le '], [/^des /i, 'les '], [/^de /i, ''], [/^d'/i, '']];
+function firstPerson(a: string, lang: Locale) {
+  const t = clean(a);
+  if (lang === 'fr') {
+    for (const [re, verb] of FR_NOUN_VERB) {
+      const m = t.match(re);
+      if (!m) continue;
+      let rest = t.slice(m[0].length).trim();
+      if (verb === "j'ai mené la refonte" || /^(à|aux?) /i.test(rest)) return `${verb} ${rest}`;
+      for (const [ar, rep] of FR_ART) if (ar.test(rest)) { rest = rest.replace(ar, rep); break; }
+      return `${verb} ${rest}`;
+    }
+    if (/^j['’]/i.test(t)) return lowerFirst(t);
+    return `j'ai travaillé sur ce point : ${lowerFirst(t)}`;
+  }
+  if (/^(led|built|ran|made|grew|drove|wrote|set|managed|launched|created|designed|shipped|owned|delivered|improved|reduced|increased|coordinated|developed|analysed|analyzed|organised|organized|negotiated|trained|supported|contributed)\b/i.test(t)) return `I ${lowerFirst(t)}`;
+  return `I worked on ${lowerFirst(t)}`;
+}
+function achClause(a: Ach, lang: Locale) {
+  return lang === 'fr' ? `chez ${a.e.company}, ${firstPerson(a.a, lang)}` : `at ${a.e.company}, ${firstPerson(a.a, lang)}`;
+}
+/** Lowercase the first letter only for common words — never a proper noun ("Atelier Nova conçoit…"). */
+function softLower(s: string, company: string) {
+  if (!s) return s;
+  if (company && s.toLowerCase().startsWith(company.toLowerCase())) return s;
+  return /^(le|la|les|l'|un|une|nous|notre|nos|on|our|we|the|a|an|it|its)\b/i.test(s) ? lowerFirst(s) : s;
+}
+
+const STYLE: Record<string, { fr: { hello: string; bye: string }; en: { hello: string; bye: string } }> = {
+  corporate: { fr: { hello: 'Madame, Monsieur,', bye: 'Je serais heureux·se d\'en parler avec vous lors d\'un entretien.' }, en: { hello: 'Dear Hiring Team,', bye: 'I would welcome the chance to discuss the role with you.' } },
+  premium: { fr: { hello: 'Madame, Monsieur,', bye: 'Je me tiens à votre disposition pour un échange, à votre convenance.' }, en: { hello: 'Dear Hiring Team,', bye: 'I would be glad to meet at your convenience.' } },
+  entrepreneurial: { fr: { hello: 'Bonjour,', bye: 'Si le sujet vous parle autant qu\'à moi, parlons-en.' }, en: { hello: 'Hello,', bye: 'If this resonates, I would love to talk.' } },
+  technical: { fr: { hello: 'Bonjour,', bye: 'Je peux détailler ces projets en entretien, chiffres et méthodes à l\'appui.' }, en: { hello: 'Hello,', bye: 'Happy to walk you through these projects in detail.' } },
+  creative: { fr: { hello: 'Bonjour,', bye: 'J\'aimerais beaucoup vous montrer ce que je pourrais apporter.' }, en: { hello: 'Hello,', bye: 'I would love to show you what I could bring.' } },
+  academic: { fr: { hello: 'Madame, Monsieur,', bye: 'Je reste à votre disposition pour tout complément d\'information.' }, en: { hello: 'Dear Hiring Committee,', bye: 'I remain available for any further information.' } },
+};
+
+export function localLetter(p: Passport, job: Job, research: CompanyResearch, w: WritingPrefs, lang: Locale): string {
+  const L = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const name = `${p.profile.firstName} ${p.profile.lastName}`.trim();
+  const company = job.company.name.replace(/\s*\((démo|demo)\)\s*$/i, '');
+  const missions = (research.missions.length ? research.missions : analyzeJob(job).missions).map(clean).filter((m) => m.length > 10);
+  const pairs = pairMissions(p, job, missions);
+  const fact = research.facts.find((f) => f.text && f.text.length > 30);
+  const factRaw = fact ? clean(fact.text) : '';
+  const factText = softLower(factRaw, company.split(' ')[0]);
+  const factStartsWithCompany = !!factRaw && factRaw.toLowerCase().startsWith(company.split(' ')[0].toLowerCase());
+  const headline = p.profile.headline || p.experiences[0]?.title || '';
+  const since = p.experiences.filter((e) => !/\b(stage|intern|alternance|apprenti)/i.test(e.title)).map((e) => e.start).filter(Boolean).sort()[0]?.slice(0, 4);
+  const style = STYLE[w.style] ? w.style : 'corporate';
+
+  // 1 — Opening: tied to the company or the role, varies with style.
+  const opening: Record<string, string> = {
+    corporate: L(`Je vous écris au sujet du poste de ${job.title} chez ${company}. ${headline ? `${headline}${since ? ` depuis ${since}` : ''}, ` : ''}je retrouve dans votre annonce une grande partie de ce que je fais au quotidien.`,
+      `I am writing about the ${job.title} role at ${company}. ${headline ? `As a ${headline.toLowerCase()}${since ? ` since ${since}` : ''}, ` : ''}I recognise much of my day-to-day work in your posting.`),
+    premium: L(`Je souhaite rejoindre ${company} en tant que ${job.title}. Ce poste prolonge naturellement mon parcours${headline ? ` de ${headline.toLowerCase()}` : ''}.`,
+      `I would like to join ${company} as ${job.title}, a role that follows naturally from my work${headline ? ` as a ${headline.toLowerCase()}` : ''}.`),
+    entrepreneurial: L(`${factRaw ? `${factStartsWithCompany ? short(factRaw, 130) : `Chez ${company}, ${short(factText, 120)}`}. ` : ''}C'est le genre de projet sur lequel j'aime avancer vite, et le poste de ${job.title} tombe au bon moment.`,
+      `${factRaw ? `${factStartsWithCompany ? short(factRaw, 130) : `At ${company}, ${short(factText, 120)}`}. ` : ''}That's the kind of project I like to move fast on, and the ${job.title} role comes at the right time.`),
+    technical: L(`Votre annonce pour le poste de ${job.title} décrit des sujets précis. Je vais y répondre point par point.`,
+      `Your ${job.title} posting is specific, so I will answer it point by point.`),
+    creative: L(`Dans l'annonce de ${company}, une ligne m'a arrêté·e : « ${short(missions[0] || job.title, 110)} ». C'est exactement ce que j'aime faire.`,
+      `One line in ${company}'s posting stopped me: "${short(missions[0] || job.title, 110)}". That is exactly what I enjoy doing.`),
+    academic: L(`Je vous adresse ma candidature au poste de ${job.title}${p.education[0]?.field ? `, dans la continuité de ma formation en ${p.education[0].field.toLowerCase()}` : ''} et de mes expériences.`,
+      `I am applying for the ${job.title} position${p.education[0]?.field ? `, building on my studies in ${p.education[0].field}` : ''} and experience.`),
+  };
+
+  // 2 — Two missions of THIS posting, each answered with a real achievement.
+  const proof = pairs
+    .filter((x) => x.ach)
+    .map((x, i) =>
+      i === 0
+        ? L(`Le poste demande ${missionClause(short(x.mission), lang)}. ${capFirst(achClause(x.ach!, lang))}.`, `The role ${missionClause(short(x.mission), lang)}. ${capFirst(achClause(x.ach!, lang))}.`)
+        : L(`Vous cherchez aussi quelqu'un pour ${missionClause(short(x.mission), lang).replace(/^de /, '').replace(/^: /, '')} : ${achClause(x.ach!, lang)}.`, `You also need someone who can handle ${lowerFirst(short(x.mission))}: ${achClause(x.ach!, lang)}.`),
+    )
+    .join(' ');
+
+  // 3 — One verified company fact, and why it matters to the candidate.
+  const why = factText && style !== 'entrepreneurial'
+    ? (factStartsWithCompany
+      ? L(`Ce qui me donne envie de vous rejoindre : ${short(factRaw, 160)}, et je veux contribuer à ce que ça marche encore mieux.`, `Why ${company}: ${short(factRaw, 160)}, and I want to help make that work even better.`)
+      : L(`Ce qui me donne envie de rejoindre ${company} : ${short(factText, 160)}.`, `What draws me to ${company}: ${short(factText, 160)}.`))
+    : '';
+  const avail = p.profile.availability ? L(`Je suis ${lowerFirst(clean(p.profile.availability))}.`, `I am ${lowerFirst(clean(p.profile.availability))}.`) : '';
+
+  let paras = [STYLE[style][lang].hello, opening[style], proof, [why, avail].filter(Boolean).join(' '), STYLE[style][lang].bye].filter((x) => x && x.trim());
+
+  // Length: 200–280 words. Too short → add more real material (another achievement, the documented skills the posting
+  // asks for, education); never filler. Too long → shorten quotes.
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  const extras: string[] = [];
+  const more = achievements(p).filter((a) => !pairs.some((x) => x.ach?.a === a.a)).sort((a, b) => recencyBonus(b.e, p) - recencyBonus(a.e, p));
+  if (more[0]) extras.push(L(`Autre exemple : ${firstPerson(more[0].a, lang)} (${more[0].e.company}).`, `Another example: ${firstPerson(more[0].a, lang)} (${more[0].e.company}).`));
+  const jobSkills = new Set(extractSkills(job.descriptionText).map(canonicalSkill));
+  const own = [...new Set(p.skills.map((s2) => s2.name).filter((n) => jobSkills.has(canonicalSkill(n))))].slice(0, 4).map((n) => (/^[A-Z0-9]{2,}$/.test(n) ? n : lowerFirst(n)));
+  if (own.length > 1) extras.push(L(`Votre annonce cite ${own.slice(0, -1).join(', ')} et ${own[own.length - 1]} : ce sont des outils et des méthodes que j'utilise chaque semaine.`, `Your posting mentions ${own.slice(0, -1).join(', ')} and ${own[own.length - 1]}: tools and methods I use every week.`));
+  if (more[1]) extras.push(L(`Chez ${more[1].e.company}, ${firstPerson(more[1].a, lang)}.`, `At ${more[1].e.company}, ${firstPerson(more[1].a, lang)}.`));
+  const edu = p.education[0];
+  if (edu?.school) extras.push(L(`Ma formation (${[edu.degree, edu.field].filter(Boolean).join(' ')}, ${edu.school}) m'a donné des bases solides que j'ai mises en pratique depuis.`, `My studies (${[edu.degree, edu.field].filter(Boolean).join(' ')}, ${edu.school}) gave me foundations I have applied since.`));
+  const body: string[] = [];
+  for (const x of extras) {
+    if (words([...paras, ...body].join(' ')) >= 200) break;
+    if (words([...paras, ...body, x].join(' ')) > 280) break;
+    body.push(x);
+  }
+  if (body.length) paras.splice(3, 0, body.join(' '));
+  let text = paras.join('\n\n');
+  if (words(text) > 280) text = text.replace(/« ([^»]{60,})»/g, (_, q) => `« ${short(q, 60)} »`);
+
+  // Writing memory + clichés: remove any sentence containing something the user never wants to read.
+  const banned = [...CLICHES, ...w.rules.filter((r) => r.kind === 'avoid').map((r) => r.text)].map((x) => norm(x)).filter(Boolean);
+  text = text
+    .split('\n\n')
+    .map((para) => para.split(/(?<=[.!?])\s+/).filter((sentence) => !banned.some((b) => norm(sentence).includes(b))).join(' '))
+    .filter(Boolean)
+    .join('\n\n');
+  return `${text}\n\n${name}`;
+}
+const capFirst = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /* ───────────── ATS answers ───────────── */
 
@@ -229,5 +385,12 @@ export function learnFromEdit(before: string, after: string) {
   const a = new Set(norm(after).split(' '));
   const removedCliches = CLICHES.filter((c) => norm(before).includes(norm(c)) && !norm(after).includes(norm(c)));
   const removed = [...b].filter((w) => !a.has(w)).slice(0, 5);
-  return { removedCliches, removed };
+  // Whole phrases the user deleted (sentence fragments of 3–8 words) become "avoid" candidates.
+  const afterN = norm(after);
+  const removedPhrases = before
+    .split(/[.!?\n]+/)
+    .map((x) => x.trim())
+    .filter((x) => x.split(/\s+/).length >= 3 && x.split(/\s+/).length <= 8 && !afterN.includes(norm(x)))
+    .slice(0, 3);
+  return { removedCliches, removed, removedPhrases };
 }

@@ -1,10 +1,13 @@
 import type { Job } from '../../../shared/types';
 import { env } from '../../env';
+import { apiConnectorForJob } from './apiConnectors';
 
 /**
  * Apply channels — what the agent can honestly do for a destination:
  *  - sandbox  : demo offers → the local test ATS (real browser automation, real submission, but to a test system)
- *  - auto     : a connector that can really submit on the employer's ATS (enabled by configuration)
+ *  - auto     : a connector that can really submit on the employer's ATS:
+ *               official application API with the employer's key (Greenhouse Job Board API, Lever Postings API),
+ *               or the Greenhouse hosted form via browser automation when APPLY_LIVE_SUBMISSIONS=true
  *  - assisted : no compliant automated path → dossier is prepared, user submits via the official link,
  *               and the status is "declared by you", never "confirmed".
  */
@@ -15,16 +18,21 @@ export interface Channel {
   reason: string;
 }
 
-export function channelFor(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'>): Channel {
+export function channelFor(job: Pick<Job, 'atsType' | 'isDemo' | 'applyUrl'> & { id?: string }): Channel {
   if (job.isDemo || job.atsType === 'sandbox')
     return { channel: 'sandbox', connector: 'sandbox-ats', label: { fr: 'ATS de test (démo)', en: 'Test ATS (demo)' }, reason: 'Offre de démonstration : envoi réel vers l\'ATS de test intégré.' };
+  // Official application API, when the employer gave us its key for this board.
+  const api = job.id ? apiConnectorForJob(job.id) : null;
+  if (api) return { channel: 'auto', connector: api.conn.id, label: { fr: `Envoi direct · ${api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever'}`, en: `Direct · ${api.conn.ats === 'greenhouse' ? 'Greenhouse' : 'Lever'}` }, reason: '' };
   if (job.atsType === 'greenhouse') {
     if (env.apply.liveSubmissions)
       return { channel: 'auto', connector: 'greenhouse-hosted-form', label: { fr: 'Envoi automatique · Greenhouse', en: 'Automatic · Greenhouse' }, reason: '' };
     return { channel: 'assisted', connector: 'greenhouse-hosted-form', label: { fr: 'Envoi assisté · Greenhouse', en: 'Assisted · Greenhouse' }, reason: 'Le connecteur Greenhouse est prêt mais l\'envoi réel est désactivé sur ce serveur (APPLY_LIVE_SUBMISSIONS=false).' };
   }
-  const label: Record<string, string> = { lever: 'Lever', ashby: 'Ashby', workday: 'Workday', smartrecruiters: 'SmartRecruiters', teamtailor: 'Teamtailor', successfactors: 'SAP SuccessFactors' };
-  const name = label[job.atsType] || (job.applyUrl ? new URL(job.applyUrl).hostname.replace(/^www\./, '') : 'site');
+  const label: Record<string, string> = { lever: 'Lever', ashby: 'Ashby', workday: 'Workday', smartrecruiters: 'SmartRecruiters', teamtailor: 'Teamtailor', recruitee: 'Recruitee', personio: 'Personio', successfactors: 'SAP SuccessFactors' };
+  let host = 'site';
+  try { host = new URL(job.applyUrl).hostname.replace(/^www\./, ''); } catch {}
+  const name = label[job.atsType] || host;
   return {
     channel: 'assisted', connector: 'assisted',
     label: { fr: `Envoi assisté · ${name}`, en: `Assisted · ${name}` },

@@ -7,7 +7,7 @@ import { q, uid, json, audit, activity } from '../db';
 import { requireAuth, destroySession, type AuthEnv } from '../auth';
 import { env } from '../env';
 import { getPassport, savePassportSections, getPreferences, savePreferences, getWriting, saveWriting, DEFAULT_PREFS } from '../engines/passport';
-import { parseCv, parseLinkedInExport, heuristicParse, type CvDraft } from '../engines/cvParse';
+import { parseCv, parseLinkedInExport, heuristicParse, readLinkedInZip, type CvDraft } from '../engines/cvParse';
 import { findIssues, applyIssue } from '../engines/consistency';
 import { storeFile } from '../agents/apply/render';
 import { boardConnectors, gatedSources, getText } from '../sources/connectors';
@@ -16,7 +16,7 @@ import type { Locale } from '../../shared/types';
 
 export const profileRoutes = new Hono<AuthEnv>();
 profileRoutes.use('/api/passport/*', requireAuth);
-for (const p of ['/api/passport', '/api/profile/*', '/api/preferences', '/api/preferences/*', '/api/writing', '/api/writing/*', '/api/ats-answers', '/api/ats-answers/*', '/api/import/*', '/api/documents', '/api/documents/:id', '/api/consistency', '/api/consistency/*', '/api/sources', '/api/boards', '/api/boards/*', '/api/privacy/*', '/api/account', '/api/agent/*', '/api/audit'])
+for (const p of ['/api/passport', '/api/profile/*', '/api/preferences', '/api/preferences/*', '/api/writing', '/api/writing/*', '/api/ats-answers', '/api/ats-answers/*', '/api/import/*', '/api/documents', '/api/documents/:id', '/api/consistency', '/api/consistency/*', '/api/sources', '/api/boards', '/api/boards/*', '/api/privacy/*', '/api/account', '/api/agent/*', '/api/audit', '/api/lumo-settings'])
   profileRoutes.use(p, requireAuth);
 
 const loc = (c: any): Locale => (c.get('user').locale === 'en' ? 'en' : 'fr');
@@ -223,12 +223,22 @@ profileRoutes.post('/api/import/linkedin', async (c) => {
     if (!list.length) return c.json({ error: 'no_file' }, 400);
     const files: Record<string, string> = {};
     for (const f of list) {
-      if (f.size > MAX) return c.json({ error: 'too_large' }, 413);
+      const isZip = /\.zip$/i.test(f.name);
+      // The full LinkedIn export can be large (it may contain media); we only read its CSVs.
+      if (f.size > (isZip ? 60 * 1024 * 1024 : MAX)) return c.json({ error: 'too_large' }, 413);
       const buf = Buffer.from(await f.arrayBuffer());
-      if (sniff(buf) === 'zip') return c.json({ error: 'unzip_first' }, 415);
+      if (sniff(buf) === 'zip') {
+        try {
+          Object.assign(files, readLinkedInZip(buf));
+        } catch {
+          return c.json({ error: 'bad_zip' }, 415);
+        }
+        continue;
+      }
       if (sniff(buf) !== 'text') return c.json({ error: 'unsupported_file' }, 415);
       files[f.name] = buf.toString('utf8');
     }
+    if (!Object.keys(files).some((k) => /Positions\.csv$|Profile\.csv$/i.test(k))) return c.json({ error: 'no_linkedin_files' }, 422);
     draft = parseLinkedInExport(files);
   } else {
     const b = z.object({ text: z.string().min(60).max(60000) }).parse(await c.req.json());
@@ -433,3 +443,36 @@ profileRoutes.post('/api/agent/pause', async (c) => {
 });
 
 export { DEFAULT_PREFS, heuristicParse };
+
+
+/* ───────── Lumo's manner (how chatty the companion is) ─────────
+   Stored alongside writing preferences, outside the shared WritingPrefs type. */
+profileRoutes.get('/api/lumo-settings', (c) => {
+  const u = c.get('user');
+  const r = q.get<any>('SELECT data FROM writing_preferences WHERE user_id=?', [u.id]);
+  const d = json<any>(r?.data, {});
+  return c.json({ chatty: d.lumoChatty === 'bavard' ? 'bavard' : 'discret' });
+});
+profileRoutes.put('/api/lumo-settings', async (c) => {
+  const u = c.get('user');
+  const b = z.object({ chatty: z.enum(['discret', 'bavard']) }).parse(await c.req.json());
+  const r = q.get<any>('SELECT data FROM writing_preferences WHERE user_id=?', [u.id]);
+  const d = { ...json<any>(r?.data, {}), lumoChatty: b.chatty };
+  q.run("UPDATE writing_preferences SET data=?, updated_at=datetime('now') WHERE user_id=?", [d, u.id]);
+  return c.json({ chatty: b.chatty });
+});
+
+/* ───────── Connections (third-party access the user granted) ───────── */
+profileRoutes.get('/api/privacy/connections', (c) => {
+  const u = c.get('user');
+  const rows = q.all<any>('SELECT id, provider, status, scopes, created_at, revoked_at FROM email_connections WHERE user_id=? ORDER BY created_at DESC', [u.id]);
+  return c.json(rows.map((r) => ({ id: r.id, provider: r.provider, status: r.revoked_at ? 'revoked' : r.status, scopes: r.scopes, createdAt: r.created_at, revokedAt: r.revoked_at })));
+});
+profileRoutes.post('/api/privacy/connections/:id/revoke', (c) => {
+  const u = c.get('user');
+  const r = q.get<any>('SELECT id FROM email_connections WHERE id=? AND user_id=?', [c.req.param('id'), u.id]);
+  if (!r) return c.json({ error: 'not_found' }, 404);
+  q.run("UPDATE email_connections SET revoked_at=datetime('now'), status='revoked' WHERE id=?", [r.id]);
+  audit(u.id, 'connection.revoked', r.id);
+  return c.json({ ok: true });
+});

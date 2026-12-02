@@ -1,241 +1,345 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
-import { Page } from '@/components/AppShell';
-import { AgentMark } from '@/components/Agent';
 import { Icon } from '@/components/Icon';
-import { Button, ErrorState, Loading, Segmented, Skeleton, useToast, Badge } from '@/components/ui';
+import { Mascot, type Pose } from '@/components/Mascot';
+import { POSE_OF } from '@/components/Agent';
+import { Button, Segmented, Skeleton, useToast } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/useAsync';
 import { useSession } from '@/lib/session';
-import { relTime } from '@/lib/format';
-import { Tracker } from '@/features/activity/Tracker';
+import { fmtDate } from '@/lib/format';
 import { dayLabel, localDate, toDate } from '@/features/activity/status';
+import { ProgressView } from '@/features/progress/ProgressView';
 
-interface AgentStatusResp {
-  paused: boolean;
-  running: { id: string; type: string; state: string; label: string; company: string | null; title: string | null; link: string | null; retrying: boolean }[];
-  blocked: { id: string; company: string; title: string; action: string; link: string; updatedAt: string }[];
-  done: { id: string; title: string; detail: string | null; link: string | null; createdAt: string }[];
+interface Overview {
+  paused: boolean; lastActivity: string | null; voice: 'quiet' | 'chatty';
+  week: { analysed: number; merged: number; relevant: number; prepared: number; sent: number; responses: number };
+  blocked: { id: string; company: string; title: string; action: string | null; link: string }[];
   upcoming: { id: string; scheduledAt: string | null; kind: string | null; company: string; title: string }[];
+  replies: number; toReview: number;
 }
-interface FeedItem { id: string; kind: string; title: string; detail: string | null; state: 'running' | 'done' | 'blocked' | 'info'; link: string | null; createdAt: string }
+interface Item { id: string; kind: string; title: string; detail: string | null; state: 'running' | 'done' | 'blocked' | 'info'; link: string | null; createdAt: string }
+
+const KIND_ICON: Record<string, string> = {
+  scout: 'search', prepare: 'file', apply: 'send', inbox: 'mail', email: 'mail', interview: 'calendar', import: 'upload', cv: 'upload', profile: 'profile',
+};
+const clean = (s: string) => s.replace(/\s*\(d[ée]mo\)/gi, '');
+/** "_1" / "_n" keys: real singular/plural instead of "dossier(s)". */
+const pl = (t: (k: string, v?: any) => string, key: string, n: number, v: Record<string, any> = {}) => t(`activity.${key}_${n === 1 ? '1' : 'n'}`, { n, ...v });
 
 export default function Activity() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'tracker' ? 'tracker' : 'agent';
-  return (
-    <Page
-      eyebrow={t('activity.eyebrow')}
-      title={t('activity.title')}
-      actions={<Segmented label="activity-tab" value={tab} onChange={(v) => setParams(v === 'tracker' ? { tab: 'tracker' } : {}, { replace: true })} options={[{ value: 'agent', label: t('activity.tabAgent') }, { value: 'tracker', label: t('activity.tabTracker') }]} />}
-      wide={tab === 'tracker'}
-    >
-      {tab === 'agent' ? <AgentView /> : <Tracker />}
-    </Page>
-  );
-}
-
-function AgentView() {
-  const { t, locale } = useI18n();
+  const view = params.get('view') === 'progress' ? 'progress' : 'feed';
   const { me, refresh } = useSession();
   const toast = useToast();
-  const status = useAsync(() => api.get<AgentStatusResp>('/api/agent/status'), [], { pollMs: 6000 });
-  const [feed, setFeed] = useState<FeedItem[] | null>(null);
-  const [nextBefore, setNextBefore] = useState<string | null>(null);
-  const feedQ = useAsync(async () => {
-    const r = await api.get<{ items: FeedItem[]; nextBefore: string | null }>('/api/activity?limit=30');
-    setFeed(r.items);
-    setNextBefore(r.nextBefore);
-    return r;
-  }, [], { pollMs: 10000 });
+  const ov = useAsync(() => api.get<Overview>('/api/activity/overview'), [], { pollMs: 20000 });
+  const o = ov.data;
   const [busy, setBusy] = useState(false);
-  const paused = status.data?.paused ?? me?.agent.paused ?? false;
+
+  const paused = o?.paused ?? me?.agent.paused ?? false;
+  const state = me?.agent.state ?? 'idle';
+  const pose: Pose = paused ? 'rest' : o && !o.lastActivity ? 'wave' : POSE_OF[state];
+
+  const line = useMemo(() => {
+    if (!o) return '';
+    if (paused) return t('activity.linePaused');
+    if (o.blocked.length) return pl(t, 'lineNeedYou', o.blocked.length);
+    if (!o.lastActivity) return t('activity.lineFirst');
+    const w = o.week;
+    if (!w.analysed && !w.prepared && !w.sent) return t('activity.lineQuiet');
+    const parts = [
+      w.analysed ? pl(t, 'lAnalysed', w.analysed) : null,
+      w.prepared ? pl(t, 'lPrepared', w.prepared) : null,
+      w.sent ? pl(t, 'lSent', w.sent) : null,
+    ].filter(Boolean) as string[];
+    const joined = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ${t('activity.and')} ${parts[parts.length - 1]}` : parts[0];
+    return `${t('activity.lineLead')} ${joined}.`;
+  }, [o, paused, t]);
 
   const togglePause = async () => {
     setBusy(true);
     try {
       await api.post('/api/agent/pause', { paused: !paused });
-      toast.push({ title: !paused ? t('activity.pausedToast') : t('activity.resumedToast'), tone: 'success' });
-      await Promise.all([status.reload(true), refresh()]);
+      toast.push({ title: paused ? t('activity.resumedToast') : t('activity.pausedToast'), body: paused ? undefined : t('activity.pausedHint'), tone: 'success' });
+      await Promise.all([ov.reload(true), refresh()]);
     } catch {
       toast.push({ title: t('common.error'), tone: 'error' });
     } finally {
       setBusy(false);
     }
   };
-  const loadMore = async () => {
-    if (!nextBefore) return;
-    const r = await api.get<{ items: FeedItem[]; nextBefore: string | null }>(`/api/activity?limit=30&before=${encodeURIComponent(nextBefore)}`);
-    setFeed((f) => [...(f || []), ...r.items]);
-    setNextBefore(r.nextBefore);
-  };
-
-  const s = status.data;
-  const agentState = paused ? 'paused' : me?.agent.state || 'idle';
-
-  // group feed by day
-  const groups: { label: string; items: FeedItem[] }[] = [];
-  for (const it of feed || []) {
-    const d = toDate(it.createdAt) || new Date();
-    const label = dayLabel(d, locale, t);
-    const g = groups[groups.length - 1];
-    if (g && g.label === label) g.items.push(it);
-    else groups.push({ label, items: [it] });
-  }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <div className="min-w-0 space-y-6">
-        {/* Agent hero */}
-        <section className={clsx('relative overflow-hidden rounded-xl3 p-6 md:p-8', paused ? 'bg-raised' : 'bg-ink text-bg')} aria-live="polite">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <AgentMark state={agentState as any} size={72} />
-            <div className="min-w-0 flex-1">
-              <p className={clsx('eyebrow', !paused && '!text-bg/60')}>{me?.agent.text}</p>
-              <h2 className="mt-1 font-display text-2xl font-extrabold leading-tight md:text-[28px]">{paused ? t('activity.pausedTitle') : me?.agent.text || t('common.agentIdle')}</h2>
-              <p className={clsx('mt-1.5 max-w-lg text-[14.5px]', paused ? 'text-muted' : 'text-bg/70')}>{paused ? t('activity.pausedBody') : t('activity.activeBody')}</p>
-            </div>
-            <Button variant={paused ? 'primary' : 'lime'} onClick={togglePause} loading={busy} icon={<Icon name={paused ? 'play' : 'pause'} size={16} />}>
+    <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-10">
+      {/* ── Header: Lumo + one sentence ── */}
+      <header className="grid grid-cols-[1fr_auto] items-end gap-4 border-b border-line pb-6 md:pb-8">
+        <div className="min-w-0">
+          <p className="eyebrow mb-3">{t('activity.eyebrow')}</p>
+          {o ? (
+            <h1 className="max-w-[18ch] font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] md:max-w-[22ch] md:text-[46px]" aria-live="polite">{line}</h1>
+          ) : (
+            <div className="space-y-2"><Skeleton className="h-8 w-3/4 md:h-12" /><Skeleton className="h-8 w-1/2 md:h-12" /></div>
+          )}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Segmented
+              label={t('activity.eyebrow')}
+              value={view}
+              onChange={(v) => setParams(v === 'progress' ? { view: 'progress' } : {}, { replace: true })}
+              options={[{ value: 'feed', label: t('activity.viewFeed') }, { value: 'progress', label: t('activity.viewWeek') }]}
+            />
+            <Button variant={paused ? 'primary' : 'ghost'} size="sm" loading={busy} onClick={togglePause} icon={<Icon name={paused ? 'play' : 'pause'} size={15} />}>
               {paused ? t('activity.resume') : t('activity.pause')}
             </Button>
           </div>
-        </section>
+        </div>
+        <Mascot pose={pose} size={112} className="hidden translate-y-2 sm:block md:h-[150px] md:w-[150px]" label={me?.agent.text} />
+        <Mascot pose={pose} size={84} className="translate-y-1 sm:hidden" label={me?.agent.text} />
+      </header>
 
-        {status.error && !s ? (
-          <ErrorState onRetry={() => status.reload()} />
-        ) : !s ? (
-          <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />)}</div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-3">
-            <Column title={t('activity.running')} tone="iris" count={s.running.length} empty={t('activity.runningEmpty')}>
-              {s.running.map((r) => (
-                <li key={r.id} className="flex items-start gap-3">
-                  <AgentMark state="preparing" size={22} label="" />
-                  <div className="min-w-0 text-[13.5px]">
-                    <p className="font-semibold">{r.label}</p>
-                    {r.company && <p className="truncate text-muted">{r.company}{r.title ? ` · ${r.title}` : ''}</p>}
-                    {r.retrying && <Badge tone="outline" className="mt-1">{t('activity.retrying')}</Badge>}
-                  </div>
-                </li>
-              ))}
-            </Column>
-            <Column title={t('activity.blocked')} tone="coral" count={s.blocked.length} empty={t('activity.blockedEmpty')}>
-              {s.blocked.map((b) => (
-                <li key={b.id} className="rounded-xl bg-coral/15 p-3">
-                  <p className="text-[13.5px] font-semibold">{b.company.replace(/\s*\(d[ée]mo\)/i, '')} · <span className="font-medium text-muted">{b.title}</span></p>
-                  <p className="mt-1 text-[13px] leading-snug text-coral-ink">{b.action}</p>
-                  <Link to={b.link} className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-ink underline underline-offset-4">{t('activity.resolve')} <Icon name="arrowRight" size={14} /></Link>
-                </li>
-              ))}
-            </Column>
-            <Column title={t('activity.done')} tone="forest" count={s.done.length} empty={t('activity.doneEmpty')}>
-              {s.done.map((d) => (
-                <li key={d.id} className="flex items-start gap-2.5 text-[13.5px]">
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-forest/15 text-forest"><Icon name="check" size={13} strokeWidth={2.4} /></span>
-                  <div className="min-w-0">
-                    {d.link ? <Link to={d.link} className="font-semibold hover:underline">{d.title}</Link> : <p className="font-semibold">{d.title}</p>}
-                    <p className="text-[12px] text-muted">{relTime(d.createdAt, locale)}</p>
-                  </div>
-                </li>
-              ))}
-            </Column>
+      {view === 'progress' ? (
+        <div className="pt-10"><ProgressView /></div>
+      ) : (
+        <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
+          <div className="min-w-0 space-y-10">
+            {o && o.blocked.length > 0 && <NeedYou items={o.blocked} />}
+            {o && o.toReview > 0 && <div className="lg:hidden"><ReadyCta n={o.toReview} /></div>}
+            {o && <WeekStrip w={o.week} />}
+            <Feed first={!!o && !o.lastActivity} />
           </div>
-        )}
-
-        {/* Feed */}
-        <section aria-labelledby="feed-h">
-          <h2 id="feed-h" className="mb-3 font-display text-[22px] font-extrabold">{t('activity.feed')}</h2>
-          {feedQ.error && !feed ? (
-            <ErrorState onRetry={() => feedQ.reload()} />
-          ) : !feed ? (
-            <Loading />
-          ) : feed.length === 0 ? (
-            <div className="card p-6 text-[14.5px] text-muted">{t('activity.feedEmpty')} <Link to="/app/discover" className="link">{t('common.discover')}</Link></div>
-          ) : (
-            <div className="space-y-6">
-              {groups.map((g) => (
-                <div key={g.label}>
-                  <p className="eyebrow mb-2 first-letter:uppercase">{g.label}</p>
-                  <ol className="card divide-y divide-line/70">
-                    <AnimatePresence initial={false}>
-                      {g.items.map((it) => (
-                        <motion.li key={it.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-3 p-4">
-                          <FeedDot state={it.state} />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[14.5px] font-semibold leading-snug">{it.link ? <Link to={it.link} className="hover:underline">{it.title}</Link> : it.title}</p>
-                            {it.detail && <p className="mt-0.5 text-[13.5px] leading-snug text-muted">{it.detail}</p>}
-                          </div>
-                          <time className="shrink-0 pt-0.5 text-[12px] text-muted tabular">{toDate(it.createdAt)?.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</time>
-                        </motion.li>
-                      ))}
-                    </AnimatePresence>
-                  </ol>
-                </div>
-              ))}
-              {nextBefore && <Button variant="secondary" size="sm" onClick={loadMore}>{t('activity.loadMore')}</Button>}
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Side column */}
-      <aside className="space-y-4">
-        <section className="card p-5" aria-labelledby="up-h">
-          <h2 id="up-h" className="font-display text-lg font-extrabold">{t('activity.upcoming')}</h2>
-          {!s ? <Skeleton className="mt-3 h-16" /> : s.upcoming.length === 0 ? (
-            <p className="mt-2 text-[13.5px] text-muted">—</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {s.upcoming.map((i) => {
-                const d = localDate(i.scheduledAt);
-                return (
-                  <li key={i.id}>
-                    <Link to={`/app/interviews/${i.id}`} className="flex items-center gap-3 rounded-2xl bg-lime/60 p-3 text-lime-ink transition hover:bg-lime">
-                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface/70 text-center leading-none text-ink">
-                        {d ? (<span><span className="block font-display text-lg font-extrabold">{d.getDate()}</span><span className="text-[10px] font-semibold uppercase">{d.toLocaleDateString(locale, { month: 'short' })}</span></span>) : <Icon name="calendar" size={18} />}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-[14px] font-bold">{i.company.replace(/\s*\(d[ée]mo\)/i, '')}</p>
-                        <p className="truncate text-[12.5px] opacity-80">{d ? d.toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : t('activity.noDate')} · {i.title}</p>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-        <Link to="/app/inbox" className="card group block p-5 transition hover:border-ink/25">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-lavender text-iris-ink"><Icon name="mail" size={19} /></span>
-            <p className="font-display text-[15.5px] font-bold">{t('activity.inboxLink')}</p>
-          </div>
-          <p className="mt-2 text-[13.5px] text-muted">{t('activity.inboxHint')}</p>
-        </Link>
-      </aside>
+          <aside className="space-y-9 lg:sticky lg:top-10 lg:self-start">
+            {o ? <Side o={o} onVoice={() => ov.reload(true)} /> : <Skeleton className="h-64" />}
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
 
-function FeedDot({ state }: { state: FeedItem['state'] }) {
+/* ── « J'ai besoin de toi » ── */
+function NeedYou({ items }: { items: Overview['blocked'] }) {
+  const { t } = useI18n();
   return (
-    <span className={clsx('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', state === 'done' && 'bg-forest', state === 'blocked' && 'bg-coral', state === 'running' && 'animate-pulse bg-iris', state === 'info' && 'bg-muted')} aria-hidden />
+    <section aria-labelledby="need-h" className="-mx-4 bg-plum px-5 py-6 text-on-plum sm:mx-0 sm:rounded-[22px] md:px-8 md:py-7">
+      <div className="flex items-center gap-3">
+        <Mascot pose="blocked" size={56} still />
+        <h2 id="need-h" className="font-display text-[22px] font-extrabold tracking-tight">{t('activity.needYou')}</h2>
+      </div>
+      <ul className="mt-4 divide-y divide-on-plum/15">
+        {items.map((b) => (
+          <li key={b.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold">{clean(b.company)} <span className="font-normal opacity-70">· {b.title}</span></p>
+              <p className="mt-1 text-[14px] leading-relaxed opacity-85">{b.action || t('activity.needDefault')}</p>
+            </div>
+            <Link to={b.link} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-accent px-4 text-[14px] font-semibold text-on-accent transition hover:brightness-105 sm:self-auto">
+              {t('activity.resolve')} <Icon name="arrowRight" size={15} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function Column({ title, tone, count, empty, children }: { title: string; tone: 'iris' | 'coral' | 'forest'; count: number; empty: string; children: React.ReactNode }) {
+/* ── 7 days in numbers: a typographic strip, not tiles ── */
+function WeekStrip({ w }: { w: Overview['week'] }) {
+  const { t } = useI18n();
+  const cells = [
+    { n: w.analysed, l: t('activity.wAnalysed') },
+    { n: w.merged, l: t('activity.wMerged') },
+    { n: w.prepared, l: t('activity.wPrepared') },
+    { n: w.sent, l: t('activity.wSent') },
+    { n: w.responses, l: t('activity.wResponses') },
+  ];
   return (
-    <section className="card p-4" aria-label={title}>
-      <div className="mb-3 flex items-center gap-2">
-        <span className={clsx('h-2 w-2 rounded-full', tone === 'iris' && 'bg-iris', tone === 'coral' && 'bg-coral', tone === 'forest' && 'bg-forest')} />
-        <h3 className="font-display text-[15px] font-extrabold">{title}</h3>
-        <span className="ml-auto text-[12px] font-semibold text-muted tabular">{count}</span>
-      </div>
-      {count === 0 ? <p className="text-[13px] leading-snug text-muted">{empty}</p> : <ul className="space-y-3">{children}</ul>}
+    <section aria-label={t('activity.last7')}>
+      <p className="eyebrow mb-3">{t('activity.last7')}</p>
+      <dl className="scrollbar-none -mx-4 flex gap-0 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        {cells.map((c, i) => (
+          <div key={c.l} className={clsx('min-w-[104px] flex-1 py-1 pr-4', i > 0 && 'border-l border-line pl-4')}>
+            <dd className="font-display text-[34px] font-extrabold leading-none tracking-[-0.04em] tabular md:text-[40px]">{c.n}</dd>
+            <dt className="mt-1.5 text-[12.5px] leading-tight text-muted">{c.l}</dt>
+          </div>
+        ))}
+      </dl>
     </section>
+  );
+}
+
+/* ── The feed: grouped by day, quiet rows ── */
+function Feed({ first }: { first: boolean }) {
+  const { t, locale } = useI18n();
+  const reduce = useReducedMotion();
+  const [items, setItems] = useState<Item[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [more, setMore] = useState(false);
+
+  const load = async (before?: string | null) => {
+    try {
+      const r = await api.get<{ items: Item[]; nextBefore: string | null }>(`/api/activity?limit=30${before ? `&before=${encodeURIComponent(before)}` : ''}`);
+      setItems((x) => (before ? [...x, ...r.items] : r.items));
+      setNext(r.nextBefore);
+      setError(false);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+      setMore(false);
+    }
+  };
+  useEffect(() => {
+    load();
+    const id = setInterval(() => load(), 20000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const groups = useMemo(() => {
+    const out: { label: string; items: Item[] }[] = [];
+    for (const it of items) {
+      const d = toDate(it.createdAt);
+      const label = d ? dayLabel(d, locale, t) : '';
+      const g = out[out.length - 1];
+      if (g && g.label === label) g.items.push(it);
+      else out.push({ label, items: [it] });
+    }
+    return out;
+  }, [items, locale, t]);
+
+  return (
+    <section aria-labelledby="feed-h">
+      <h2 id="feed-h" className="font-display text-[22px] font-extrabold tracking-tight">{t('activity.feed')}</h2>
+      {loading ? (
+        <div className="mt-6 flex items-center gap-4"><Mascot pose="explore" size={72} /><div className="flex-1 space-y-3"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /><Skeleton className="h-4 w-3/5" /></div></div>
+      ) : error && !items.length ? (
+        <div className="mt-6 flex items-center gap-4">
+          <Mascot pose="blocked" size={80} />
+          <div><p className="font-semibold">{t('common.error')}</p><Button variant="secondary" size="sm" className="mt-2" onClick={() => load()}>{t('common.retry')}</Button></div>
+        </div>
+      ) : !items.length ? (
+        <div className="mt-6 flex items-center gap-5">
+          <Mascot pose="rest" size={96} />
+          <p className="max-w-xs text-[15px] text-muted">{first ? t('activity.feedEmptyFirst') : t('activity.feedEmpty')}</p>
+        </div>
+      ) : (
+        <div className="mt-5 space-y-7">
+          {groups.map((g) => (
+            <div key={g.label}>
+              <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted first-letter:uppercase">{g.label}</p>
+              <ul className="divide-y divide-line/80">
+                <AnimatePresence initial={false}>
+                  {g.items.map((it) => {
+                    const time = toDate(it.createdAt)?.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+                    const row = (
+                      <>
+                        <span className={clsx('mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full', it.state === 'blocked' ? 'bg-accent-tint text-accent-ink' : 'bg-raised text-ink/70')}>
+                          <Icon name={KIND_ICON[it.kind] || 'activity'} size={15} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-medium leading-snug">{clean(it.title)}</span>
+                          {it.detail && <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{clean(it.detail)}</span>}
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
+                          <span className="text-[12px] tabular text-muted">{time}</span>
+                          {it.state === 'running' && <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ochre" />{t('activity.running')}</span>}
+                          {it.state === 'blocked' && <span className="text-[11.5px] font-semibold text-accent-ink">{t('activity.blockedTag')}</span>}
+                        </span>
+                      </>
+                    );
+                    return (
+                      <motion.li key={it.id} initial={reduce ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                        {it.link ? <Link to={it.link} className="-mx-2 flex items-start gap-3.5 rounded-xl px-2 py-3 transition hover:bg-raised/60">{row}</Link> : <div className="flex items-start gap-3.5 py-3">{row}</div>}
+                      </motion.li>
+                    );
+                  })}
+                </AnimatePresence>
+              </ul>
+            </div>
+          ))}
+          {next && <Button variant="ghost" size="sm" loading={more} onClick={() => { setMore(true); load(next); }}>{t('activity.loadMore')}</Button>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ReadyCta({ n }: { n: number }) {
+  const { t } = useI18n();
+  return (
+    <Link to="/app/apply" className="group block rounded-[18px] bg-accent p-5 text-on-accent transition hover:brightness-105">
+      <p className="font-display text-[20px] font-extrabold leading-tight">{pl(t, 'toReview', n)}</p>
+      <p className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold">{t('activity.toReviewCta')}<Icon name="arrowRight" size={15} className="transition group-hover:translate-x-0.5" /></p>
+    </Link>
+  );
+}
+
+/* ── Side column: what's next, interviews, replies, Lumo's voice ── */
+function Side({ o, onVoice }: { o: Overview; onVoice: () => void }) {
+  const { t, locale } = useI18n();
+  const toast = useToast();
+  const setVoice = async (v: 'quiet' | 'chatty') => {
+    try {
+      await api.put('/api/lumo/voice', { voice: v });
+      toast.push({ title: t('activity.voiceSaved'), tone: 'success' });
+      onVoice();
+    } catch {
+      toast.push({ title: t('common.error'), tone: 'error' });
+    }
+  };
+  return (
+    <>
+      {o.toReview > 0 && <div className="hidden lg:block"><ReadyCta n={o.toReview} /></div>}
+
+      <section aria-labelledby="iv-h">
+        <h2 id="iv-h" className="eyebrow mb-2">{t('activity.upcoming')}</h2>
+        {o.upcoming.length === 0 ? (
+          <p className="border-t border-line pt-3 text-[14px] text-muted">{t('activity.upcomingEmpty')}</p>
+        ) : (
+          <ul className="divide-y divide-line border-y border-line">
+            {o.upcoming.map((i) => {
+              const d = localDate(i.scheduledAt);
+              return (
+                <li key={i.id}>
+                  <Link to={`/app/interviews/${i.id}`} className="group flex items-center gap-3 py-3">
+                    <span className="w-12 shrink-0 text-center leading-none">
+                      {d ? <><span className="block font-display text-[22px] font-extrabold tabular">{d.getDate()}</span><span className="block text-[11px] uppercase tracking-wide text-muted">{d.toLocaleDateString(locale, { month: 'short' })}</span></> : <Icon name="calendar" size={18} className="mx-auto text-muted" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14.5px] font-semibold">{clean(i.company)}</span>
+                      <span className="block truncate text-[12.5px] text-muted">{d ? d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : t('activity.noDate')} · {i.title}</span>
+                    </span>
+                    <span className="text-[13px] font-semibold text-accent-ink">{t('activity.prepare')}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="rep-h">
+        <h2 id="rep-h" className="eyebrow mb-2">{t('activity.replies')}</h2>
+        <div className="border-t border-line pt-3">
+          {o.replies > 0 && <p className="mb-1 text-[14.5px] font-semibold">{pl(t, 'repliesNew', o.replies)}</p>}
+          <p className="text-[14px] leading-relaxed text-muted">{t('activity.repliesBody')}</p>
+          <Link to="/app/inbox" className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent-ink hover:underline">{t('activity.repliesCta')}<Icon name="arrowRight" size={15} /></Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="voice-h">
+        <h2 id="voice-h" className="eyebrow mb-2">{t('activity.voice')}</h2>
+        <div className="border-t border-line pt-3">
+          <Segmented size="sm" label={t('activity.voice')} value={o.voice} onChange={(v) => setVoice(v as 'quiet' | 'chatty')} options={[{ value: 'quiet', label: t('activity.voiceQuiet') }, { value: 'chatty', label: t('activity.voiceChatty') }]} />
+          <p className="mt-2 text-[12.5px] text-muted">{t('activity.voiceHint')}</p>
+        </div>
+      </section>
+      <p className="sr-only">{fmtDate(o.lastActivity, locale)}</p>
+    </>
   );
 }

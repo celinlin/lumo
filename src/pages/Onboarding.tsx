@@ -7,32 +7,26 @@ import { BRAND } from '@shared/brand';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { Button, Input, ProgressBar, Segmented, Loading, ErrorState, useToast } from '@/components/ui';
+import { Button, Segmented, Loading, ErrorState, useToast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { AgentMark } from '@/components/Agent';
-import { Wordmark } from '@/components/AppShell';
+import { Mascot, type Pose } from '@/components/Mascot';
 import { haptic } from '@/lib/haptics';
 import { ImportPanel, DraftReview, type CvDraft } from '@/features/passport/Import';
 import { PreferencesForm, StyleCards, SamplesEditor, AppPrefsForm } from '@/features/passport/PrefsForms';
+import { LumoSays, StepDots, Fold } from '@/features/passport/brand';
 
 const TOTAL = 7;
-const GOALS: { g: Goal; icon: string; tone: string }[] = [
-  { g: 'internship', icon: 'compass', tone: 'bg-lavender' },
-  { g: 'apprenticeship', icon: 'refresh', tone: 'bg-surface' },
-  { g: 'first_job', icon: 'flag', tone: 'bg-lime' },
-  { g: 'switch_company', icon: 'arrowRight', tone: 'bg-surface' },
-  { g: 'grow', icon: 'progress', tone: 'bg-surface' },
-  { g: 'reconversion', icon: 'sparkle', tone: 'bg-lavender' },
-  { g: 'explore', icon: 'discover', tone: 'bg-surface' },
-];
+const GOALS: Goal[] = ['internship', 'apprenticeship', 'first_job', 'switch_company', 'grow', 'reconversion', 'explore'];
 
-function Why({ children }: { children: ReactNode }) {
-  return (
-    <p className="mt-3 flex items-start gap-2 text-[13.5px] leading-snug text-muted">
-      <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-      <span>{children}</span>
-    </p>
-  );
+/** What Lumo is doing at each step. */
+function poseFor(step: number, reading: boolean, hasDraft: boolean): Pose {
+  if (step === 1) return 'wave';
+  if (step === 2) return 'idle';
+  if (step === 3) return reading ? 'analyze' : hasDraft ? 'prepare' : 'idle';
+  if (step === 4) return 'explore';
+  if (step === 5) return 'write';
+  if (step === 6) return 'wait';
+  return 'explore';
 }
 
 export default function Onboarding() {
@@ -49,6 +43,7 @@ export default function Onboarding() {
   const [goal, setGoal] = useState<Goal | null>(null);
   const [name, setName] = useState(me?.user.name || '');
   const [draft, setDraft] = useState<CvDraft | null>(null);
+  const [reading, setReading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
@@ -70,8 +65,7 @@ export default function Onboarding() {
   const go = async (next: number) => {
     setDir(next > step ? 1 : -1);
     setStep(next);
-    topRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     api.patch('/api/profile/onboarding', { step: Math.max(0, next - 1) }).catch(() => {});
   };
 
@@ -88,11 +82,11 @@ export default function Onboarding() {
     }
   };
 
-  // Step 7: kick off the scout, then finish.
-  const [finishing, setFinishing] = useState(false);
+  // Last step: start the first search right away, then hand over to Discover.
+  const kicked = useRef(false);
   useEffect(() => {
-    if (step !== TOTAL || finishing) return;
-    setFinishing(true);
+    if (step !== TOTAL || kicked.current) return;
+    kicked.current = true;
     api.post('/api/jobs/refresh').catch(() => {});
   }, [step]);
   const finish = async () => {
@@ -106,13 +100,25 @@ export default function Onboarding() {
       setBusy(false);
     }
   };
+  const skipAll = async () => {
+    await api.patch('/api/profile/onboarding', { step: TOTAL, done: true }).catch(() => {});
+    await refresh();
+    nav('/app/discover', { replace: true });
+  };
 
   if (loadError) return <div className="mx-auto max-w-lg px-4 pt-16"><ErrorState onRetry={load} /></div>;
-  if (!prefs || !writing) return <div className="mx-auto max-w-lg px-4 pt-16"><Loading /></div>;
+  if (!prefs || !writing) return (
+    <div className="grid min-h-dvh place-items-center"><Mascot pose="explore" size={96} label={t('common.loading')} /></div>
+  );
 
   const patchPrefs = (p: Partial<Preferences>) => setPrefs((x) => ({ ...x!, ...p }));
   const patchWriting = (p: Partial<WritingPrefs>) => setWriting((x) => ({ ...x!, ...p }));
-  const firstName = (name || me?.user.name || '').split(' ')[0];
+  const firstName = (name || me?.user.name || '').trim().split(' ')[0];
+  const pose = poseFor(step, reading, !!draft);
+  const say =
+    step === 3 && reading ? t('onboarding.say.reading')
+    : step === 3 && draft ? t('onboarding.say.review', { n: draft.experiences.length })
+    : t(`onboarding.say.${step}`, { name: firstName });
 
   // Footer CTA per step (thumb zone)
   let footer: ReactNode = null;
@@ -120,192 +126,225 @@ export default function Onboarding() {
     footer = <Button full size="lg" loading={busy} disabled={!name.trim()} onClick={() => saveAndNext(() => api.patch('/api/me', { name: name.trim(), locale }).then(refresh))}>{t('onboarding.start')}</Button>;
   if (step === 2)
     footer = <Button full size="lg" loading={busy} disabled={!goal} onClick={() => saveAndNext(() => api.patch('/api/profile/onboarding', { goal }))}>{t('common.continue')}</Button>;
-  if (step === 3 && !draft)
-    footer = <Button full size="lg" variant="ghost" onClick={() => go(4)}>{t('common.skip')}</Button>;
+  if (step === 3 && !draft && !reading)
+    footer = <Button full size="lg" variant="ghost" onClick={() => go(4)}>{t('onboarding.later')}</Button>;
   if (step === 4) footer = <Button full size="lg" loading={busy} onClick={() => saveAndNext(() => api.put('/api/preferences', prefs))}>{t('common.continue')}</Button>;
   if (step === 5) footer = <Button full size="lg" loading={busy} onClick={() => saveAndNext(() => api.put('/api/writing', { style: writing.style }))}>{t('common.continue')}</Button>;
-  if (step === 6) footer = <Button full size="lg" loading={busy} onClick={() => saveAndNext(() => api.put('/api/writing', { cvLength: writing.cvLength, cvTemplate: writing.cvTemplate, appLanguage: writing.appLanguage, personalization: writing.personalization, coverLetter: writing.coverLetter, vocabAdaptation: writing.vocabAdaptation, neverShare: writing.neverShare, salaryRule: writing.salaryRule, allowedDocs: writing.allowedDocs }))}>{t('common.continue')}</Button>;
+  if (step === 6) footer = <Button full size="lg" loading={busy} onClick={() => saveAndNext(() => api.put('/api/writing', { cvLength: writing.cvLength, cvTemplate: writing.cvTemplate, appLanguage: writing.appLanguage, personalization: writing.personalization, coverLetter: writing.coverLetter, vocabAdaptation: writing.vocabAdaptation, neverShare: writing.neverShare, salaryRule: writing.salaryRule, allowedDocs: writing.allowedDocs }))}>{t('onboarding.rulesCta')}</Button>;
   if (step === 7) footer = <Button full size="lg" loading={busy} onClick={finish} icon={<Icon name="arrowRight" size={18} />}>{t('onboarding.firstCta')}</Button>;
 
   const variants = {
-    enter: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * 40 }),
+    enter: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * 32 }),
     center: { opacity: 1, x: 0 },
-    exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * -40 }),
+    exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * -32 }),
   };
+  const stepTitles = [1, 2, 3, 4, 5, 6, 7].map((i) => t(`onboarding.nav.${i}`));
 
   return (
-    <div className="min-h-dvh bg-bg" ref={topRef}>
-      <header className="sticky top-0 z-20 border-b border-line/50 bg-bg/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
-          {step > 1 && step < TOTAL ? (
-            <button aria-label={t('common.back')} onClick={() => (draft && step === 3 ? setDraft(null) : go(step - 1))} className="-ml-2 grid h-10 w-10 place-items-center rounded-full hover:bg-ink/5">
-              <Icon name="arrowLeft" size={20} />
-            </button>
-          ) : (
-            <Wordmark className="text-[17px]" />
-          )}
-          <div className="flex-1">
-            <ProgressBar value={(step / TOTAL) * 100} label={t('onboarding.step', { n: step, total: TOTAL })} tone="lime" className="!h-1.5" />
+    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[minmax(360px,42%)_1fr]" ref={topRef}>
+      {/* ── Desktop: Lumo's side of the conversation, on bordeaux ── */}
+      <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-plum p-10 text-on-plum lg:flex">
+        <span className="font-wordmark text-[30px] leading-none">{BRAND.name.toLowerCase()}</span>
+        <div>
+          <LumoSays pose={pose} size={200} tone="plum" sticker align="center" className="mx-auto">{say}</LumoSays>
+        </div>
+        <ol className="space-y-1.5">
+          {stepTitles.map((s, i) => (
+            <li key={s} className={clsx('flex items-center gap-3 text-[14px] transition-opacity', i + 1 === step ? 'opacity-100' : i + 1 < step ? 'opacity-60' : 'opacity-35')}>
+              <span className={clsx('grid h-6 w-6 place-items-center rounded-full font-display text-[11px] font-bold', i + 1 < step ? 'bg-on-plum text-plum' : i + 1 === step ? 'bg-accent text-on-accent' : 'ring-1 ring-on-plum/40')}>
+                {i + 1 < step ? <Icon name="check" size={13} strokeWidth={2.8} /> : i + 1}
+              </span>
+              <span className={i + 1 === step ? 'font-semibold' : ''}>{s}</span>
+            </li>
+          ))}
+        </ol>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 bg-bg/90 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
+            {step > 1 && step < TOTAL ? (
+              <button aria-label={t('common.back')} onClick={() => (draft && step === 3 ? setDraft(null) : go(step - 1))} className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5">
+                <Icon name="arrowLeft" size={20} />
+              </button>
+            ) : (
+              <span className="font-wordmark text-[22px] leading-none lg:invisible">{BRAND.name.toLowerCase()}</span>
+            )}
+            <div className="flex flex-1 justify-center"><StepDots step={step} total={TOTAL} label={t('onboarding.step', { n: step, total: TOTAL })} /></div>
+            {step < TOTAL ? (
+              <button onClick={skipAll} className="-mr-2 h-11 rounded-full px-3 text-[13px] font-semibold text-muted hover:text-ink">{t('onboarding.skipAll')}</button>
+            ) : <span className="w-11" />}
           </div>
-          <span className="text-[12px] font-semibold tabular text-muted">{step}/{TOTAL}</span>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-xl px-4 pb-40 pt-6 sm:pt-10">
-        <AnimatePresence mode="wait" custom={dir} initial={false}>
-          <motion.section key={step} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }} aria-labelledby={`step-${step}`}>
-            {step === 1 && (
-              <div>
-                <AgentMark state="idle" size={56} />
-                <h1 id="step-1" className="display-xl mt-6 text-[40px] sm:text-[52px]">
-                  {t('onboarding.welcomeTitle', { name: firstName || '👋' })}
-                </h1>
-                <p className="mt-4 text-[16px] leading-relaxed text-muted">{t('onboarding.welcomeBody')}</p>
-                <ol className="mt-7 space-y-2.5">
-                  {[t('onboarding.promise1'), t('onboarding.promise2'), t('onboarding.promise3')].map((p, i) => (
-                    <li key={i} className="flex items-center gap-3">
-                      <span className={clsx('grid h-8 w-8 place-items-center rounded-full font-display text-[14px] font-extrabold', i === 2 ? 'bg-ink text-bg' : i === 1 ? 'bg-lavender text-iris-ink' : 'bg-lime text-lime-ink')}>{i + 1}</span>
-                      <span className="text-[15px] font-semibold">{p}</span>
-                    </li>
-                  ))}
-                </ol>
-                <div className="mt-8 space-y-5">
-                  <Input label={t('onboarding.yourName')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-                  <div>
-                    <p className="label">{t('onboarding.appLanguage')}</p>
-                    <Segmented label={t('onboarding.appLanguage')} value={locale} onChange={(l) => setLocale(l)} options={[{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} />
+        <main className="mx-auto max-w-xl px-4 pb-40 pt-4 sm:pt-8 lg:pt-14">
+          {/* Mobile: Lumo sits at the top of each step, one line. */}
+          <div className="mb-6 lg:hidden">
+            <LumoSays pose={pose} size={76}>{say}</LumoSays>
+          </div>
+
+          <AnimatePresence mode="wait" custom={dir} initial={false}>
+            <motion.section key={`${step}-${!!draft}`} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }} aria-labelledby={`step-${step}`}>
+              {step === 1 && (
+                <div>
+                  <h1 id="step-1" className="font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[56px]">
+                    {t('onboarding.helloA')} <span className="font-serif font-medium italic text-accent-ink">{t('onboarding.helloB')}</span>
+                  </h1>
+                  <p className="mt-4 max-w-md text-[16px] leading-relaxed text-muted">{t('onboarding.welcomeBody')}</p>
+                  <ol className="mt-8 grid gap-0 border-y border-ink/15">
+                    {[t('onboarding.promise1'), t('onboarding.promise2'), t('onboarding.promise3')].map((p, i) => (
+                      <li key={i} className="flex items-baseline gap-4 border-b border-ink/10 py-3 last:border-0">
+                        <span className="font-display text-[13px] font-bold tabular text-accent-ink">0{i + 1}</span>
+                        <span className="text-[16px] font-semibold">{p}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="mt-8 space-y-6">
+                    <label className="block">
+                      <span className="label">{t('onboarding.yourName')}</span>
+                      <input className="field !text-[18px] !font-semibold" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder={t('onboarding.namePh')} />
+                    </label>
+                    <div>
+                      <p className="label">{t('onboarding.appLanguage')}</p>
+                      <Segmented label={t('onboarding.appLanguage')} value={locale} onChange={(l) => setLocale(l)} options={[{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} />
+                    </div>
                   </div>
                 </div>
-                <Why>{t('onboarding.welcomeWhy')}</Why>
-              </div>
-            )}
+              )}
 
-            {step === 2 && (
-              <div>
-                <h1 id="step-2" className="display-xl text-[34px] sm:text-[44px]">{t('onboarding.goalTitle')}</h1>
-                <Why>{t('onboarding.goalWhy')}</Why>
-                <div role="radiogroup" aria-label={t('onboarding.goalTitle')} className="mt-6 grid grid-cols-2 gap-2.5">
-                  {GOALS.map(({ g, icon, tone }, i) => {
-                    const on = goal === g;
-                    return (
-                      <button
-                        key={g}
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => { setGoal(g); haptic(6); }}
-                        className={clsx('relative flex min-h-[124px] flex-col justify-between rounded-xl2 border-2 p-4 text-left transition-all active:scale-[0.98]', tone, on ? 'border-ink shadow-card' : 'border-transparent ring-1 ring-line/70 hover:ring-ink/25', i === GOALS.length - 1 && 'col-span-2 min-h-[88px]')}
-                      >
-                        <Icon name={icon} size={22} strokeWidth={2} />
-                        <span>
-                          <span className="block font-display text-[16px] font-bold leading-tight">{t(`onboarding.goal.${g}`)}</span>
-                          <span className="mt-0.5 block text-[12.5px] leading-snug opacity-70">{t(`onboarding.goal.${g}.d`)}</span>
-                        </span>
-                        {on && <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-ink text-bg"><Icon name="check" size={14} strokeWidth={2.6} /></span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div>
-                <h1 id="step-3" className="display-xl text-[34px] sm:text-[44px]">{draft ? t('profile.draftTitle') : t('onboarding.importTitle')}</h1>
-                {!draft && <Why>{t('onboarding.importWhy')}</Why>}
-                <div className="mt-6">
-                  {draft ? (
-                    <DraftReview draft={draft} passport={passport} onCancel={() => setDraft(null)} onSaved={(p) => { setPassport(p); setDraft(null); go(4); }} />
-                  ) : (
-                    <ImportPanel onDraft={setDraft} onManual={() => setDraft({ profile: { ...(passport?.profile || {}) }, experiences: [], education: [], skills: [], languages: [], items: [], engine: 'local-engine', warnings: [] })} />
-                  )}
-                </div>
-              </div>
-            )}
-
-            {step === 4 && (
-              <div>
-                <h1 id="step-4" className="display-xl text-[34px] sm:text-[44px]">{t('onboarding.prefsTitle')}</h1>
-                <Why>{t('onboarding.prefsWhy')}</Why>
-                <div className="mt-4">
-                  <PreferencesForm value={prefs} onChange={patchPrefs} compact />
-                </div>
-              </div>
-            )}
-
-            {step === 5 && (
-              <div>
-                <h1 id="step-5" className="display-xl text-[34px] sm:text-[44px]">{t('onboarding.styleTitle')}</h1>
-                <Why>{t('onboarding.styleWhy')}</Why>
-                <div className="mt-6"><StyleCards value={writing.style} onChange={(style) => patchWriting({ style })} /></div>
-                <div className="mt-8"><SamplesEditor samples={writing.samples} onSaved={setWriting} /></div>
-              </div>
-            )}
-
-            {step === 6 && (
-              <div>
-                <h1 id="step-6" className="display-xl text-[34px] sm:text-[44px]">{t('onboarding.appTitle')}</h1>
-                <Why>{t('onboarding.appWhy')}</Why>
-                <div className="mt-6 flex items-start gap-3 rounded-xl2 bg-ink p-5 text-bg">
-                  <Icon name="shield" size={22} className="mt-0.5 shrink-0 text-lime" />
-                  <div>
-                    <p className="font-display text-[17px] font-bold">{t('onboarding.consentTitle')}</p>
-                    <p className="mt-1 text-[14px] leading-relaxed opacity-80">{t('onboarding.consentBody')}</p>
+              {step === 2 && (
+                <div>
+                  <h1 id="step-2" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.goalTitle')}</h1>
+                  <div role="radiogroup" aria-label={t('onboarding.goalTitle')} className="mt-6 border-t border-ink/15">
+                    {GOALS.map((g, i) => {
+                      const on = goal === g;
+                      return (
+                        <button
+                          key={g}
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => { setGoal(g); haptic(6); }}
+                          className={clsx('group flex w-full items-center gap-4 border-b border-ink/10 px-2 py-4 text-left transition-colors', on ? 'bg-ink text-bg' : 'hover:bg-ink/[0.04]')}
+                        >
+                          <span className={clsx('w-6 font-display text-[13px] font-bold tabular', on ? 'text-butter' : 'text-accent-ink')}>{String(i + 1).padStart(2, '0')}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-display text-[19px] font-bold leading-tight">{t(`onboarding.goal.${g}`)}</span>
+                            <span className={clsx('mt-0.5 block font-serif text-[15px] italic', on ? 'text-bg/70' : 'text-muted')}>{t(`onboarding.goal.${g}.d`)}</span>
+                          </span>
+                          <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 transition', on ? 'border-butter bg-butter text-butter-ink' : 'border-ink/25')}>
+                            {on && <Icon name="check" size={15} strokeWidth={2.8} />}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div className="mt-4"><AppPrefsForm value={writing} onChange={patchWriting} /></div>
-              </div>
-            )}
+              )}
 
-            {step === 7 && <FirstSelection />}
-          </motion.section>
-        </AnimatePresence>
-      </main>
+              {step === 3 && (
+                <div>
+                  <h1 id="step-3" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">
+                    {draft ? t('onboarding.reviewTitle') : t('onboarding.importTitle')}
+                  </h1>
+                  {!draft && !reading && <p className="mt-3 text-[15px] text-muted">{t('onboarding.importWhy')}</p>}
+                  <div className="mt-6">
+                    {draft ? (
+                      <DraftReview draft={draft} passport={passport} onCancel={() => setDraft(null)} onSaved={(p) => { setPassport(p); setDraft(null); go(4); }} />
+                    ) : (
+                      <ImportPanel
+                        onReading={setReading}
+                        onDraft={setDraft}
+                        onManual={() => setDraft({ profile: { ...(passport?.profile || {}) }, experiences: [], education: [], skills: [], languages: [], items: [], engine: 'local-engine', warnings: [] })}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
 
-      {footer && (
-        <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line/50 bg-bg/92 backdrop-blur-xl">
-          <div className="mx-auto max-w-xl px-4 py-3">{footer}</div>
-        </div>
-      )}
+              {step === 4 && (
+                <div>
+                  <h1 id="step-4" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.prefsTitle')}</h1>
+                  <p className="mt-3 text-[15px] text-muted">{t('onboarding.prefsWhy')}</p>
+                  <div className="mt-4"><PreferencesForm value={prefs} onChange={patchPrefs} part="essentials" /></div>
+                  <Fold label={t('onboarding.moreCriteria')}><PreferencesForm value={prefs} onChange={patchPrefs} part="more" /></Fold>
+                </div>
+              )}
+
+              {step === 5 && (
+                <div>
+                  <h1 id="step-5" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.styleTitle')}</h1>
+                  <p className="mt-3 text-[15px] text-muted">{t('onboarding.styleWhy')}</p>
+                  <div className="mt-6"><StyleCards value={writing.style} onChange={(style) => patchWriting({ style })} /></div>
+                  <Fold label={t('onboarding.samplesFold')}><SamplesEditor samples={writing.samples} onSaved={setWriting} /></Fold>
+                </div>
+              )}
+
+              {step === 6 && (
+                <div>
+                  <h1 id="step-6" className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">{t('onboarding.appTitle')}</h1>
+                  <div className="mt-6 rounded-[22px] bg-plum p-6 text-on-plum">
+                    <p className="font-display text-[24px] font-extrabold leading-tight">{t('onboarding.consentTitle')}</p>
+                    <p className="mt-2 text-[15px] leading-relaxed opacity-80">{t('onboarding.consentBody')}</p>
+                  </div>
+                  <div className="mt-4"><AppPrefsForm value={writing} onChange={patchWriting} part="essentials" /></div>
+                  <Fold label={t('onboarding.moreRules')}><AppPrefsForm value={writing} onChange={patchWriting} part="more" /></Fold>
+                </div>
+              )}
+
+              {step === 7 && <FirstSelection />}
+            </motion.section>
+          </AnimatePresence>
+        </main>
+
+        {footer && (
+          <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-bg via-bg/95 to-bg/0 lg:left-[max(360px,42%)]">
+            <div className="mx-auto max-w-xl px-4 pb-4 pt-6">{footer}</div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
+/** "Your first selection is coming": three paper cards being dealt while Lumo searches (real search is running). */
 function FirstSelection() {
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState(0);
   useEffect(() => {
-    const id = setTimeout(() => setPhase(1), 2200);
+    const id = setTimeout(() => setPhase(1), 2400);
     return () => clearTimeout(id);
   }, []);
   return (
-    <div className="flex flex-col items-center pt-6 text-center">
-      <div className="relative h-56 w-full max-w-[300px]">
+    <div className="flex flex-col items-start pt-2">
+      <div className="relative h-52 w-full max-w-[320px]" aria-hidden>
         {[0, 1, 2].map((i) => (
           <motion.div
             key={i}
-            className={clsx('absolute inset-x-6 top-4 h-44 rounded-[26px] p-5 text-left shadow-card ring-1 ring-line', i === 0 ? 'bg-surface' : i === 1 ? 'bg-lavender' : 'bg-lime')}
-            initial={{ y: 40, opacity: 0, rotate: 0 }}
-            animate={{ y: i * -10, opacity: 1, rotate: reduce ? 0 : (i - 1) * 4, scale: 1 - i * 0.04 }}
-            transition={{ delay: 0.15 * i, type: 'spring', stiffness: 200, damping: 20 }}
+            className={clsx('absolute left-4 top-6 h-40 w-56 rounded-[22px] p-5 shadow-card', i === 0 ? 'bg-surface ring-1 ring-line' : i === 1 ? 'bg-butter' : 'bg-accent')}
+            initial={{ y: 30, opacity: 0, rotate: 0 }}
+            animate={{ y: i * -8, x: i * 14, opacity: 1, rotate: reduce ? 0 : (1 - i) * -5 }}
+            transition={{ delay: 0.12 * i, type: 'spring', stiffness: 220, damping: 22 }}
             style={{ zIndex: 3 - i }}
           >
             {i === 0 && (
               <>
-                <div className="h-10 w-10 rounded-[12px] bg-raised" />
+                <div className="h-9 w-9 rounded-[11px] bg-raised" />
                 <div className="mt-4 h-3 w-3/4 rounded-full bg-ink/15" />
                 <div className="mt-2 h-3 w-1/2 rounded-full bg-ink/10" />
-                <div className="mt-5 flex gap-1.5"><span className="h-6 w-16 rounded-full bg-lavender" /><span className="h-6 w-12 rounded-full bg-raised" /></div>
               </>
             )}
           </motion.div>
         ))}
-        <AgentMark state={phase ? 'waiting' : 'searching'} size={48} className="absolute -bottom-2 left-1/2 z-10 -translate-x-1/2" label="" />
       </div>
-      <h1 id="step-7" className="display-xl mt-8 text-[34px] sm:text-[44px]">{t('onboarding.firstTitle')}</h1>
+      <h1 id="step-7" className="mt-4 font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[44px]">
+        {t('onboarding.firstTitleA')} <span className="font-serif font-medium italic text-accent-ink">{t('onboarding.firstTitleB')}</span>
+      </h1>
       <p className="mt-3 max-w-sm text-[15.5px] leading-relaxed text-muted">{t('onboarding.firstBody')}</p>
-      <p className="mt-4 text-[13px] font-semibold text-iris-ink" aria-live="polite">{phase ? t('onboarding.finishing') : t('onboarding.scanning')}</p>
-      <p className="sr-only">{BRAND.name}</p>
+      <p className="mt-4 inline-flex items-center gap-2 text-[13px] font-semibold text-accent-ink" aria-live="polite">
+        <span className={clsx('h-1.5 w-1.5 rounded-full bg-accent', !phase && 'animate-pulse')} />
+        {phase ? t('onboarding.finishing') : t('onboarding.scanning')}
+      </p>
     </div>
   );
 }

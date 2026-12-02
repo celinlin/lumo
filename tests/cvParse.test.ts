@@ -125,3 +125,78 @@ describe('LinkedIn export', () => {
     expect(d.skills).toHaveLength(2);
   });
 });
+
+/* ───────── Added in the redesign: more layouts, dates, LinkedIn zip ───────── */
+import zlib from 'node:zlib';
+import { readLinkedInZip, splitColumns } from '../server/engines/cvParse';
+
+describe('more date formats', () => {
+  it('reads ISO-like and season dates', () => {
+    expect(normDate('2022-03')).toBe('2022-03');
+    expect(normDate('2021/9')).toBe('2021-09');
+    expect(normDate('Été 2021')).toBe('2021-07');
+    expect(parseRange('Summer 2020 – Fall 2021')).toMatchObject({ start: '2020-07', end: '2021-10' });
+    expect(parseRange('2022-01 → 2023-06') ?? parseRange('2022-01 - 2023-06')).toMatchObject({ start: '2022-01', end: '2023-06' });
+  });
+});
+
+describe('two-column PDF layouts', () => {
+  it('splits side-by-side columns into separate lines', () => {
+    expect(splitColumns('EXPÉRIENCE        COMPÉTENCES\nData Analyst — Qonto     SQL, Python').split('\n')).toEqual(['EXPÉRIENCE', 'Data Analyst — Qonto', '', 'COMPÉTENCES', 'SQL, Python']);
+  });
+  it('still finds the experience when the right column carries skills', () => {
+    const d = heuristicParse(`Lina Haddad
+lina@example.com
+
+EXPÉRIENCE        LANGUES
+Data Analyst — Qonto        Anglais (C1)
+03/2021 – aujourd'hui
+• Construction des tableaux de bord de suivi du churn`);
+    expect(d.experiences[0]).toMatchObject({ title: 'Data Analyst', company: 'Qonto', start: '2021-03', current: true });
+    expect(d.languages.map((l) => l.name)).toContain('Anglais');
+  });
+});
+
+/** Builds a real zip (deflate) the way LinkedIn's export does. */
+function makeZip(files: Record<string, string>) {
+  const locals: Buffer[] = [], centrals: Buffer[] = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const raw = Buffer.from(text, 'utf8');
+    const comp = zlib.deflateRawSync(raw);
+    const nameB = Buffer.from(name);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0, 6); lh.writeUInt16LE(8, 8);
+    lh.writeUInt32LE(0, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(nameB.length, 26); lh.writeUInt16LE(0, 28);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0, 8); ch.writeUInt16LE(8, 10);
+    ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(nameB.length, 28); ch.writeUInt32LE(offset, 42);
+    locals.push(lh, nameB, comp);
+    centrals.push(ch, nameB);
+    offset += 30 + nameB.length + comp.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 8); end.writeUInt16LE(Object.keys(files).length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+
+describe('LinkedIn zip export', () => {
+  it('reads the CSVs straight from the zip and ignores the rest', () => {
+    const zip = makeZip({
+      'Profile.csv': 'First Name,Last Name,Headline,Summary,Geo Location\nLina,Haddad,Data Analyst,,"Paris, France"\n',
+      'Positions.csv': 'Company Name,Title,Description,Location,Started On,Finished On\nQonto,Data Analyst,Tableaux de bord churn,Paris,Mar 2021,\n',
+      'Email Addresses.csv': 'Email Address,Confirmed,Primary,Updated On\nlina@example.com,Yes,Yes,2024\n',
+      'messages.csv': 'secret,stuff\n',
+    });
+    const files = readLinkedInZip(zip);
+    expect(Object.keys(files).sort()).toEqual(['Email Addresses.csv', 'Positions.csv', 'Profile.csv']);
+    const d = parseLinkedInExport(files);
+    expect(d.profile).toMatchObject({ firstName: 'Lina', email: 'lina@example.com', city: 'Paris' });
+    expect(d.experiences[0]).toMatchObject({ company: 'Qonto', start: '2021-03', current: true });
+  });
+  it('rejects a broken archive', () => {
+    expect(() => readLinkedInZip(Buffer.from('PK not really a zip'))).toThrow('bad_zip');
+  });
+});

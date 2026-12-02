@@ -1,106 +1,124 @@
 import clsx from 'clsx';
-import type { DiscoverCard } from '@shared/types';
 import { useI18n } from '@/i18n';
-import { Badge, CompanyLogo, MatchRing, Tooltip } from '@/components/ui';
-import { Icon } from '@/components/Icon';
+import { CompanyLogo, Tooltip } from '@/components/ui';
 import { CONTRACT_LABEL, REMOTE_LABEL, relTime, salaryText } from '@/lib/format';
-
-export const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-
-/** Shown skills: posting skills the user documents first, then the rest. */
-export function keySkills(card: DiscoverCard, n = 3) {
-  const fromMatch = card.match.breakdown.find((b) => b.key === 'skills')?.note?.split(',').map((s) => s.trim()).filter((s) => s && s.length < 40 && !/\s{2}/.test(s)) || [];
-  const all = [...new Set([...fromMatch.filter((s) => card.skills.includes(s)), ...card.skills])];
-  return all.slice(0, n);
-}
-
-/** A calm 2–3 line teaser from the posting itself (verified text, never generated). */
-export function teaser(text: string) {
-  const lines = (text || '').split('\n').map((l) => l.replace(/^[•\-*·]\s*/, '').trim());
-  const body = lines.filter((l) => l.length > 45 && !/^(à propos|about|tes missions|ton profil|cette offre est fictive)/i.test(l));
-  return body.slice(0, 2).join(' ');
-}
+import type { Card } from './types';
 
 export function cleanCompany(name: string) {
   return name.replace(/\s*\((démo|demo)\)\s*$/i, '');
 }
 
-export function JobCardBody({ card, compact }: { card: DiscoverCard; compact?: boolean }) {
-  const { t, locale } = useI18n();
-  const hue = hueOf(card.company.name);
-  const salary = salaryText(card.salary, locale);
-  const skills = keySkills(card);
+/** Each company gets one of the brand's warm papers — never a random hue. */
+const PAPERS = [
+  { bg: 'rgb(var(--lime) / .55)', ink: 'rgb(var(--lime-ink))' },
+  { bg: 'rgb(var(--lavender))', ink: 'rgb(var(--iris-ink))' },
+  { bg: 'rgb(var(--sky) / .5)', ink: 'rgb(var(--ink))' },
+  { bg: 'rgb(var(--coral) / .45)', ink: 'rgb(var(--coral-ink))' },
+  { bg: 'rgb(var(--ochre) / .22)', ink: 'rgb(var(--ink))' },
+];
+export const paperOf = (s: string) => PAPERS[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) % PAPERS.length];
+
+export function metaLine(card: Card, locale: 'fr' | 'en') {
   const contract = card.contract ? CONTRACT_LABEL[card.contract]?.[locale] ?? card.contract : null;
-  const remote = card.remote ? REMOTE_LABEL[card.remote]?.[locale] ?? card.remote : null;
+  let remote = card.remote ? REMOTE_LABEL[card.remote]?.[locale] ?? card.remote : null;
+  // "Remote (France) · Télétravail" says the same thing twice.
+  if (remote && card.remote === 'remote' && /remote|t[ée]l[ée]travail|distance/i.test(card.location || '')) remote = null;
+  return [card.location, contract, remote].filter(Boolean).join(' · ');
+}
+
+/** Compatibility as an editorial numeral, not a gauge. */
+export function Compat({ score, size = 'md' }: { score: number; size?: 'sm' | 'md' | 'lg' }) {
+  const { t } = useI18n();
+  const tone = score >= 75 ? 'text-forest' : score >= 55 ? 'text-accent-ink' : 'text-muted';
+  return (
+    <Tooltip content={t('discover.compatTip')}>
+      <span className="inline-flex flex-col items-end leading-none" aria-label={`${score}% ${t('discover.compat')}`}>
+        <span className={clsx('font-display font-extrabold tabular tracking-[-0.04em]', tone, size === 'lg' ? 'text-[44px]' : size === 'md' ? 'text-[34px]' : 'text-[22px]')}>
+          {score}<span className={clsx('align-top font-bold', size === 'sm' ? 'text-[11px]' : 'text-[15px]')}>%</span>
+        </span>
+        <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('discover.compat')}</span>
+      </span>
+    </Tooltip>
+  );
+}
+
+/**
+ * The offer as a small magazine page: a warm paper band with the company, the exact title as headline,
+ * a one-line dateline, two missions numbered like a table of contents, and "why you" in italic.
+ * At most two small badges.
+ */
+export function JobCardBody({ card, dense }: { card: Card; dense?: boolean }) {
+  const { t, locale } = useI18n();
   const company = cleanCompany(card.company.name);
+  const paper = paperOf(company);
+  const salary = salaryText(card.salary, locale);
+  const missions = (card.missions || []).slice(0, dense ? 1 : 2);
+  const reasons = (card.reasons?.length ? card.reasons : [card.reason]).slice(0, dense ? 1 : 2);
+  const badges = [card.isDemo && { k: 'demo', label: t('discover.demo'), cls: 'border border-ink/25 text-ink/70' }, card.simplified && { k: 's', label: t('discover.simplified'), cls: 'bg-ink text-bg', tip: t('discover.simplifiedTip') }].filter(Boolean).slice(0, 2) as { k: string; label: string; cls: string; tip?: string }[];
 
   return (
     <div className="flex h-full flex-col">
-      {/* Tinted editorial header, derived from the company — no stock imagery */}
-      <div className={clsx('relative shrink-0 overflow-hidden px-5 sm:px-6', compact ? 'py-3.5' : 'py-5')} style={{ background: `linear-gradient(160deg, hsl(${hue} 80% 62% / .22), hsl(${(hue + 40) % 360} 80% 70% / .08) 70%)` }}>
-        <svg aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 opacity-[.35]" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="46" fill="none" stroke={`hsl(${hue} 60% 50% / .45)`} strokeWidth="0.6" />
-          <circle cx="50" cy="50" r="32" fill="none" stroke={`hsl(${hue} 60% 50% / .35)`} strokeWidth="0.6" />
-          <circle cx="50" cy="50" r="18" fill={`hsl(${hue} 80% 60% / .25)`} />
-        </svg>
-        <div className="relative flex items-start gap-3">
-          <CompanyLogo name={company} url={card.company.logoUrl} size={48} />
+      {/* Paper band */}
+      <div className={clsx('relative shrink-0 px-6', dense ? 'pb-3 pt-4' : 'pb-4 pt-5')} style={{ background: paper.bg }}>
+        <div className="flex items-start gap-3">
+          <CompanyLogo name={company} url={card.company.logoUrl} size={dense ? 40 : 46} className="!rounded-[12px] ring-0" />
           <div className="min-w-0 flex-1 pt-0.5">
-            <p className="truncate text-[15px] font-semibold">{company}</p>
-            <p className="mt-0.5 truncate text-[12.5px] text-muted">
+            <p className="truncate text-[15px] font-semibold" style={{ color: paper.ink }}>{company}</p>
+            <p className="mt-0.5 truncate text-[12px] text-ink/65">
               {card.publishedAt ? t('discover.published', { when: relTime(card.publishedAt, locale) }) : t('discover.checked', { when: relTime(card.lastCheckedAt, locale) })}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-1.5">
-            {card.isDemo && <Badge tone="outline">{t('discover.demo')}</Badge>}
-            {card.simplified && (
-              <Tooltip content={t('discover.simplifiedTip')}>
-                <Badge tone="lime" icon={<Icon name="send" size={11} />}>{t('discover.simplified')}</Badge>
-              </Tooltip>
-            )}
-            {card.discovery && (
-              <Tooltip content={t('discover.discoveryTip')}>
-                <Badge tone="iris" icon={<Icon name="compass" size={12} />}>{t('discover.discovery')}</Badge>
-              </Tooltip>
+          <Compat score={card.match.score} size={dense ? 'sm' : 'md'} />
+        </div>
+        {(badges.length > 0 || card.discovery) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {card.discovery && <span className="rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]">{t('discover.discovery')}</span>}
+            {badges.map((b) =>
+              b.tip ? (
+                <Tooltip key={b.k} content={b.tip}><span className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]', b.cls)}>{b.label}</span></Tooltip>
+              ) : (
+                <span key={b.k} className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]', b.cls)}>{b.label}</span>
+              ),
             )}
           </div>
-        </div>
+        )}
+        {/* torn-paper edge */}
+        <svg aria-hidden className="absolute inset-x-0 -bottom-[5px] h-[6px] w-full" preserveAspectRatio="none" viewBox="0 0 100 6">
+          <path d="M0 0 L100 0 L100 2 Q95 5 90 2.6 T80 3 T70 2.2 T60 3.4 T50 2.4 T40 3.2 T30 2.4 T20 3.4 T10 2.6 T0 3 Z" fill={paper.bg} />
+        </svg>
       </div>
 
-      <div className={clsx('flex min-h-0 flex-1 flex-col overflow-hidden px-5 sm:px-6', compact ? 'pb-4 pt-3' : 'pb-5 pt-4')}>
-        <h3 className={clsx('font-display font-extrabold leading-[1.06] tracking-[-0.025em] text-balance', compact ? 'text-[22px]' : 'text-[26px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
+      <div className={clsx('flex min-h-0 flex-1 flex-col px-6', dense ? 'pt-4' : 'pt-6')}>
+        <h3 className={clsx('font-display font-extrabold leading-[1.02] tracking-[-0.03em]', dense ? 'text-[23px]' : 'text-[28px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
           {card.title}
         </h3>
+        <p className="mt-2.5 text-[13.5px] text-ink/75">
+          {metaLine(card, locale)}
+          <span className="mx-1.5 text-ink/30">/</span>
+          <span className={salary ? 'font-semibold text-ink' : 'text-muted'}>{salary || t('discover.salaryNot')}</span>
+        </p>
 
-        <ul className="mt-3 flex shrink-0 flex-wrap gap-x-3.5 gap-y-1.5 text-[13.5px] text-ink/80">
-          {card.location && <li className="inline-flex items-center gap-1"><Icon name="pin" size={15} className="text-muted" />{card.location}</li>}
-          {contract && <li className="inline-flex items-center gap-1"><Icon name="briefcase" size={15} className="text-muted" />{contract}</li>}
-          {remote && <li className="inline-flex items-center gap-1"><Icon name="home" size={15} className="text-muted" />{remote}</li>}
-          <li className={clsx('inline-flex items-center gap-1', !salary && 'text-muted')}><Icon name="euro" size={15} className="text-muted" />{salary || t('discover.salaryNot')}</li>
-        </ul>
-
-        {teaser(card.descriptionText) && (
-          <p className={clsx('min-h-0 shrink overflow-hidden border-l-2 border-line pl-3 leading-relaxed text-muted', compact ? 'mt-3 line-clamp-2 text-[13px]' : 'mt-4 line-clamp-4 text-[14px]')}>{teaser(card.descriptionText)}</p>
+        {missions.length > 0 && (
+          <div className={clsx('min-h-0 overflow-hidden', dense ? 'mt-3' : 'mt-5')}>
+            <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">{t('discover.whatYoudDo')}</p>
+            <ol className="space-y-2">
+              {missions.map((m, i) => (
+                <li key={i} className="flex gap-3 text-[14px] leading-snug">
+                  <span className="shrink-0 font-serif text-[15px] italic text-accent-ink">0{i + 1}</span>
+                  <span className="line-clamp-2">{m}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
 
-        <div className={clsx('mt-auto shrink-0', compact ? 'pt-3' : 'pt-5')}>
-          <div className="flex items-center gap-3.5 rounded-2xl bg-raised/70 p-3">
-            <MatchRing score={card.match.score} size={54} label={`${card.match.score}% ${t('discover.compat')}`} />
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{t('discover.compat')}</p>
-              <p className="mt-0.5 line-clamp-2 font-serif text-[17px] italic leading-snug">{card.reason}</p>
-            </div>
-          </div>
-          {!!card.because?.length && (
-            <p className="mt-2 flex items-center gap-1.5 truncate px-1 text-[12.5px] text-muted"><Icon name="target" size={14} className="shrink-0" />{t('discover.because', { what: card.because.join(' · ') })}</p>
-          )}
-          {skills.length > 0 && !compact && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {skills.map((s) => (
-                <span key={s} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium first-letter:uppercase">{s}</span>
-              ))}
-            </div>
-          )}
+        <div className={clsx('mt-auto border-t border-dashed border-ink/20', dense ? 'pb-4 pt-3' : 'pb-6 pt-4')}>
+          <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">{t('discover.whyYou')}</p>
+          <ul className="space-y-1">
+            {reasons.map((r, i) => (
+              <li key={i} className="font-serif text-[16px] italic leading-snug text-ink line-clamp-2">{r}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

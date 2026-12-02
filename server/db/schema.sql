@@ -207,3 +207,25 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY, user_id TEXT, action TEXT NOT NULL, target TEXT, data TEXT, ip TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ───────── Collection engine (additive) ─────────
+-- Lifecycle of each offer as seen by the collectors: created / updated / expired / reopened / merged.
+CREATE TABLE IF NOT EXISTS job_events (
+  id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  board_id TEXT, kind TEXT NOT NULL, detail TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS job_events_time ON job_events(created_at);
+CREATE INDEX IF NOT EXISTS job_events_board ON job_events(board_id, created_at);
+-- One row per collector run (per board or per search source).
+CREATE TABLE IF NOT EXISTS source_runs (
+  id TEXT PRIMARY KEY, board_id TEXT, connector TEXT NOT NULL, trigger TEXT NOT NULL DEFAULT 'schedule',
+  started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT, duration_ms INTEGER,
+  fetched INTEGER DEFAULT 0, created INTEGER DEFAULT 0, updated INTEGER DEFAULT 0, expired INTEGER DEFAULT 0, merged INTEGER DEFAULT 0,
+  ok INTEGER, error TEXT
+);
+CREATE INDEX IF NOT EXISTS source_runs_time ON source_runs(started_at);
+-- Employer-issued API keys for official application APIs (Greenhouse Job Board API, Lever Postings API). Encrypted at rest.
+CREATE TABLE IF NOT EXISTS board_credentials (
+  board_id TEXT PRIMARY KEY REFERENCES scout_boards(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, secret_enc TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

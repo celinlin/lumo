@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
+import { Link } from 'react-router-dom';
+import { Icon } from '@/components/Icon';
 import { useI18n } from '@/i18n';
 import { AccountPanel, SearchPanel, WritingPanel, ApplicationsPanel, SourcesPanel, AgentPanel, PrivacyPanel } from '@/features/settings/Sections';
 
-const SECTIONS = ['account', 'search', 'writing', 'applications', 'sources', 'agent', 'privacy'] as const;
+const SECTIONS = ['account', 'search', 'writing', 'applications', 'agent', 'sources', 'privacy'] as const;
 
 export default function Settings() {
   const { t } = useI18n();
@@ -31,27 +33,27 @@ export default function Settings() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-10">
-      <p className="eyebrow mb-2">{t('settings.eyebrow')}</p>
-      <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.03em] md:text-[44px]">{t('settings.title')}</h1>
+      <Link to="/app/profile" className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={16} /> {t('settings.backProfile')}</Link>
+      <h1 className="font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.035em] md:text-[60px]">{t('settings.titleA')} <span className="font-serif font-medium italic text-accent-ink">{t('settings.titleB')}</span></h1>
 
       {/* Mobile: horizontal section switcher */}
-      <nav aria-label={t('settings.title')} className="sticky top-14 z-20 -mx-4 mt-4 border-b border-line/60 bg-bg/90 backdrop-blur-xl md:hidden">
+      <nav aria-label={t('settings.title')} className="sticky top-14 z-20 -mx-4 mt-5 border-b border-ink/10 bg-bg/95 backdrop-blur-md md:hidden">
         <div className="flex gap-1.5 overflow-x-auto px-4 py-2.5 scrollbar-none">
           {SECTIONS.map((s) => (
-            <button key={s} onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('shrink-0 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors', active === s ? 'bg-ink text-bg' : 'bg-raised text-muted')}>
+            <button key={s} onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('shrink-0 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors', active === s ? 'bg-ink text-bg' : 'text-muted')}>
               {t(`settings.nav.${s}`)}
             </button>
           ))}
         </div>
       </nav>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="mt-8 grid gap-12 md:grid-cols-[210px_minmax(0,1fr)]">
         <nav aria-label={t('settings.title')} className="hidden md:block">
           <ul className="sticky top-8 space-y-1">
             {SECTIONS.map((s) => (
               <li key={s}>
-                <button onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('w-full rounded-full px-4 py-2.5 text-left text-[14px] font-semibold transition-colors', active === s ? 'bg-surface text-ink shadow-sm ring-1 ring-line/70' : 'text-muted hover:text-ink')}>
-                  {t(`settings.nav.${s}`)}
+                <button onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('flex w-full items-center gap-3 border-l-2 py-2 pl-4 text-left text-[14.5px] font-semibold transition-colors', active === s ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
+                  <span className="font-display text-[11px] tabular text-accent-ink/80">{String(SECTIONS.indexOf(s) + 1).padStart(2, '0')}</span>{t(`settings.nav.${s}`)}
                 </button>
               </li>
             ))}
@@ -62,8 +64,8 @@ export default function Settings() {
           <SearchPanel />
           <WritingPanel />
           <ApplicationsPanel />
-          <SourcesPanel />
           <AgentPanel />
+          <SourcesPanel />
           <PrivacyPanel />
         </div>
       </div>

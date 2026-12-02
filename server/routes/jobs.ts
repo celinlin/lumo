@@ -4,9 +4,9 @@ import { q, uid, json } from '../db';
 import { requireAuth, type AuthEnv } from '../auth';
 import { env } from '../env';
 import { JOB_SELECT, rowToJob, getJob, upsertPosting } from '../engines/jobs';
-import { computeMatch, cardReason, learnFromSwipe } from '../engines/matching';
+import { computeMatch, cardReason, learnFromSwipe, affinity, describeLearned } from '../engines/matching';
 import { getPassport, getPreferences, getLearned, getProfile } from '../engines/passport';
-import { titleFamily, norm } from '../engines/ontology';
+import { titleFamily, norm, seniorityOf } from '../engines/ontology';
 import { analyzeJob, researchCompany, type CompanyResearch } from '../engines/writer';
 import { importFromUrl, importFromText } from '../sources/importUrl';
 import { startApplication, saveForLater } from '../agents/applications';
@@ -56,19 +56,71 @@ function becauseOf(job: Job, prefs: Preferences, loc: Locale): string[] {
   return out.slice(0, 3);
 }
 
-function toCard(job: Job, m: Match, loc: Locale, discovery = false, prefs?: Preferences): DiscoverCard {
+/** Card payload = the job + only what the card needs: 2 missions and 1–2 concrete reasons. */
+export type Card = DiscoverCard & { missions: string[]; reasons: string[]; seniority: string };
+
+const short = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;:–-]+\S*$/, '')}…` : t).replace(/\.$/, '');
+
+function reasonsOf(job: Job, m: Match, prefs: Preferences | undefined, loc: Locale, discovery: boolean): string[] {
+  const fr = loc === 'fr';
+  const out: string[] = [];
+  const because = prefs ? becauseOf(job, prefs, loc) : [];
+  if (because.length) out.push(`${fr ? 'Tu cherches' : 'You want'} : ${because.join(' · ')}`);
+  const sk = m.breakdown.find((b) => b.key === 'skills');
+  if (sk && sk.score > 0 && sk.note && !/peu de recoupement|little documented/i.test(sk.note)) {
+    out.push(`${fr ? 'Tu as déjà fait' : 'You have done'} : ${sk.note.split(',').slice(0, 2).map((x) => x.trim().toLowerCase()).join(', ')}`);
+  }
+  if (discovery) out.unshift(fr ? 'Un pas de côté, proche de ce que tu sais faire' : 'A step sideways, close to what you do');
+  if (!out.length) out.push(cardReason(m, loc));
+  return out.slice(0, 2);
+}
+
+/** A real mission line, not a heading ("🚀 ABOUT US", "Your role:", "WHAT YOU'LL DO"). */
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/gu;
+function cleanMission(x: string) {
+  const t = x.replace(EMOJI, '').replace(/^[\s•\-*·–—>:]+/, '').trim();
+  if (t.length < 25 || t.length > 260) return null;
+  if (/:$/.test(t)) return null;
+  const letters = t.replace(/[^A-Za-zÀ-ÿ]/g, '');
+  if (letters && letters === letters.toUpperCase()) return null; // ALL CAPS heading
+  if (/^(about|à propos|a propos|who we are|qui sommes|our mission|notre mission|the role|le poste|your role|ton rôle|votre rôle)\b/i.test(t)) return null;
+  return t;
+}
+
+function toCard(job: Job, m: Match, loc: Locale, discovery = false, prefs?: Preferences): Card {
+  const missions = analyzeJob(job).missions.map(cleanMission).filter((x): x is string => !!x).slice(0, 2).map((x) => short(x));
   return {
     ...job, descriptionText: job.descriptionText.slice(0, 600), match: m, reason: cardReason(m, loc), discovery,
     because: prefs ? becauseOf(job, prefs, loc) : undefined,
     simplified: channelFor(job).channel !== 'assisted',
+    missions, reasons: reasonsOf(job, m, prefs, loc, discovery), seniority: seniorityOf(job.title, job.descriptionText),
   };
+}
+
+/** Freshness: new offers float up, stale ones sink gently. */
+function freshness(job: Job) {
+  const d = job.publishedAt ? (Date.now() - new Date(job.publishedAt).getTime()) / 864e5 : 20;
+  return d <= 3 ? 6 : d <= 7 ? 3 : d <= 21 ? 0 : d <= 45 ? -3 : -6;
+}
+/** Goal alignment from onboarding ("Trouver un stage" → internships first…). */
+function goalBonus(job: Job, goal: string | null) {
+  const c = job.contract;
+  const sen = seniorityOf(job.title, job.descriptionText);
+  switch (goal) {
+    case 'internship': return c === 'internship' || sen === 'intern' ? 10 : c === 'permanent' ? -6 : 0;
+    case 'apprenticeship': return c === 'apprenticeship' || sen === 'apprentice' ? 10 : c === 'permanent' ? -4 : 0;
+    case 'first_job': return sen === 'junior' ? 6 : sen === 'senior' || sen === 'lead' ? -6 : 0;
+    case 'grow': return sen === 'senior' || sen === 'lead' ? 4 : sen === 'intern' ? -8 : 0;
+    case 'switch_company': return sen === 'intern' || c === 'internship' ? -8 : 0;
+    default: return 0;
+  }
 }
 
 /* ───────────── Daily Drop ───────────── */
 jobsRoutes.get('/api/discover', (c) => {
   const u = c.get('user');
   const loc = locOf(u);
-  const limit = Math.max(1, Math.min(40, Number(c.req.query('limit') || 12)));
+  const limit = Math.max(1, Math.min(40, Number(c.req.query('limit') || 10)));
   const p = getPassport(u.id);
   const prefs = getPreferences(u.id);
   const learned = getLearned(u.id);
@@ -84,18 +136,20 @@ jobsRoutes.get('/api/discover', (c) => {
     [u.id, u.id, u.id],
   );
 
-  const scored: { job: Job; m: Match }[] = [];
+  const goal = getProfile(u.id).goal;
+  const scored: { job: Job; m: Match; rank: number }[] = [];
   for (const r of rows) {
     const job = rowToJob(r);
     if (excluded.has(norm(job.company.name))) continue;
     const m = matchFor(u.id, job, p, prefs, learned, loc);
     if (!m.eligibility.ok) continue;
-    scored.push({ job, m });
+    // Relevance first, then freshness and goals; learned taste nudges (bounded ±5) but never buries a strong match.
+    scored.push({ job, m, rank: m.score + freshness(job) + goalBonus(job, goal) + affinity(job, learned) * 60 });
   }
 
-  // Demo offers first in demo mode so the full flow is reachable, then by compatibility.
-  const demo = scored.filter((s) => s.job.isDemo).sort((a, b) => b.m.score - a.m.score);
-  const real = scored.filter((s) => !s.job.isDemo).sort((a, b) => b.m.score - a.m.score);
+  // Demo offers first in demo mode so the full flow is reachable, then by rank.
+  const demo = scored.filter((s) => s.job.isDemo).sort((a, b) => b.rank - a.rank);
+  const real = scored.filter((s) => !s.job.isDemo).sort((a, b) => b.rank - a.rank);
 
   // Usual families = user's target roles + experience families.
   const usual = new Set([...prefs.roles, ...p.experiences.map((e) => e.title)].map(titleFamily).filter(Boolean) as string[]);
@@ -106,18 +160,20 @@ jobsRoutes.get('/api/discover', (c) => {
   const main = real.filter((s) => !isDiscovery(s.job));
   const discov = real.filter((s) => isDiscovery(s.job) && s.m.score >= 40);
 
-  const out: DiscoverCard[] = [];
+  const out: Card[] = [];
   const pushed = new Set<string>();
-  const add = (s: { job: Job; m: Match }, d = false) => {
+  const add = (s: { job: Job; m: Match; rank: number }, d = false) => {
     if (pushed.has(s.job.id) || out.length >= limit) return;
     pushed.add(s.job.id);
     out.push(toCard(s.job, s.m, loc, d, prefs));
   };
-  for (const s of demo.slice(0, Math.min(demo.length, Math.ceil(limit / 2)))) add(s);
+  // Demo mode: the best demo offer leads (so the full flow is reachable), two more are merged by rank.
+  if (demo[0]) add(demo[0]);
+  const pool = [...main, ...demo.slice(1, 3)].sort((a, b) => b.rank - a.rank);
   let mi = 0, di = 0;
-  while (out.length < limit && (mi < main.length || di < discov.length)) {
-    if ((out.length + 1) % 6 === 0 && di < discov.length) add(discov[di++], true);
-    else if (mi < main.length) add(main[mi++]);
+  while (out.length < limit && (mi < pool.length || di < discov.length)) {
+    if ((out.length + 1) % 5 === 0 && di < discov.length) add(discov[di++], true);
+    else if (mi < pool.length) add(pool[mi++]);
     else if (di < discov.length) add(discov[di++], true);
   }
   for (const s of demo) add(s);
@@ -150,6 +206,8 @@ jobsRoutes.get('/api/discover', (c) => {
   return c.json({
     firstName: prof.firstName || u.name.split(' ')[0] || '',
     prefsStale: !!prefsStale,
+    goal,
+    learned: describeLearned(learned, loc),
     criteria: [...prefs.roles.slice(0, 2), ...prefs.locations.slice(0, 2)],
     counts: { available: scored.length, newToday, toReview, actionRequired, preparing, swipedToday, saved, applied, interviews },
     deadlines,
@@ -276,11 +334,32 @@ jobsRoutes.post('/api/jobs/:id/prepare', (c) => {
   return c.json({ ok: true, applicationId: r.id });
 });
 
-/* ───────────── Search (the n°1 student action) ───────────── */
+/* ───────────── What Lumo learned (visible + resettable) ───────────── */
+jobsRoutes.get('/api/discover/learned', (c) => {
+  const u = c.get('user');
+  return c.json(describeLearned(getLearned(u.id), locOf(u)));
+});
+jobsRoutes.post('/api/discover/learned/reset', (c) => {
+  const u = c.get('user');
+  saveLearned(u.id, {});
+  q.run('DELETE FROM match_results WHERE user_id=?', [u.id]);
+  return c.json({ ok: true });
+});
+
+/* ───────────── Search with advanced filters (on demand) ───────────── */
 jobsRoutes.get('/api/jobs/search', (c) => {
   const u = c.get('user');
   const loc = locOf(u);
-  const Q = z.object({ q: z.string().max(120).default(''), contract: z.string().max(30).optional(), remote: z.enum(['remote', 'hybrid', 'onsite']).optional(), location: z.string().max(80).optional() }).parse(c.req.query());
+  const Q = z.object({
+    q: z.string().max(120).default(''),
+    contract: z.string().max(30).optional(),
+    remote: z.enum(['remote', 'hybrid', 'onsite']).optional(),
+    location: z.string().max(80).optional(),
+    salary: z.enum(['1']).optional(),
+    seniority: z.enum(['intern', 'apprentice', 'junior', 'mid', 'senior', 'lead']).optional(),
+    source: z.string().max(30).optional(),
+    days: z.coerce.number().int().min(1).max(90).optional(),
+  }).parse(c.req.query());
   const terms = norm(Q.q).split(' ').filter((w) => w.length > 1).slice(0, 6);
   const where: string[] = ["j.status != 'expired'", '(j.owner_user_id IS NULL OR j.owner_user_id = ?)'];
   const params: any[] = [u.id];
@@ -291,17 +370,22 @@ jobsRoutes.get('/api/jobs/search', (c) => {
   if (Q.contract) { where.push('j.contract = ?'); params.push(Q.contract); }
   if (Q.remote) { where.push('j.remote = ?'); params.push(Q.remote); }
   if (Q.location) { where.push('lower(j.location) LIKE ?'); params.push(`%${norm(Q.location)}%`); }
-  const total = q.get<any>(`SELECT COUNT(*) n FROM jobs j JOIN companies c ON c.id=j.company_id WHERE ${where.join(' AND ')}`, params)?.n || 0;
-  const rows = q.all<any>(`${JOB_SELECT} WHERE ${where.join(' AND ')} ORDER BY COALESCE(j.published_at, j.created_at) DESC LIMIT 200`, params);
+  if (Q.salary) where.push('(j.salary_min IS NOT NULL OR j.salary_max IS NOT NULL)');
+  if (Q.source) { where.push('EXISTS (SELECT 1 FROM job_sources s WHERE s.job_id=j.id AND s.source=?)'); params.push(Q.source); }
+  if (Q.days) { where.push("COALESCE(j.published_at, j.created_at) >= ?"); params.push(new Date(Date.now() - Q.days * 864e5).toISOString().slice(0, 10)); }
+  let rows = q.all<any>(`${JOB_SELECT} WHERE ${where.join(' AND ')} ORDER BY COALESCE(j.published_at, j.created_at) DESC LIMIT 400`, params);
+  if (Q.seniority) rows = rows.filter((r) => seniorityOf(r.title, r.description || '') === Q.seniority);
+  const total = Q.seniority ? rows.length : q.get<any>(`SELECT COUNT(*) n FROM jobs j JOIN companies c ON c.id=j.company_id WHERE ${where.join(' AND ')}`, params)?.n || 0;
   const p = getPassport(u.id), prefs = getPreferences(u.id), learned = getLearned(u.id);
-  const decided = new Map(q.all<any>("SELECT job_id, status FROM applications WHERE user_id=?", [u.id]).map((r) => [r.job_id, r.status]));
+  const decided = new Map(q.all<any>('SELECT job_id, status FROM applications WHERE user_id=?', [u.id]).map((r) => [r.job_id, r.status]));
   // Title hits rank above description-only hits, then compatibility.
   const items = rows
-    .map((r) => { const job = rowToJob(r); const m = matchFor(u.id, job, p, prefs, learned, loc); const inTitle = terms.every((w) => norm(`${job.title} ${job.company.name}`).includes(w)); return { card: toCard(job, m, loc, false, prefs), rank: (inTitle ? 100 : 0) + m.score }; })
+    .map((r) => { const job = rowToJob(r); const m = matchFor(u.id, job, p, prefs, learned, loc); const inTitle = terms.every((w) => norm(`${job.title} ${job.company.name}`).includes(w)); return { job, m, rank: (inTitle ? 100 : 0) + m.score }; })
     .sort((a, b) => b.rank - a.rank)
     .slice(0, 30)
-    .map((x) => ({ ...x.card, applicationStatus: decided.get(x.card.id) || null }));
-  return c.json({ total, items });
+    .map((x) => ({ ...toCard(x.job, x.m, loc, false, prefs), applicationStatus: decided.get(x.job.id) || null }));
+  const sources = q.all<any>("SELECT source, COUNT(DISTINCT job_id) n FROM job_sources GROUP BY source ORDER BY n DESC").map((r) => ({ id: r.source, n: r.n }));
+  return c.json({ total, items, sources });
 });
 
 /* ───────────── Detail ───────────── */

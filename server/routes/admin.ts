@@ -1,0 +1,157 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { q, uid, json, audit } from '../db';
+import { requireAuth, type AuthEnv } from '../auth';
+import { env } from '../env';
+import { CONNECTORS, boardConnectors } from '../sources/connectors';
+import { detectAts } from '../sources/detect';
+import { runBoard, schedulerTick } from '../agents/scout';
+import { APPLY_APIS, saveBoardCredential, deleteBoardCredential } from '../agents/apply/apiConnectors';
+
+/**
+ * Admin space: sources, boards, collection runs and apply connectors.
+ * Access is enforced here (never only in the UI): emails listed in ADMIN_EMAILS, plus the demo account in DEMO_MODE.
+ */
+export const adminRoutes = new Hono<AuthEnv>();
+
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export function isAdmin(u: { email: string; is_demo: number }) {
+  return ADMIN_EMAILS.includes(u.email.toLowerCase()) || (env.demoMode && !!u.is_demo);
+}
+
+adminRoutes.use('/api/admin/*', requireAuth);
+adminRoutes.get('/api/admin/me', (c) => c.json({ admin: isAdmin(c.get('user')) }));
+adminRoutes.use('/api/admin/*', async (c, next) => {
+  if (c.req.path === '/api/admin/me') return next();
+  if (!isAdmin(c.get('user'))) return c.json({ error: 'forbidden' }, 403);
+  await next();
+});
+
+const n = (sql: string, p: any[] = []) => q.get<any>(sql, p)?.n || 0;
+
+adminRoutes.get('/api/admin/overview', (c) => {
+  const events = Object.fromEntries(q.all<any>("SELECT kind, COUNT(*) n FROM job_events WHERE created_at > datetime('now','-1 day') GROUP BY kind").map((r) => [r.kind, r.n]));
+  const bySource = q.all<any>("SELECT js.source, COUNT(DISTINCT js.job_id) n FROM job_sources js JOIN jobs j ON j.id=js.job_id WHERE j.status!='expired' GROUP BY js.source ORDER BY n DESC");
+  const lastRun = q.get<any>('SELECT MAX(started_at) at FROM source_runs')?.at || null;
+  return c.json({
+    activeOffers: n("SELECT COUNT(*) n FROM jobs WHERE status!='expired' AND is_demo=0"),
+    expiredOffers: n("SELECT COUNT(*) n FROM jobs WHERE status='expired'"),
+    demoOffers: n('SELECT COUNT(*) n FROM jobs WHERE is_demo=1'),
+    companies: n('SELECT COUNT(DISTINCT company_id) n FROM jobs WHERE is_demo=0'),
+    withLogo: n("SELECT COUNT(*) n FROM companies WHERE logo_url IS NOT NULL"),
+    withSalary: n("SELECT COUNT(*) n FROM jobs WHERE status!='expired' AND is_demo=0 AND (salary_min IS NOT NULL OR salary_text IS NOT NULL)"),
+    duplicatesMerged: n('SELECT COUNT(*) n FROM job_sources') - n('SELECT COUNT(*) n FROM jobs'),
+    boards: { total: n('SELECT COUNT(*) n FROM scout_boards'), enabled: n('SELECT COUNT(*) n FROM scout_boards WHERE enabled=1'), failing: n("SELECT COUNT(*) n FROM scout_boards WHERE enabled=1 AND last_error IS NOT NULL") },
+    last24h: { created: events.created || 0, updated: events.updated || 0, expired: events.expired || 0, reopened: events.reopened || 0, merged: events.merged || 0 },
+    bySource, lastRun, intervalMin: Math.max(15, env.scoutIntervalMin || 60),
+  });
+});
+
+adminRoutes.get('/api/admin/connectors', (c) => {
+  const used = Object.fromEntries(q.all<any>("SELECT ats, COUNT(*) n FROM scout_boards GROUP BY ats").map((r) => [r.ats, r.n]));
+  const sources = CONNECTORS.map((s) => ({ id: s.id, label: s.label, kind: s.kind, status: s.status, requires: s.requires || null, boards: used[s.id] || 0, mode: s.fetchBoard ? 'board' : s.search ? 'search' : 'none' }));
+  const creds = Object.fromEntries(q.all<any>('SELECT kind, COUNT(*) n FROM board_credentials GROUP BY kind').map((r) => [r.kind, r.n]));
+  const apply = [
+    { id: 'sandbox-ats', label: 'ATS de test (démo)', status: env.demoMode ? 'active' : 'not_allowed', requires: 'Offres de démonstration uniquement (DEMO_MODE).', configured: env.demoMode ? 1 : 0 },
+    ...APPLY_APIS.map((a) => ({ id: a.id, label: a.label, status: creds[a.id] ? 'active' : 'needs_credentials', requires: a.requires, configured: creds[a.id] || 0 })),
+    { id: 'greenhouse-hosted-form', label: 'Greenhouse — formulaire public (navigateur)', status: env.apply.liveSubmissions ? 'active' : 'needs_credentials', requires: 'APPLY_LIVE_SUBMISSIONS=true sur le serveur. S\'arrête sur CAPTCHA ou question inconnue.', configured: env.apply.liveSubmissions ? 1 : 0 },
+    { id: 'assisted', label: 'Envoi assisté (tous les autres sites)', status: 'active', requires: 'Dossier prêt + lien officiel ; statut « envoyée par toi ».', configured: 1 },
+  ];
+  return c.json({ sources, apply });
+});
+
+adminRoutes.get('/api/admin/boards', (c) => {
+  const rows = q.all<any>(
+    `SELECT b.*, (SELECT COUNT(*) FROM jobs j WHERE j.board_id=b.id AND j.status!='expired') AS active,
+       (SELECT COUNT(*) FROM job_events e WHERE e.board_id=b.id AND e.kind='created' AND e.created_at > datetime('now','-1 day')) AS new24,
+       (SELECT COUNT(*) FROM job_events e WHERE e.board_id=b.id AND e.kind='updated' AND e.created_at > datetime('now','-1 day')) AS upd24,
+       (SELECT COUNT(*) FROM job_events e WHERE e.board_id=b.id AND e.kind='expired' AND e.created_at > datetime('now','-1 day')) AS exp24,
+       (SELECT kind FROM board_credentials bc WHERE bc.board_id=b.id) AS credential
+     FROM scout_boards b ORDER BY b.enabled DESC, b.company_name COLLATE NOCASE`,
+  );
+  return c.json(rows.map((r) => ({
+    id: r.id, ats: r.ats, token: r.token, company: r.company_name, domain: r.domain, enabled: !!r.enabled, platform: !r.user_id,
+    lastRunAt: r.last_run_at, durationMs: r.last_duration_ms, lastError: r.last_error, failures: r.failures || 0,
+    active: r.active, new24: r.new24, updated24: r.upd24, expired24: r.exp24, credential: r.credential || null, lastResult: json(r.last_result, null),
+  })));
+});
+
+adminRoutes.get('/api/admin/runs', (c) => {
+  const limit = Math.min(200, Number(c.req.query('limit') || 60));
+  return c.json(q.all<any>(
+    `SELECT r.*, b.company_name AS company, b.ats FROM source_runs r LEFT JOIN scout_boards b ON b.id=r.board_id ORDER BY r.started_at DESC LIMIT ?`,
+    [limit],
+  ).map((r) => ({ id: r.id, boardId: r.board_id, company: r.company, connector: r.connector, trigger: r.trigger, startedAt: r.started_at, durationMs: r.duration_ms, fetched: r.fetched, created: r.created, updated: r.updated, expired: r.expired, merged: r.merged, ok: r.ok == null ? null : !!r.ok, error: r.error })));
+});
+
+/** Add a company from any careers URL: detect the ATS, validate by reading it once, then schedule it. */
+adminRoutes.post('/api/admin/boards', async (c) => {
+  const u = c.get('user');
+  const b = z.object({ url: z.string().min(3).max(500), company: z.string().max(120).optional(), domain: z.string().max(120).optional() }).parse(await c.req.json());
+  let det;
+  try {
+    det = await detectAts(b.url.trim());
+  } catch (e: any) {
+    return c.json({ error: 'unreachable', detail: String(e.message).slice(0, 160) }, 422);
+  }
+  if (!det) return c.json({ error: 'not_detected' }, 422);
+  const conn = boardConnectors[det.ats];
+  if (!conn || conn.status !== 'active') return c.json({ error: 'connector_unavailable', ats: det.ats }, 422);
+  if (q.get('SELECT 1 FROM scout_boards WHERE ats=? AND token=? AND user_id IS NULL', [det.ats, det.token])) return c.json({ error: 'exists', ...det }, 409);
+  let count = 0;
+  let company = b.company?.trim();
+  try {
+    const list = await conn.fetchBoard!(det.token, company);
+    count = list.length;
+    company ||= list[0]?.company.name || det.token;
+  } catch (e: any) {
+    return c.json({ error: 'board_unreadable', ...det, detail: String(e.message).slice(0, 160) }, 422);
+  }
+  let domain = b.domain?.trim() || null;
+  if (!domain) {
+    try {
+      const h = new URL(b.url.startsWith('http') ? b.url : `https://${b.url}`).hostname.replace(/^(www|careers?|jobs|emplois?|recrutement)\./, '');
+      if (!/greenhouse|lever|ashbyhq|smartrecruiters|teamtailor|recruitee|personio|myworkdayjobs/.test(h)) domain = h;
+    } catch {}
+  }
+  const id = uid('sb_');
+  q.run("INSERT INTO scout_boards (id,user_id,ats,token,company_name,domain,created_at) VALUES (?,?,?,?,?,?,datetime('now'))", [id, null, det.ats, det.token, company, domain]);
+  audit(u.id, 'admin.board.added', id, { ...det, company, count });
+  runBoard(id, 'manual').catch(() => {});
+  return c.json({ id, ...det, company, count });
+});
+
+adminRoutes.post('/api/admin/boards/:id/toggle', (c) => {
+  const r = q.get<any>('SELECT id, enabled FROM scout_boards WHERE id=?', [c.req.param('id')]);
+  if (!r) return c.json({ error: 'not_found' }, 404);
+  q.run('UPDATE scout_boards SET enabled=? WHERE id=?', [r.enabled ? 0 : 1, r.id]);
+  audit(c.get('user').id, 'admin.board.toggled', r.id, { enabled: !r.enabled });
+  return c.json({ enabled: !r.enabled });
+});
+
+adminRoutes.post('/api/admin/boards/:id/run', async (c) => {
+  if (!q.get('SELECT 1 FROM scout_boards WHERE id=?', [c.req.param('id')])) return c.json({ error: 'not_found' }, 404);
+  const res = await runBoard(c.req.param('id'), 'manual');
+  return c.json(res);
+});
+
+adminRoutes.put('/api/admin/boards/:id/credential', async (c) => {
+  const b = q.get<any>('SELECT id, ats FROM scout_boards WHERE id=?', [c.req.param('id')]);
+  if (!b) return c.json({ error: 'not_found' }, 404);
+  const body = z.object({ apiKey: z.string().min(8).max(300) }).parse(await c.req.json());
+  const kind = b.ats === 'greenhouse' ? 'greenhouse-api' : b.ats === 'lever' ? 'lever-api' : null;
+  if (!kind) return c.json({ error: 'no_apply_api_for_ats' }, 422);
+  saveBoardCredential(b.id, kind, body.apiKey.trim());
+  audit(c.get('user').id, 'admin.credential.saved', b.id, { kind }); // the key itself is never logged
+  return c.json({ ok: true, kind });
+});
+adminRoutes.delete('/api/admin/boards/:id/credential', (c) => {
+  deleteBoardCredential(c.req.param('id'));
+  audit(c.get('user').id, 'admin.credential.revoked', c.req.param('id'));
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/api/admin/run', (c) => {
+  schedulerTick().catch(() => {});
+  return c.json({ ok: true, started: true });
+});

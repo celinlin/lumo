@@ -14,6 +14,7 @@ activityRoutes.use('/api/agent/*', requireAuth);
 activityRoutes.use('/api/tracker', requireAuth);
 activityRoutes.use('/api/notifications', requireAuth);
 activityRoutes.use('/api/notifications/*', requireAuth);
+activityRoutes.use('/api/lumo/*', requireAuth);
 
 const loc = (c: any): Locale => (c.get('user').locale === 'en' ? 'en' : 'fr');
 
@@ -27,6 +28,57 @@ activityRoutes.get('/api/activity', (c) => {
   );
   const items = rows.slice(0, limit).map((r) => ({ id: r.id, kind: r.kind, title: r.title, detail: r.detail, state: r.state, link: r.link, createdAt: r.created_at }));
   return c.json({ items, nextBefore: rows.length > limit ? items[items.length - 1].createdAt : null });
+});
+
+
+/**
+ * Overview for the Activité header: one plain sentence worth of numbers for the last 7 days,
+ * what needs the user, and what's coming. Everything is counted from real events.
+ */
+activityRoutes.get('/api/activity/overview', (c) => {
+  const u = c.get('user');
+  const n = (sql: string, params: any[] = []) => q.get<any>(sql, [u.id, ...params])?.n || 0;
+  const scouts = q.all<any>("SELECT data FROM activity WHERE user_id=? AND kind='scout' AND created_at > datetime('now','-7 days')", [u.id]);
+  let analysed = 0, merged = 0, relevant = 0;
+  for (const r of scouts) {
+    const d = json<any>(r.data, {});
+    analysed += d.analysed || 0;
+    merged += d.merged || 0;
+    relevant += d.relevant || 0;
+  }
+  const ev = (statuses: string[]) => n(`SELECT COUNT(DISTINCT e.application_id) n FROM application_events e JOIN applications a ON a.id=e.application_id WHERE a.user_id=? AND e.to_status IN (${statuses.map(() => '?').join(',')}) AND e.created_at > datetime('now','-7 days')`, statuses);
+  const paused = !!q.get<any>('SELECT agent_paused FROM candidate_profiles WHERE user_id=?', [u.id])?.agent_paused;
+  const lastActivity = q.get<any>('SELECT MAX(created_at) at FROM activity WHERE user_id=?', [u.id])?.at || null;
+  const blocked = q.all<any>("SELECT a.id, a.next_step, a.missing, c.name company, j.title FROM applications a JOIN jobs j ON j.id=a.job_id JOIN companies c ON c.id=j.company_id WHERE a.user_id=? AND a.status='action_required' ORDER BY a.updated_at DESC", [u.id]).map((a) => ({
+    id: a.id, company: a.company, title: a.title, action: a.next_step || json<any[]>(a.missing, []).map((m) => m.question).join(' · ') || null, link: `/app/apply/${a.id}`,
+  }));
+  const upcoming = q.all<any>(
+    "SELECT i.id, i.scheduled_at, i.kind, c.name company, j.title FROM interviews i JOIN applications a ON a.id=i.application_id JOIN jobs j ON j.id=a.job_id JOIN companies c ON c.id=j.company_id WHERE i.user_id=? AND (i.scheduled_at IS NULL OR i.scheduled_at >= datetime('now','-1 day')) ORDER BY COALESCE(i.scheduled_at,'9999') LIMIT 5",
+    [u.id],
+  ).map((i) => ({ id: i.id, scheduledAt: i.scheduled_at, kind: i.kind, company: i.company, title: i.title }));
+  const replies = n("SELECT COUNT(*) n FROM emails WHERE user_id=? AND handled=0");
+  const toReview = n("SELECT COUNT(*) n FROM applications WHERE user_id=? AND status='pending_review'");
+  return c.json({
+    paused, lastActivity, voice: lumoVoice(u.id),
+    week: { analysed, merged, relevant, prepared: ev(['pending_review']), sent: ev(['sent_confirmed', 'sent_declared']), responses: ev(['interview', 'assessment', 'rejected', 'offer']) },
+    blocked, upcoming, replies, toReview,
+  });
+});
+
+/** How often Lumo talks: 'quiet' (only what matters) or 'chatty' (small comments). Stored with writing prefs. */
+function lumoVoice(userId: string): 'quiet' | 'chatty' {
+  const r = q.get<any>('SELECT data FROM writing_preferences WHERE user_id=?', [userId]);
+  return json<any>(r?.data, {}).lumoVoice === 'chatty' ? 'chatty' : 'quiet';
+}
+activityRoutes.get('/api/lumo/voice', (c) => c.json({ voice: lumoVoice(c.get('user').id) }));
+activityRoutes.put('/api/lumo/voice', async (c) => {
+  const u = c.get('user');
+  const { voice } = z.object({ voice: z.enum(['quiet', 'chatty']) }).parse(await c.req.json());
+  const r = q.get<any>('SELECT data FROM writing_preferences WHERE user_id=?', [u.id]);
+  const data = { ...json<any>(r?.data, {}), lumoVoice: voice };
+  if (r) q.run("UPDATE writing_preferences SET data=?, updated_at=datetime('now') WHERE user_id=?", [data, u.id]);
+  else q.run('INSERT INTO writing_preferences (user_id,data) VALUES (?,?)', [u.id, data]);
+  return c.json({ ok: true, voice });
 });
 
 const TASK_LABEL: Record<string, { fr: string; en: string }> = {

@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import clsx from 'clsx';
 import type { Change } from '@shared/types';
 import { type CvContent, type CvDocument, type CvSettings, cvToText, resolveCv } from '@shared/cv';
-import { Badge, Button, EmptyState, ErrorState, IconButton, Loading, Segmented, Sheet, useToast } from '@/components/ui';
+import { Button, EmptyState, ErrorState, IconButton, Loading, Segmented, Sheet, useToast } from '@/components/ui';
+import { Mascot } from '@/components/Mascot';
 import { Icon } from '@/components/Icon';
 import { useI18n } from '@/i18n';
 import { api, ApiError } from '@/lib/api';
@@ -114,7 +115,7 @@ export default function ResumeStudio() {
     reload(true);
   };
 
-  if (error) return <div className="mx-auto max-w-5xl px-4 pt-10">{error instanceof ApiError && error.status === 404 ? <EmptyState title={t('studio.notFound')} /> : <ErrorState onRetry={() => reload()} />}</div>;
+  if (error) return <div className="mx-auto max-w-5xl px-4 pt-10">{error instanceof ApiError && error.status === 404 ? <EmptyState title={t('studio.notFound')} art={<Mascot pose="explore" size={120} />} /> : <ErrorState onRetry={() => reload()} />}</div>;
   if (loading || !data || !content || !settings) return <div className="mx-auto max-w-5xl px-4 pt-10"><Loading /></div>;
 
   const panelTabs: { k: PanelTab; label: string; badge?: number }[] = [
@@ -130,7 +131,7 @@ export default function ResumeStudio() {
         {panelTabs.map((x) => (
           <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={clsx('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition', tab === x.k ? 'bg-ink text-bg' : 'text-muted hover:bg-ink/5 hover:text-ink')}>
             {x.label}
-            {!!x.badge && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-iris px-1 text-[10.5px] text-white">{x.badge}</span>}
+            {!!x.badge && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10.5px] text-on-accent">{x.badge}</span>}
           </button>
         ))}
       </div>
@@ -156,7 +157,7 @@ export default function ResumeStudio() {
             <Link to="/app/profile" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('studio.backToProfile')}</Link>
           )}
           <p className="eyebrow">{t('studio.eyebrow')}</p>
-          <h1 className="mt-1 truncate font-display text-[28px] font-extrabold tracking-[-0.03em] md:text-[38px]">{isMaster ? t('studio.masterTitle') : data.job ? `${data.job.company} · ${data.job.title}` : data.title}</h1>
+          <h1 className="mt-1 truncate font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.035em] md:text-[44px]">{isMaster ? t('studio.masterTitle') : data.job ? `${data.job.company} · ${data.job.title}` : data.title}</h1>
           <p className="mt-1 max-w-2xl text-[13.5px] text-muted">{locked ? t('studio.locked') : isMaster ? t('studio.masterNote') : t('studio.tailoredNote', { company: data.job?.company || '' })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -173,7 +174,7 @@ export default function ResumeStudio() {
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2" aria-live="polite">
-              <Badge tone={overflow ? 'coral' : 'forest'}>{overflow ? t('studio.overflow', { target }) : t('studio.fits', { target })}</Badge>
+              <span className={clsx('inline-flex items-center gap-1.5 text-[13px] font-semibold', overflow ? 'text-accent-ink' : 'text-forest')}><span className={clsx('h-2 w-2 rounded-full', overflow ? 'bg-accent' : 'bg-forest')} />{overflow ? t('studio.overflow', { target }) : t('studio.fits', { target })}</span>
               <span className="text-[12.5px] text-muted tabular">{t('studio.pages', { n: pages })}</span>
               <Segmented size="sm" label="target" value={String(target) as '1' | '2'} onChange={(v) => { const n = v === '2' ? 2 : 1; setTarget(n); try { localStorage.setItem('lumo.cvTarget', String(n)); } catch {} }} options={[{ value: '1', label: '1 p.' }, { value: '2', label: '2 p.' }]} />
             </div>
@@ -183,15 +184,15 @@ export default function ResumeStudio() {
               <IconButton label={t('studio.zoomIn')} className="!h-8 !w-8" onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))}><span className="text-lg leading-none">+</span></IconButton>
             </div>
           </div>
-          {overflow && <p className="mb-3 rounded-xl bg-coral/15 px-3 py-2 text-[12.5px] text-coral-ink">{t('studio.overflowHint')}</p>}
-          <div className="rounded-xl3 bg-raised/60 p-3 sm:p-6">
+          {overflow && <p className="mb-3 rounded-[14px] bg-accent-tint px-3 py-2 text-[13px] text-accent-ink">{t('studio.overflowHint')}</p>}
+          <div className="rounded-[24px] bg-raised/70 p-3 shadow-[inset_0_1px_0_rgb(var(--ink)/.04)] sm:p-8">
             <CvPreview content={content} settings={settings} highlight={highlight} zoom={zoom} onMeasure={setHeightPx} label={t('studio.preview')} />
           </div>
         </div>
 
         {/* Side panel (desktop) */}
         <aside className="hidden lg:block">
-          <div className="card sticky top-6 max-h-[calc(100dvh-48px)] overflow-y-auto p-4">{panel}</div>
+          <div className="sticky top-6 max-h-[calc(100dvh-48px)] overflow-y-auto border-l border-line pl-6">{panel}</div>
         </aside>
       </div>
 
@@ -203,7 +204,7 @@ export default function ResumeStudio() {
 
       <Sheet open={atsOpen} onClose={() => setAtsOpen(false)} title={t('studio.atsTitle')} wide>
         <p className="mb-3 text-[13.5px] text-muted">{t('studio.atsIntro')}</p>
-        <pre className="whitespace-pre-wrap break-words rounded-xl2 bg-raised p-4 font-mono text-[12.5px] leading-relaxed">{cvToText(content, settings)}</pre>
+        <pre className="whitespace-pre-wrap break-words rounded-[16px] bg-raised p-4 font-mono text-[12.5px] leading-relaxed">{cvToText(content, settings)}</pre>
       </Sheet>
 
       {!isMaster && <CompareSheet open={compareOpen} onClose={() => setCompareOpen(false)} tailored={content} tailoredSettings={settings} />}
@@ -213,8 +214,8 @@ export default function ResumeStudio() {
   function SaveIndicator({ s }: { s: SaveState }) {
     if (s === 'idle') return null;
     return (
-      <span className={clsx('inline-flex items-center gap-1.5 px-2 text-[12.5px] font-semibold', s === 'error' ? 'text-coral-ink' : 'text-muted')} aria-live="polite">
-        <span className={clsx('h-2 w-2 rounded-full', s === 'saving' ? 'animate-pulse bg-iris' : s === 'saved' ? 'bg-forest' : 'bg-coral')} />
+      <span className={clsx('inline-flex items-center gap-1.5 px-2 text-[12.5px] font-semibold', s === 'error' ? 'text-accent-ink' : 'text-muted')} aria-live="polite">
+        <span className={clsx('h-2 w-2 rounded-full', s === 'saving' ? 'animate-pulse bg-ochre' : s === 'saved' ? 'bg-forest' : 'bg-accent')} />
         {s === 'saving' ? t('studio.saving') : s === 'saved' ? t('studio.saved') : t('studio.saveError')}
         {s === 'error' && <button className="underline" onClick={() => { pending.current = { content: content!, settings: settings! }; flush(); }}>{t('common.retry')}</button>}
       </span>
@@ -232,14 +233,14 @@ function History({ docId, current, locked, onRestored }: { docId: string; curren
   return (
     <ol className="space-y-2 py-4">
       {data.map((v) => (
-        <li key={v.id} className={clsx('flex items-center gap-3 rounded-xl2 border p-3', v.current ? 'border-iris bg-lavender/40' : 'border-line/80')}>
+        <li key={v.id} className={clsx('flex items-center gap-3 rounded-xl2 border p-3', v.current ? 'border-ink bg-accent-tint/40' : 'border-line/80')}>
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised font-display text-[13px] font-bold tabular">v{v.version}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13.5px] font-semibold">{t(`studio.source_${v.source}`) !== `studio.source_${v.source}` ? t(`studio.source_${v.source}`) : v.source}</span>
             <span className="block truncate text-[12px] text-muted">{fmtDate(v.created_at, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{v.note ? ` · ${v.note}` : ''}</span>
           </span>
           {v.current ? (
-            <Badge tone="iris">{t('studio.current')}</Badge>
+            <span className="text-[12.5px] font-semibold text-accent-ink">{t('studio.current')}</span>
           ) : (
             !locked && (
               <Button size="sm" variant="secondary" loading={busy === v.id} onClick={async () => { setBusy(v.id); try { await api.post(`/api/documents/${docId}/versions/${v.id}/restore`); onRestored(); } finally { setBusy(null); } }}>

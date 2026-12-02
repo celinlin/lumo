@@ -15,6 +15,27 @@ export const db = new DatabaseSync(env.dbPath);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 db.exec(fs.readFileSync(path.join(process.cwd(), 'server/db/schema.sql'), 'utf8'));
 
+/** Additive migrations: add a column only if it does not exist yet. Never drops or rewrites data. */
+function addColumn(table: string, column: string, decl: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${decl}`);
+}
+addColumn('jobs', 'seniority', 'TEXT');
+addColumn('jobs', 'missions', "TEXT NOT NULL DEFAULT '[]'");
+addColumn('jobs', 'content_hash', 'TEXT');
+addColumn('jobs', 'first_seen_at', 'TEXT');
+addColumn('jobs', 'updated_at', 'TEXT');
+addColumn('jobs', 'removed_at', 'TEXT');
+addColumn('jobs', 'board_id', 'TEXT');
+addColumn('companies', 'logo_checked_at', 'TEXT');
+addColumn('scout_boards', 'domain', 'TEXT');
+addColumn('scout_boards', 'last_duration_ms', 'INTEGER');
+addColumn('scout_boards', 'last_error', 'TEXT');
+addColumn('scout_boards', 'failures', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('scout_boards', 'created_at', 'TEXT');
+db.exec("CREATE INDEX IF NOT EXISTS jobs_status_pub ON jobs(status, published_at)");
+db.exec("CREATE INDEX IF NOT EXISTS jobs_board ON jobs(board_id)");
+
 export const uid = (p = '') => p + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
 export const now = () => new Date().toISOString();
 

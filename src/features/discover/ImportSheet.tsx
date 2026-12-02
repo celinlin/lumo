@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DiscoverCard } from '@shared/types';
+import type { Card as DiscoverCard } from './types';
 import { useT } from '@/i18n';
 import { api, ApiError } from '@/lib/api';
 import { Button, Input, Sheet, Textarea } from '@/components/ui';
@@ -43,14 +43,14 @@ export function ImportSheet({ open, onClose, onImported }: { open: boolean; onCl
       open={open}
       onClose={onClose}
       title={t('discover.importTitle')}
-      footer={<Button full loading={busy} disabled={!canSubmit} onClick={submit} icon={<Icon name="sparkle" size={18} />}>{t('discover.importGo')}</Button>}
+      footer={<Button full loading={busy} disabled={!canSubmit} onClick={submit} icon={<Icon name="plus" size={18} />}>{t('discover.importGo')}</Button>}
     >
       <form className="space-y-5 pt-1" onSubmit={(e) => { e.preventDefault(); if (canSubmit) submit(); }}>
         <p className="text-[15px] leading-relaxed text-muted">{t('discover.importIntro')}</p>
         <Input label={t('discover.importUrl')} type="url" inputMode="url" placeholder={t('discover.importUrlPh')} value={url} onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
         {err && <p role="alert" className="rounded-2xl bg-coral/20 px-4 py-3 text-[14px] text-coral-ink">{err}</p>}
         {!showText ? (
-          <button type="button" className="text-[14px] font-semibold text-iris-ink" onClick={() => setShowText(true)}>{t('discover.importOrText')}</button>
+          <button type="button" className="text-[14px] font-semibold text-accent-ink" onClick={() => setShowText(true)}>{t('discover.importOrText')}</button>
         ) : (
           <div className="space-y-4">
             <Textarea label={t('discover.importText')} placeholder={t('discover.importTextPh')} value={text} onChange={(e) => setText(e.target.value)} rows={8} />

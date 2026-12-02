@@ -9,7 +9,8 @@ import { useSession, applyTheme } from '@/lib/session';
 import { relTime, fmtDate } from '@/lib/format';
 import { Badge, Button, ErrorState, Input, Modal, Segmented, Skeleton, Toggle, useToast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { AgentMark } from '@/components/Agent';
+import { Mascot } from '@/components/Mascot';
+import { SectionHead } from '@/features/passport/brand';
 import { PreferencesForm, StyleCards, SamplesEditor, AppPrefsForm, FieldRow } from '@/features/passport/PrefsForms';
 
 /** Debounced autosave for a settings object. */
@@ -46,22 +47,18 @@ export function SaveState({ state }: { state: 'idle' | 'saving' | 'saved' }) {
   if (state === 'idle') return null;
   return (
     <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted" aria-live="polite">
-      {state === 'saved' ? <Icon name="check" size={14} className="text-forest" /> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-iris" />}
+      {state === 'saved' ? <Icon name="check" size={14} className="text-forest" /> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />}
       {state === 'saved' ? t('settings.saved') : t('common.loading')}
     </span>
   );
 }
 
+const NUM: Record<string, string> = { account: '01', search: '02', writing: '03', applications: '04', agent: '05', sources: '06', privacy: '07' };
 export function Panel({ id, title, intro, children, aside }: { id: string; title: string; intro?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-24 border-t border-line/70 py-10 first:border-t-0 first:pt-2">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id={`${id}-t`} className="font-display text-[24px] font-extrabold tracking-tight">{title}</h2>
-          {intro && <p className="mt-1 max-w-xl text-[14px] text-muted">{intro}</p>}
-        </div>
-        {aside}
-      </div>
+    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-28 pb-14">
+      <SectionHead n={NUM[id]} id={`${id}-t`} title={title} action={aside} />
+      {intro && <p className="-mt-1 mb-5 max-w-xl text-[14.5px] text-muted">{intro}</p>}
       {children}
     </section>
   );
@@ -77,7 +74,7 @@ export function AccountPanel() {
   const theme = me?.user.theme || 'system';
   return (
     <Panel id="account" title={t('settings.account')}>
-      <div className="divide-y divide-line/70 rounded-xl2 bg-surface px-5 ring-1 ring-line/70">
+      <div className="divide-y divide-ink/10">
         <FieldRow label={t('settings.name')}>
           <div className="flex gap-2">
             <input aria-label={t('settings.name')} className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -98,24 +95,21 @@ export function AccountPanel() {
         </FieldRow>
       </div>
 
-      <h3 className="mb-3 mt-8 font-display text-[17px] font-bold">{t('settings.integrations')}</h3>
-      <ul className="grid gap-2.5 sm:grid-cols-2">
-        <li className="rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
-          <div className="flex items-center justify-between gap-2"><p className="font-semibold">{t('settings.aiProvider')}</p><Badge tone={me?.ai.provider === 'anthropic' ? 'iris' : 'outline'}>{me?.ai.provider === 'anthropic' ? 'Claude' : t('common.localEngine')}</Badge></div>
-          <p className="mt-1.5 text-[13px] text-muted">{me?.ai.provider === 'anthropic' ? t('settings.aiClaude') : `${t('settings.aiLocal')}. ${t('settings.aiLocalHint')}`}</p>
-        </li>
-        <li className="rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
-          <div className="flex items-center justify-between gap-2"><p className="font-semibold">{t('settings.emailConn')}</p><Icon name="mail" size={18} className="text-muted" /></div>
-          <p className="mt-1.5 text-[13px] text-muted">{t('settings.emailConnHint')}</p>
-          <Link to="/app/inbox" className="link mt-2 inline-block text-[13px] font-semibold">{t('settings.openInbox')}</Link>
-        </li>
-        <li className="rounded-xl2 bg-surface p-4 ring-1 ring-line/70 sm:col-span-2">
-          <div className="flex items-start gap-2">
-            <Icon name={me?.liveSubmissions ? 'send' : 'lock'} size={18} className={clsx('mt-0.5 shrink-0', me?.liveSubmissions ? 'text-forest' : 'text-muted')} />
-            <p className="text-[13px]">{me?.liveSubmissions ? t('settings.liveOn') : t('settings.liveOff')}</p>
-          </div>
-        </li>
-      </ul>
+      <h3 className="mb-1 mt-10 font-display text-[18px] font-extrabold">{t('settings.integrations')}</h3>
+      <dl className="divide-y divide-ink/10 border-y border-ink/15">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
+          <dt className="font-semibold">{t('settings.aiProvider')}</dt>
+          <dd className="max-w-md text-[14px] text-muted sm:text-right">{me?.ai.provider === 'anthropic' ? t('settings.aiClaude') : t('settings.aiLocal')}</dd>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
+          <dt className="font-semibold">{t('settings.emailConn')}</dt>
+          <dd className="text-[14px] text-muted sm:text-right">{t('settings.emailConnHint')} <Link to="/app/inbox" className="link font-semibold">{t('settings.openInbox')}</Link></dd>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
+          <dt className="font-semibold">{t('settings.sending')}</dt>
+          <dd className="max-w-md text-[14px] text-muted sm:text-right">{me?.liveSubmissions ? t('settings.liveOn') : t('settings.liveOff')}</dd>
+        </div>
+      </dl>
       <Button className="mt-8" variant="secondary" icon={<Icon name="arrowRight" size={16} />} onClick={async () => { await api.post('/api/auth/logout').catch(() => {}); setMe(null); nav('/'); }}>{t('settings.signOut')}</Button>
     </Panel>
   );
@@ -130,8 +124,8 @@ export function SearchPanel() {
     <Panel id="search" title={t('settings.nav.search')} aside={<SaveState state={s.state} />}>
       {s.error ? <ErrorState onRetry={s.reload} /> : !s.data ? <Skeleton className="h-60" /> : (
         <>
-          <div className="rounded-xl2 bg-surface px-5 ring-1 ring-line/70"><PreferencesForm value={s.data} onChange={s.patch} /></div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl2 bg-raised p-4">
+          <PreferencesForm value={s.data} onChange={s.patch} />
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-raised p-5">
             <div><p className="font-semibold">{t('settings.pref.learned')}</p><p className="text-[13px] text-muted">{t('settings.pref.learnedHint')}</p></div>
             <Button size="sm" variant="secondary" icon={<Icon name="refresh" size={15} />} onClick={async () => { await api.post('/api/preferences/reset-learned'); toast.push({ title: t('settings.pref.resetDone'), tone: 'success' }); }}>{t('settings.pref.reset')}</Button>
           </div>
@@ -157,12 +151,12 @@ export function WritingPanel() {
             <p className="text-[14px] font-semibold">{t('settings.memory')}</p>
             <p className="mb-3 mt-0.5 text-[12.5px] text-muted">{t('settings.memoryHint')}</p>
             {s.data.rules.length === 0 ? (
-              <p className="rounded-xl bg-raised p-4 text-[13.5px] text-muted">{t('settings.memoryEmpty')}</p>
+              <p className="rounded-[14px] bg-raised p-4 text-[13.5px] text-muted">{t('settings.memoryEmpty')}</p>
             ) : (
-              <ul className="space-y-1.5">
+              <ul className="border-t border-ink/15">
                 {s.data.rules.map((r) => (
-                  <li key={r.id} className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5 ring-1 ring-line/70">
-                    <Badge tone={r.kind === 'avoid' ? 'coral' : 'lime'}>{t(`settings.${r.kind}`)}</Badge>
+                  <li key={r.id} className="flex items-center gap-3 border-b border-ink/10 py-2.5">
+                    <span className={clsx('w-16 shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em]', r.kind === 'avoid' ? 'text-accent-ink' : 'text-forest')}>{t(`settings.${r.kind}`)}</span>
                     <span className="flex-1 text-[14px]">{r.text}</span>
                     <span className="hidden text-[12px] text-muted sm:inline">{relTime(r.createdAt, locale)}</span>
                     <button aria-label={t('common.delete')} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink" onClick={async () => s.setData(await api.del<WritingPrefs>(`/api/writing/rules/${r.id}`))}><Icon name="x" size={15} /></button>
@@ -191,7 +185,7 @@ export function ApplicationsPanel() {
   const s = useAutosave<WritingPrefs>('/api/writing');
   return (
     <Panel id="applications" title={t('settings.nav.applications')} intro={t('settings.authNote')} aside={<SaveState state={s.state} />}>
-      {s.error ? <ErrorState onRetry={s.reload} /> : !s.data ? <Skeleton className="h-60" /> : <div className="rounded-xl2 bg-surface px-5 ring-1 ring-line/70"><AppPrefsForm value={s.data} onChange={s.patch} /></div>}
+      {s.error ? <ErrorState onRetry={s.reload} /> : !s.data ? <Skeleton className="h-60" /> : <AppPrefsForm value={s.data} onChange={s.patch} />}
     </Panel>
   );
 }
@@ -201,6 +195,8 @@ interface Board { id: string; ats: string; token: string; company: string; enabl
 export function SourcesPanel() {
   const { t, locale } = useI18n();
   const toast = useToast();
+  // The collection dashboard is for administrators only; a 403 simply hides the link.
+  const admin = useAsync(() => api.get('/api/admin/sources').then(() => true).catch(() => false), []);
   const src = useAsync(() => api.get<{ official: any[]; gated: { id: string; label: string; enabled: boolean; requires: string }[] }>('/api/sources'), []);
   const boards = useAsync(() => api.get<Board[]>('/api/boards'), []);
   const [form, setForm] = useState({ ats: 'lever', token: '', company: '' });
@@ -219,8 +215,8 @@ export function SourcesPanel() {
     }
   };
   const BoardRow = ({ b }: { b: Board }) => (
-    <li className="flex items-center gap-3 px-4 py-3">
-      <span className={clsx('h-2 w-2 shrink-0 rounded-full', b.enabled ? (b.lastResult?.ok === false ? 'bg-coral' : 'bg-forest') : 'bg-ink/20')} aria-hidden />
+    <li className="flex items-center gap-3 py-3">
+      <span className={clsx('h-2 w-2 shrink-0 rounded-full', b.enabled ? (b.lastResult?.ok === false ? 'bg-accent' : 'bg-forest') : 'bg-ink/20')} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14px] font-semibold">{b.company} <span className="font-medium text-muted">· {b.ats}</span></p>
         <p className="text-[12px] text-muted">
@@ -239,18 +235,18 @@ export function SourcesPanel() {
   const mine = (boards.data || []).filter((b) => b.mine);
   const platform = (boards.data || []).filter((b) => b.platform);
   return (
-    <Panel id="sources" title={t('settings.nav.sources')} intro={t('settings.sourcesIntro')}>
+    <Panel id="sources" title={t('settings.nav.sources')} intro={t('settings.sourcesIntro')} aside={admin.data ? <Link to="/app/admin" className="link shrink-0 text-[13.5px] font-semibold">{t('settings.adminLink')}</Link> : undefined}>
       {src.error || boards.error ? <ErrorState onRetry={() => { src.reload(); boards.reload(); }} /> : !src.data || !boards.data ? <Skeleton className="h-48" /> : (
         <div className="grid gap-8 lg:grid-cols-2">
           <div>
             <p className="eyebrow mb-2">{t('settings.official')}</p>
             <p className="mb-3 text-[13px] text-muted">{t('settings.officialHint')}</p>
-            <div className="mb-4 flex flex-wrap gap-1.5">{src.data.official.map((s) => <Badge key={s.id} tone="forest" icon={<Icon name="check" size={12} strokeWidth={2.6} />}>{s.label}</Badge>)}</div>
+            <div className="mb-4 flex flex-wrap gap-1.5">{src.data.official.map((s) => <Badge key={s.id} tone="lime" icon={<Icon name="check" size={12} strokeWidth={2.6} />}>{s.label}</Badge>)}</div>
             <p className="mb-2 text-[14px] font-semibold">{t('settings.platformBoards')}</p>
-            <ul className="divide-y divide-line/70 rounded-xl2 bg-surface ring-1 ring-line/70">{platform.map((b) => <BoardRow key={b.id} b={b} />)}</ul>
+            <ul className="divide-y divide-ink/10 border-y border-ink/15">{platform.map((b) => <BoardRow key={b.id} b={b} />)}</ul>
             <p className="mb-2 mt-6 text-[14px] font-semibold">{t('settings.myBoards')}</p>
-            {mine.length > 0 && <ul className="mb-3 divide-y divide-line/70 rounded-xl2 bg-surface ring-1 ring-line/70">{mine.map((b) => <BoardRow key={b.id} b={b} />)}</ul>}
-            <form className="rounded-xl2 bg-raised p-4" onSubmit={(e) => { e.preventDefault(); add(); }}>
+            {mine.length > 0 && <ul className="mb-3 divide-y divide-ink/10 border-y border-ink/15">{mine.map((b) => <BoardRow key={b.id} b={b} />)}</ul>}
+            <form className="rounded-[18px] bg-raised p-5" onSubmit={(e) => { e.preventDefault(); add(); }}>
               <p className="mb-3 font-semibold">{t('settings.addBoard')}</p>
               <div className="mb-3"><Segmented label={t('settings.boardAts')} size="sm" value={form.ats} onChange={(ats) => setForm({ ...form, ats })} options={[{ value: 'greenhouse', label: 'Greenhouse' }, { value: 'lever', label: 'Lever' }, { value: 'ashby', label: 'Ashby' }]} /></div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -264,9 +260,9 @@ export function SourcesPanel() {
           <div>
             <p className="eyebrow mb-2">{t('settings.gated')}</p>
             <p className="mb-3 text-[13px] text-muted">{t('settings.gatedHint')}</p>
-            <ul className="space-y-2">
+            <ul className="border-t border-ink/15">
               {src.data.gated.map((g) => (
-                <li key={g.id} className="rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
+                <li key={g.id} className="border-b border-ink/10 py-3.5">
                   <div className="flex items-center justify-between gap-2"><p className="font-semibold">{g.label}</p><Badge tone={g.enabled ? 'forest' : 'outline'}>{g.enabled ? t('settings.enabled') : t('settings.disabled')}</Badge></div>
                   <p className="mt-1 text-[12.5px] text-muted"><span className="font-semibold">{t('settings.requires')} :</span> {g.requires}</p>
                 </li>
@@ -279,33 +275,54 @@ export function SourcesPanel() {
   );
 }
 
-/* ───────── Agent ───────── */
+/* ───────── Lumo ───────── */
 export function AgentPanel() {
   const { t } = useI18n();
   const { me, refresh } = useSession();
   const toast = useToast();
   const paused = !!me?.agent.paused;
   const [busy, setBusy] = useState(false);
+  const manner = useAsync(() => api.get<{ chatty: 'discret' | 'bavard' }>('/api/lumo-settings'), []);
   return (
     <Panel id="agent" title={t('settings.agentTitle')}>
-      <div className={clsx('flex flex-wrap items-center gap-5 rounded-xl3 p-6', paused ? 'bg-raised' : 'bg-ink text-bg')}>
-        <AgentMark state={paused ? 'paused' : me?.agent.state || 'idle'} size={56} />
-        <div className="min-w-[200px] flex-1">
-          <p className="font-display text-[20px] font-bold">{paused ? t('settings.agentOff') : t('settings.agentOn')}</p>
-          <p className={clsx('mt-1 text-[13.5px]', paused ? 'text-muted' : 'text-bg/70')}>{t('settings.agentHint')}</p>
+      <div className={clsx('grid items-center gap-6 rounded-[24px] p-6 sm:grid-cols-[auto_1fr] sm:p-8', paused ? 'bg-raised' : 'bg-plum text-on-plum')}>
+        <Mascot pose={paused ? 'rest' : 'idle'} size={120} sticker={!paused} className="mx-auto" />
+        <div>
+          <p className="font-display text-[26px] font-extrabold leading-tight">{paused ? t('settings.agentOff') : t('settings.agentOn')}</p>
+          <p className={clsx('mt-2 max-w-md text-[14.5px] leading-relaxed', paused ? 'text-muted' : 'opacity-80')}>{t('settings.agentHint')}</p>
+          <Button
+            className="mt-5"
+            variant={paused ? 'primary' : 'lime'}
+            loading={busy}
+            icon={<Icon name={paused ? 'play' : 'pause'} size={16} />}
+            onClick={async () => {
+              setBusy(true);
+              try { await api.post('/api/agent/pause', { paused: !paused }); await refresh(); toast.push({ title: paused ? t('settings.resumed') : t('settings.paused'), tone: 'success' }); }
+              catch { toast.push({ title: t('common.error'), tone: 'error' }); }
+              finally { setBusy(false); }
+            }}
+          >
+            {paused ? t('settings.resume') : t('settings.pause')}
+          </Button>
         </div>
-        <Button
-          variant={paused ? 'primary' : 'lime'}
-          loading={busy}
-          icon={<Icon name={paused ? 'play' : 'pause'} size={16} />}
-          onClick={async () => {
-            setBusy(true);
-            try { await api.post('/api/agent/pause', { paused: !paused }); await refresh(); toast.push({ title: paused ? t('settings.resumed') : t('settings.paused'), tone: 'success' }); }
-            finally { setBusy(false); }
-          }}
-        >
-          {paused ? t('settings.resume') : t('settings.pause')}
-        </Button>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-ink/15 py-4">
+        <div>
+          <p className="font-semibold">{t('settings.manner')}</p>
+          <p className="text-[13.5px] text-muted">{manner.data?.chatty === 'bavard' ? t('settings.mannerChatty') : t('settings.mannerQuiet')}</p>
+        </div>
+        {manner.data && (
+          <Segmented
+            label={t('settings.manner')}
+            size="sm"
+            value={manner.data.chatty}
+            onChange={async (chatty) => {
+              manner.setData({ chatty });
+              try { await api.put('/api/lumo-settings', { chatty }); } catch { toast.push({ title: t('common.error'), tone: 'error' }); }
+            }}
+            options={[{ value: 'discret', label: t('settings.quiet') }, { value: 'bavard', label: t('settings.chatty') }]}
+          />
+        )}
       </div>
     </Panel>
   );
@@ -320,21 +337,22 @@ export function PrivacyPanel() {
   const toast = useToast();
   const shares = useAsync(() => api.get<Share[]>('/api/privacy/shares'), []);
   const audit = useAsync(() => api.get<{ id: string; action: string; at: string }[]>('/api/audit'), []);
+  const conns = useAsync(() => api.get<{ id: string; provider: string; status: string; createdAt: string; revokedAt: string | null }[]>('/api/privacy/connections'), []);
   const [del, setDel] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Panel id="privacy" title={t('settings.nav.privacy')} intro={t('settings.privacyIntro')}>
-      <h3 className="mb-3 font-display text-[17px] font-bold">{t('settings.shares')}</h3>
+      <h3 className="mb-3 font-display text-[18px] font-extrabold">{t('settings.shares')}</h3>
       {shares.error ? <ErrorState onRetry={shares.reload} /> : !shares.data ? <Skeleton className="h-24" /> : !shares.data.length ? (
-        <p className="rounded-xl2 bg-raised p-5 text-[14px] text-muted">{t('settings.sharesEmpty')}</p>
+        <p className="rounded-[18px] bg-raised p-5 text-[14px] text-muted">{t('settings.sharesEmpty')}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-ink/10 border-y border-ink/15">
           {shares.data.map((s) => (
-            <li key={s.id} className="rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
+            <li key={s.id} className="py-4">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">{t('settings.sentTo', { company: s.company })}</p>
-                {s.isDemo && <Badge tone="lime">{t('settings.demoShare')}</Badge>}
+                {s.isDemo && <Badge tone="outline">{t('settings.demoShare')}</Badge>}
                 <span className="ml-auto text-[12.5px] text-muted tabular">{fmtDate(s.at, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
               </div>
               <p className="mt-0.5 text-[13px] text-muted">{s.title} · {t('settings.via', { connector: s.connector })}</p>
@@ -349,24 +367,44 @@ export function PrivacyPanel() {
         </ul>
       )}
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl2 bg-surface p-5 ring-1 ring-line/70">
+      <h3 className="mb-3 mt-10 font-display text-[18px] font-extrabold">{t('settings.connections')}</h3>
+      {conns.error ? <ErrorState onRetry={conns.reload} /> : !conns.data ? <Skeleton className="h-14" /> : !conns.data.length ? (
+        <p className="text-[14px] text-muted">{t('settings.connectionsEmpty')}</p>
+      ) : (
+        <ul className="divide-y divide-ink/10 border-y border-ink/15">
+          {conns.data.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+              <span className="font-semibold capitalize">{c.provider}</span>
+              <span className="text-[13px] text-muted">{c.revokedAt ? t('settings.revokedOn', { when: relTime(c.revokedAt.replace(' ', 'T') + 'Z', locale) }) : t('settings.since', { when: relTime(c.createdAt.replace(' ', 'T') + 'Z', locale) })}</span>
+              {!c.revokedAt && (
+                <Button className="ml-auto" size="sm" variant="secondary" onClick={async () => {
+                  try { await api.post(`/api/privacy/connections/${c.id}/revoke`); toast.push({ title: t('settings.revoked'), tone: 'success' }); conns.reload(true); }
+                  catch { toast.push({ title: t('common.error'), tone: 'error' }); }
+                }}>{t('settings.revoke')}</Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-2">
+        <div className="rounded-[18px] bg-raised p-5">
           <p className="font-semibold">{t('settings.export')}</p>
           <p className="mt-1 text-[13px] text-muted">{t('settings.exportHint')}</p>
           <a href="/api/privacy/export" download className="mt-3 inline-flex"><Button size="sm" variant="secondary" icon={<Icon name="download" size={15} />}>{t('settings.export')}</Button></a>
         </div>
-        <div className="rounded-xl2 bg-coral/12 p-5 ring-1 ring-coral/30">
-          <p className="font-semibold text-coral-ink">{t('settings.deleteTitle')}</p>
+        <div className="rounded-[18px] p-5 ring-2 ring-accent/40">
+          <p className="font-semibold text-accent-ink">{t('settings.deleteTitle')}</p>
           <p className="mt-1 text-[13px] text-ink/70">{t('settings.deleteHint')}</p>
           <Button className="mt-3" size="sm" variant="danger" icon={<Icon name="trash" size={15} />} onClick={() => setDel(true)}>{t('settings.deleteTitle')}</Button>
         </div>
       </div>
 
-      <h3 className="mb-3 mt-8 font-display text-[17px] font-bold">{t('settings.audit')}</h3>
+      <h3 className="mb-3 mt-10 font-display text-[18px] font-extrabold">{t('settings.audit')}</h3>
       {audit.error ? <ErrorState onRetry={audit.reload} /> : !audit.data ? <Skeleton className="h-24" /> : !audit.data.length ? <p className="text-[14px] text-muted">{t('settings.auditEmpty')}</p> : (
-        <ol className="max-h-[360px] divide-y divide-line/60 overflow-y-auto rounded-xl2 bg-surface ring-1 ring-line/70">
+        <ol className="max-h-[360px] divide-y divide-ink/10 overflow-y-auto border-y border-ink/15">
           {audit.data.map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-4 px-4 py-2.5 text-[13px]">
+            <li key={a.id} className="flex items-center justify-between gap-4 py-2.5 text-[13.5px]">
               <span className="font-medium">{t(`settings.act.${a.action}`) === `settings.act.${a.action}` ? a.action : t(`settings.act.${a.action}`)}</span>
               <span className="shrink-0 text-muted tabular">{relTime(a.at.replace(' ', 'T') + 'Z', locale)}</span>
             </li>

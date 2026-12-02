@@ -66,7 +66,7 @@ export function progress(userId: string) {
   return {
     completeness: p.completeness,
     milestones,
-    missions: missions.slice(0, 5),
+    missions: missions.slice(0, 3), // a few useful things, never a to-do list
     badges: BADGES.map((b) => ({ key: b, earnedAt: earned.get(b) || null })),
   };
 }
@@ -122,6 +122,8 @@ export function recap(userId: string, week: string) {
     week, start: startIso, end: endIso,
     discovered, screened, prepared, sentConfirmed, sentDeclared, responses, interviews, sectors,
     timeSaved: { minutes, estimate: true, formula: TIME_FORMULA },
+    // A week without activity is a pause, not a failure.
+    quiet: screened + prepared + sentConfirmed + sentDeclared + responses + interviews === 0,
     next: next.slice(0, 3),
   };
 }

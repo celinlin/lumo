@@ -1,8 +1,10 @@
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 import type { ApplicationSummary, Change, QualityReport } from '@shared/types';
-import type { CvContent, CvDocument } from '@shared/cv';
-import { Badge, Button, Tooltip } from '@/components/ui';
+import type { CvContent, CvDocument, CvSettings } from '@shared/cv';
+import { Button } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { Mascot, type Pose } from '@/components/Mascot';
 import { useT } from '@/i18n';
 
 export interface AppDetail extends ApplicationSummary {
@@ -22,44 +24,68 @@ export interface AppDetail extends ApplicationSummary {
   officialUrl: string;
 }
 
-export const COMPLETE = (a: ApplicationSummary) => a.status === 'pending_review' && a.missing.length === 0;
-
-export function ChannelBadge({ channel, withHelp }: { channel: ApplicationSummary['channel']; withHelp?: boolean }) {
-  const t = useT();
-  const tone = channel === 'auto' ? 'forest' : channel === 'sandbox' ? 'lime' : 'outline';
-  const b = (
-    <Badge tone={tone as any} icon={<Icon name={channel === 'assisted' ? 'external' : 'send'} size={12} strokeWidth={2.2} />}>
-      {t(`apply.channel_${channel}`)}
-    </Badge>
-  );
-  return withHelp ? <Tooltip content={t(`apply.channelHelp_${channel}`)}>{b}</Tooltip> : b;
-}
-
-const STATUS_TONE: Record<string, 'neutral' | 'iris' | 'lime' | 'forest' | 'coral' | 'ink' | 'outline'> = {
-  preparing: 'neutral', pending_review: 'iris', authorized: 'iris', sending: 'iris', sent_confirmed: 'forest', sent_declared: 'forest', action_required: 'coral',
-  awaiting_response: 'outline', interview: 'lime', assessment: 'lime', rejected: 'neutral', offer: 'lime', closed: 'outline', discovered: 'outline', saved: 'outline',
+/** Row shape of GET /api/applications. */
+export type Row = ApplicationSummary & {
+  cvVersion?: number | null; answersCount?: number; hasLetter?: boolean; interviewId?: string | null;
+  cvPreview?: { content: CvContent; settings: CvSettings } | null;
 };
-export function StatusBadge({ status }: { status: string }) {
+
+export const COMPLETE = (a: ApplicationSummary) => a.status === 'pending_review' && a.missing.length === 0;
+export const SENT_STATUSES = ['sent_confirmed', 'sent_declared', 'awaiting_response', 'interview', 'assessment', 'rejected', 'offer', 'closed'];
+export const cleanCompany = (s: string) => s.replace(/\s*\((démo|demo)\)\s*$/i, '');
+
+/** Where the dossier goes, in plain words: "Envoi par Lumo", "Envoi assisté · Workday", "ATS de test". */
+export function Destination({ a, className }: { a: ApplicationSummary; className?: string }) {
   const t = useT();
-  return <Badge tone={STATUS_TONE[status] || 'neutral'}>{t(`apply.status_${status}`)}</Badge>;
+  const icon = a.channel === 'assisted' ? 'external' : 'send';
+  const label = a.channel === 'sandbox' ? t('apply.dest_sandbox') : a.channel === 'auto' ? t('apply.dest_auto') : a.channelLabel || t('apply.dest_assisted');
+  return (
+    <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', a.channel === 'assisted' ? 'text-muted' : 'text-ink/80', className)}>
+      <Icon name={icon} size={13} strokeWidth={2} />
+      {label}
+    </span>
+  );
 }
 
-export function QualityDot({ q }: { q?: QualityReport | null }) {
+const STATUS_STYLE: Record<string, string> = {
+  preparing: 'text-muted', pending_review: 'text-accent-ink', authorized: 'text-accent-ink', sending: 'text-accent-ink',
+  sent_confirmed: 'text-forest', sent_declared: 'text-forest', awaiting_response: 'text-ink/70', action_required: 'text-accent-ink',
+  interview: 'text-ink', assessment: 'text-ink', offer: 'text-forest', rejected: 'text-muted', closed: 'text-muted', discovered: 'text-muted', saved: 'text-muted',
+};
+const STATUS_DOT: Record<string, string> = {
+  pending_review: 'bg-accent', authorized: 'bg-accent', sending: 'bg-accent animate-pulse', action_required: 'bg-accent',
+  sent_confirmed: 'bg-forest', sent_declared: 'bg-forest', interview: 'bg-butter ring-1 ring-ochre', assessment: 'bg-butter ring-1 ring-ochre', offer: 'bg-forest',
+  preparing: 'bg-ochre animate-pulse', awaiting_response: 'bg-ink/30', rejected: 'bg-ink/20', closed: 'bg-ink/20',
+};
+/** Status in plain words with a small dot — no pill soup. */
+export function StatusLabel({ status, className }: { status: string; className?: string }) {
   const t = useT();
-  if (!q) return null;
   return (
-    <Tooltip content={q.ok ? t('apply.qcOk') : `${t('apply.qcWarn')} : ${q.checks.filter((c) => !c.ok).map((c) => c.label).join(', ')}`}>
-      <span className={clsx('inline-block h-2.5 w-2.5 rounded-full', q.ok ? 'bg-forest' : 'bg-coral')} aria-label={q.ok ? t('apply.qcOk') : t('apply.qcWarn')} role="img" />
-    </Tooltip>
+    <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-semibold', STATUS_STYLE[status] || 'text-muted', className)}>
+      <span className={clsx('h-2 w-2 shrink-0 rounded-full', STATUS_DOT[status] || 'bg-ink/20')} aria-hidden />
+      {t(`apply.st_${status}`)}
+    </span>
+  );
+}
+/** Back-compat alias. */
+export const StatusBadge = StatusLabel;
+
+/** Lumo with one short line. Used sparingly: section intros and key moments. */
+export function MascotSays({ pose, children, size = 76, className }: { pose: Pose; children: ReactNode; size?: number; className?: string }) {
+  return (
+    <div className={clsx('flex items-end gap-3', className)}>
+      <Mascot pose={pose} size={size} className="-mb-1 shrink-0" />
+      <p className="relative mb-3 rounded-[18px] rounded-bl-[4px] bg-surface px-4 py-2.5 text-[14.5px] font-medium leading-snug shadow-card ring-1 ring-line/80">{children}</p>
+    </div>
   );
 }
 
 export function QualityList({ q }: { q: QualityReport }) {
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-line/70">
       {q.checks.map((c) => (
-        <li key={c.key} className="flex items-start gap-3">
-          <span className={clsx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full', c.ok ? 'bg-forest/15 text-forest' : 'bg-coral/30 text-coral-ink')}>
+        <li key={c.key} className="flex items-start gap-3 py-2.5">
+          <span className={clsx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full', c.ok ? 'bg-forest/15 text-forest' : 'bg-accent/15 text-accent-ink')}>
             <Icon name={c.ok ? 'check' : 'info'} size={12} strokeWidth={2.6} />
           </span>
           <span className="min-w-0 text-[14px]">
@@ -72,66 +98,55 @@ export function QualityList({ q }: { q: QualityReport }) {
   );
 }
 
-const KIND_STYLE: Record<Change['kind'], { tone: string; bar: string }> = {
-  added: { tone: 'bg-lime text-lime-ink', bar: 'bg-lime' },
-  rephrased: { tone: 'bg-lavender text-iris-ink', bar: 'bg-iris' },
-  moved: { tone: 'bg-lavender/70 text-ink', bar: 'bg-lavender' },
-  removed: { tone: 'bg-coral/25 text-coral-ink', bar: 'bg-coral' },
-};
+const KIND_MARK: Record<Change['kind'], string> = { added: 'bg-butter', rephrased: 'bg-accent', moved: 'bg-sky', removed: 'bg-clay' };
 
-/** Visual "track changes", one card per change, with per-change decision. */
+/** The agent's changes, one per line, each acceptable or refusable. Before/after shown as a simple diff. */
 export function ChangeList({ changes, onDecide, onBulk, busy, readOnly }: { changes: Change[]; onDecide: (id: string, status: Change['status']) => void; onBulk?: (s: Change['status']) => void; busy?: boolean; readOnly?: boolean }) {
   const t = useT();
-  if (!changes.length) return <p className="rounded-xl2 bg-raised p-4 text-[14px] text-muted">{t('apply.noChanges')}</p>;
+  if (!changes.length) return <p className="border-y border-line/70 py-4 text-[14px] text-muted">{t('apply.noChanges')}</p>;
+  const pending = changes.filter((c) => c.status === 'pending').length;
   return (
     <div>
       {onBulk && !readOnly && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => onBulk('accepted')} disabled={busy} icon={<Icon name="check" size={15} />}>{t('apply.acceptAll')}</Button>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="ink" onClick={() => onBulk('accepted')} disabled={busy || !pending} icon={<Icon name="check" size={15} />}>{t('apply.acceptAll')}</Button>
           <Button size="sm" variant="ghost" onClick={() => onBulk('rejected')} disabled={busy}>{t('apply.rejectAll')}</Button>
+          <span className="ml-auto text-[12.5px] text-muted">{pending ? t('apply.pendingChanges', { n: pending }) : t('apply.allDecided')}</span>
         </div>
       )}
-      <ol className="space-y-2.5">
+      <ol className="divide-y divide-line/70 border-y border-line/70">
         {changes.map((c) => {
-          const st = KIND_STYLE[c.kind];
           const rejected = c.status === 'rejected';
           return (
-            <li key={c.id} className={clsx('relative overflow-hidden rounded-xl2 border border-line/80 bg-surface p-4 pl-5 transition-opacity', rejected && 'opacity-60')}>
-              <span className={clsx('absolute inset-y-0 left-0 w-1', st.bar)} aria-hidden />
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={clsx('rounded-full px-2 py-0.5 text-[11.5px] font-bold', st.tone)}>{t(`apply.kind_${c.kind}`)}</span>
-                <span className="text-[13px] font-semibold text-muted">{c.section}</span>
-                {c.status !== 'pending' && <Badge tone={c.status === 'accepted' ? 'forest' : 'outline'}>{t(`apply.${c.status}`)}</Badge>}
+            <li key={c.id} className={clsx('py-4 transition-opacity', rejected && 'opacity-55')}>
+              <div className="flex items-start gap-3">
+                <span className={clsx('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', KIND_MARK[c.kind])} aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t(`apply.kind_${c.kind}`)} · {c.section}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed">{c.reason}</p>
+                  {(c.before || c.after) && (
+                    <div className="mt-2.5 space-y-1.5 text-[13px] leading-relaxed">
+                      {c.before && <p className="whitespace-pre-line rounded-lg bg-raised/70 px-3 py-2 text-ink/70"><span className="mr-1.5 font-semibold text-muted">{t('apply.before')}</span><span className={clsx(c.kind !== 'moved' && 'line-through decoration-clay-ink/50')}>{c.before}</span></p>}
+                      {c.after && <p className="whitespace-pre-line rounded-lg bg-accent-tint/70 px-3 py-2"><span className="mr-1.5 font-semibold text-accent-ink">{t('apply.after')}</span>{c.after}</p>}
+                    </div>
+                  )}
+                  {!readOnly && (
+                    <div className="mt-3 flex gap-2">
+                      {c.status === 'pending' ? (
+                        <>
+                          <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide(c.id, 'accepted')} icon={<Icon name="check" size={14} />}>{t('apply.accept')}</Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide(c.id, 'rejected')}>{t('apply.reject')}</Button>
+                        </>
+                      ) : (
+                        <span className="flex items-center gap-2 text-[12.5px] font-semibold text-muted">
+                          {c.status === 'accepted' ? t('apply.accepted') : t('apply.rejected')}
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide(c.id, 'pending')} icon={<Icon name="undo" size={14} />}>{t('apply.undo')}</Button>
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-              <p className="mt-2 text-[13.5px] text-ink/80">{c.reason}</p>
-              {(c.before || c.after) && (
-                <div className="mt-3 grid gap-2 text-[13px] leading-relaxed sm:grid-cols-2">
-                  {c.before && (
-                    <div className="rounded-xl bg-raised/70 p-3">
-                      <p className="eyebrow mb-1">{t('apply.before')}</p>
-                      <p className={clsx('whitespace-pre-line', c.kind === 'removed' && 'line-through decoration-coral-ink/60')}>{c.before}</p>
-                    </div>
-                  )}
-                  {c.after && (
-                    <div className={clsx('rounded-xl p-3', c.kind === 'added' ? 'bg-lime/40' : 'bg-lavender/60')}>
-                      <p className="eyebrow mb-1">{t('apply.after')}</p>
-                      <p className="whitespace-pre-line">{c.after}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-              {!readOnly && (
-                <div className="mt-3 flex gap-2">
-                  {c.status === 'pending' ? (
-                    <>
-                      <Button size="sm" variant="ink" disabled={busy} onClick={() => onDecide(c.id, 'accepted')} icon={<Icon name="check" size={14} />}>{t('apply.accept')}</Button>
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide(c.id, 'rejected')}>{t('apply.reject')}</Button>
-                    </>
-                  ) : (
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide(c.id, 'pending')} icon={<Icon name="undo" size={14} />}>{t('apply.undo')}</Button>
-                  )}
-                </div>
-              )}
             </li>
           );
         })}
@@ -147,4 +162,11 @@ export function changedPaths(changes: Change[]) {
 
 export function plural(t: (k: string, v?: any) => string, n: number, one: string, many: string) {
   return n === 1 ? t(one, { n }) : t(many, { n });
+}
+
+/** "Il me manque ta date de disponibilité" instead of echoing the ATS question. Falls back to the question itself. */
+export function needText(t: (k: string, v?: any) => string, m: { key: string; question: string }) {
+  const k = `apply.need_${m.key}`;
+  const s = t(k);
+  return s === k ? `« ${m.question} »` : s;
 }

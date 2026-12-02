@@ -6,6 +6,7 @@ import type { Experience, Education, Skill, Language, ProfileItem, Profile } fro
 import { ai } from '../ai/provider';
 import { wrapUntrusted } from '../security/untrusted';
 import { extractSkills } from './ontology';
+import zlib from 'node:zlib';
 
 export interface CvDraft {
   profile: Partial<Profile>;
@@ -38,7 +39,7 @@ const MONTHS: Record<string, string> = {
 const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const PRESENT = /(aujourd'?hui|present|présent|current|actuel(le)?|now|en cours|ce jour|today)/i;
 const MONTH_RE = '(?:janv(?:ier)?|f[ée]v(?:r(?:ier)?)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t?|sept?(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:tember)?|october|november|december)\\.?';
-const DATE_TOKEN = `(?:\\d{1,2}[/.-]\\d{4}|${MONTH_RE}\\s+\\d{4}|\\d{4})`;
+const DATE_TOKEN = `(?:\\d{4}[/-]\\d{1,2}(?!\\d)|\\d{1,2}[/.-]\\d{4}|${MONTH_RE}\\s+\\d{4}|(?:[ée]t[ée]|summer|printemps|spring|automne|fall|autumn|hiver|winter)\\s+\\d{4}|\\d{4})`;
 const RANGE_RE = new RegExp(`(${DATE_TOKEN})\\s*(?:[-–—]|à|a|to|au|jusqu'?à)\\s*(${DATE_TOKEN}|aujourd'?hui|present|présent|current|actuel(?:le)?|now|en cours|ce jour|today)`, 'i');
 const SINGLE_DATE_RE = new RegExp(`(?:depuis|since)\\s+(${DATE_TOKEN})`, 'i');
 
@@ -46,6 +47,10 @@ export function normDate(tok: string): string {
   const t = strip(tok.trim()).replace(/\./g, '');
   let m = t.match(/^(\d{1,2})[/.-](\d{4})$/);
   if (m) return `${m[2]}-${m[1].padStart(2, '0')}`;
+  m = t.match(/^(\d{4})[/-](\d{1,2})$/);
+  if (m && Number(m[2]) <= 12) return `${m[1]}-${m[2].padStart(2, '0')}`;
+  m = t.match(/^(ete|summer|printemps|spring|automne|fall|autumn|hiver|winter)\s+(\d{4})$/);
+  if (m) return `${m[2]}-${({ ete: '07', summer: '07', printemps: '04', spring: '04', automne: '10', fall: '10', autumn: '10', hiver: '01', winter: '01' } as Record<string, string>)[m[1]]}`;
   m = t.match(/^([a-z]+)\s+(\d{4})$/);
   if (m) {
     const key = Object.keys(MONTHS).find((k) => m![1].startsWith(k) && (m![1].length <= k.length + 6));
@@ -218,7 +223,8 @@ function parseLanguages(lines: string[]): Language[] {
 }
 
 export function heuristicParse(textIn: string): CvDraft {
-  const text = textIn.replace(/\r/g, '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ');
+  // Two-column PDFs: "left text      right text" on one line → split wide gaps into separate lines.
+  const text = splitColumns(textIn.replace(/\r/g, '').replace(/ /g, ' ')).replace(/[ \t]+/g, ' ');
   const lines = text.split('\n').map((l) => l.trim());
   const warnings: string[] = [];
   const email = text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)?.[0] || '';
@@ -310,7 +316,7 @@ export function parseCsv(text: string): Record<string, string>[] {
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
   // LinkedIn exports sometimes start with "Notes:" lines before the header.
-  const hi = rows.findIndex((r) => r.length > 1 && r.some((c) => /^(First Name|Company Name|School Name|Name|Title)$/i.test(c.trim())));
+  const hi = rows.findIndex((r) => r.length > 1 && r.some((c) => /^(First Name|Company Name|School Name|Name|Title|Email Address|Number)$/i.test(c.trim())));
   const header = (rows[hi >= 0 ? hi : 0] || []).map((h) => h.trim());
   return rows.slice((hi >= 0 ? hi : 0) + 1).filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(header.map((h, i) => [h, (r[i] || '').trim()])));
 }
@@ -340,7 +346,78 @@ export function parseLinkedInExport(files: Record<string, string>): CvDraft {
     ...get('Projects.csv').map((p) => ({ id: id('pi_'), kind: 'project' as const, title: p['Title'], description: p['Description'] || '', url: p['Url'] || '' })),
   ].filter((i) => i.title);
   return {
-    profile: { firstName: prof['First Name'] || '', lastName: prof['Last Name'] || '', headline: prof['Headline'] || '', summary: prof['Summary'] || '', city: (prof['Geo Location'] || '').split(',')[0] || '' },
+    profile: { firstName: prof['First Name'] || '', lastName: prof['Last Name'] || '', headline: prof['Headline'] || '', summary: prof['Summary'] || '', city: (prof['Geo Location'] || '').split(',')[0] || '', ...Object.fromEntries(Object.entries(linkedInContacts(files)).filter(([, v]) => v)) },
     experiences, education, skills, languages, items, engine: 'local-engine', warnings: experiences.length ? [] : ['no_experience_detected'],
   };
+}
+
+
+/**
+ * Two-column CVs: PDF extraction yields "left text      right text" on one line.
+ * Left fragments stay in reading order; right-column fragments (usually a sidebar: skills, languages,
+ * contact) are moved to the end so they don't interrupt the main column's sections.
+ */
+export function splitColumns(text: string) {
+  const main: string[] = [];
+  const side: string[] = [];
+  for (const line of text.split('\n')) {
+    const parts = line.split(/\t+| {3,}/).map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 1 && parts.every((p) => p.length >= 2)) {
+      main.push(parts[0]);
+      side.push(...parts.slice(1));
+    } else main.push(line);
+  }
+  return side.length ? [...main, '', ...side].join('\n') : main.join('\n');
+}
+
+/* ───────── LinkedIn data export (.zip) — minimal reader, CSV entries only ───────── */
+
+const LI_FILES = /(^|\/)(Profile|Positions|Education|Skills|Languages|Certifications|Projects|Email Addresses|PhoneNumbers|Phone Numbers)\.csv$/i;
+
+/**
+ * Reads the zip central directory and inflates the known LinkedIn CSV entries (stored or deflate).
+ * No dependency. Skips encrypted entries, zip64 and every other file (media, messages…).
+ */
+export function readLinkedInZip(buf: Buffer, maxEntryBytes = 5 * 1024 * 1024): Record<string, string> {
+  const out: Record<string, string> = {};
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('bad_zip');
+  const count = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  for (let n = 0; n < count && p + 46 <= buf.length; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('bad_zip');
+    const flags = buf.readUInt16LE(p + 8);
+    const method = buf.readUInt16LE(p + 10);
+    const csize = buf.readUInt32LE(p + 20);
+    const usize = buf.readUInt32LE(p + 24);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nameLen).toString('utf8');
+    p += 46 + nameLen + extraLen + commentLen;
+    if (!LI_FILES.test(name) || flags & 1 || usize > maxEntryBytes || csize === 0xffffffff) continue;
+    if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50) continue;
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const data = buf.subarray(start, start + csize);
+    let raw: Buffer | null = null;
+    if (method === 0) raw = Buffer.from(data);
+    else if (method === 8) raw = zlib.inflateRawSync(data, { maxOutputLength: maxEntryBytes });
+    if (raw) out[name.split('/').pop()!] = raw.toString('utf8');
+  }
+  return out;
+}
+
+/** Contact details from LinkedIn's extra CSVs, when present. */
+export function linkedInContacts(files: Record<string, string>) {
+  const pick = (re: RegExp) => Object.keys(files).find((k) => re.test(k));
+  const em = pick(/Email Addresses\.csv$/i);
+  const ph = pick(/Phone ?Numbers\.csv$/i);
+  const emails = em ? parseCsv(files[em]) : [];
+  const phones = ph ? parseCsv(files[ph]) : [];
+  const primary = emails.find((r) => /yes/i.test(r['Primary'] || '')) || emails[0];
+  return { email: primary?.['Email Address'] || '', phone: phones[0]?.['Number'] || '' };
 }

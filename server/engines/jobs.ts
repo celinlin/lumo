@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import { q, uid, json } from '../db';
 import type { RawPosting } from '../sources/types';
 import type { Job } from '../../shared/types';
-import { extractSkills, norm, displayTerm } from './ontology';
+import { extractSkills, norm, displayTerm, seniorityOf } from './ontology';
+import { analyzeJob } from './writer';
 
 /**
  * Deduplication Engine.
@@ -50,15 +51,51 @@ export function upsertCompany(c: RawPosting['company']) {
   return id;
 }
 
-export interface UpsertResult { jobId: string; created: boolean; mergedInto?: string }
+/** What changes for a candidate when an offer is edited at the source. Volatile fields (dates) excluded. */
+export function contentHash(p: Pick<RawPosting, 'title' | 'descriptionText' | 'location' | 'contract' | 'remote' | 'salary' | 'applyUrl'>) {
+  const key = [norm(p.title), norm(p.descriptionText).slice(0, 20000), norm(p.location), p.contract || '', p.remote || '', p.salary?.min ?? '', p.salary?.max ?? '', p.salary?.text ?? '', p.applyUrl].join('|');
+  return crypto.createHash('sha1').update(key).digest('hex');
+}
 
-export function upsertPosting(p: RawPosting, ownerUserId: string | null = null): UpsertResult {
-  // 1. Same source + external id → refresh
-  const src = q.get<any>('SELECT job_id FROM job_sources WHERE source=? AND external_id=?', [p.source, p.externalId]);
+export function logJobEvent(jobId: string, kind: 'created' | 'updated' | 'expired' | 'reopened' | 'merged', boardId?: string | null, detail?: any) {
+  q.run('INSERT INTO job_events (id,job_id,board_id,kind,detail) VALUES (?,?,?,?,?)', [uid('je_'), jobId, boardId ?? null, kind, detail ?? null]);
+}
+
+export interface UpsertResult { jobId: string; created: boolean; updated?: boolean; reopened?: boolean; mergedInto?: string }
+
+function missionsOf(p: RawPosting): string[] {
+  try {
+    return analyzeJob({ descriptionText: p.descriptionText } as Job).missions.slice(0, 6);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Insert or refresh one posting. Detects: new · modified (content hash) · re-opened (was expired) · duplicate of
+ * an existing job (merged as an extra source). Never overwrites a field with an empty value from a poorer source.
+ */
+export function upsertPosting(p: RawPosting, ownerUserId: string | null = null, boardId: string | null = null): UpsertResult {
+  const hash = contentHash(p);
+  const seniority = p.seniority || seniorityOf(p.title, p.descriptionText);
+  // 1. Same source + external id → refresh, detect modification / re-opening
+  const src = q.get<any>('SELECT s.job_id, j.content_hash, j.status FROM job_sources s JOIN jobs j ON j.id=s.job_id WHERE s.source=? AND s.external_id=?', [p.source, p.externalId]);
   if (src) {
-    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', description=CASE WHEN length(?)>length(description) THEN ? ELSE description END WHERE id=?", [p.descriptionText, p.descriptionText, src.job_id]);
-    q.run("UPDATE job_sources SET fetched_at=datetime('now') WHERE source=? AND external_id=?", [p.source, p.externalId]);
-    return { jobId: src.job_id, created: false };
+    const reopened = src.status === 'expired';
+    const changed = src.content_hash && src.content_hash !== hash;
+    if (changed) {
+      q.run(
+        `UPDATE jobs SET title=?, description=?, location=?, contract=COALESCE(?,contract), remote=COALESCE(?,remote), salary_min=COALESCE(?,salary_min), salary_max=COALESCE(?,salary_max),
+         salary_currency=COALESCE(?,salary_currency), salary_text=COALESCE(?,salary_text), apply_url=?, skills=?, missions=?, seniority=?, content_hash=?, updated_at=datetime('now') WHERE id=?`,
+        [p.title, p.descriptionText, p.location || '', p.contract ?? null, p.remote ?? null, p.salary?.min ?? null, p.salary?.max ?? null, p.salary?.currency ?? null, p.salary?.text ?? null, p.applyUrl || p.url,
+          extractSkills(`${p.title}\n${p.descriptionText}`).slice(0, 20), missionsOf(p), seniority, hash, src.job_id],
+      );
+      logJobEvent(src.job_id, 'updated', boardId);
+    } else if (!src.content_hash) q.run('UPDATE jobs SET content_hash=?, seniority=COALESCE(seniority,?), missions=CASE WHEN missions IS NULL OR missions=\'[]\' THEN ? ELSE missions END WHERE id=?', [hash, seniority, missionsOf(p), src.job_id]);
+    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', removed_at=NULL, board_id=COALESCE(board_id,?) WHERE id=?", [boardId, src.job_id]);
+    q.run("UPDATE job_sources SET fetched_at=datetime('now'), url=? WHERE source=? AND external_id=?", [p.url || p.applyUrl, p.source, p.externalId]);
+    if (reopened) logJobEvent(src.job_id, 'reopened', boardId);
+    return { jobId: src.job_id, created: false, updated: !!changed, reopened };
   }
   const fp = fingerprint(p);
   let target = q.get<any>('SELECT id, ats_type FROM jobs WHERE fingerprint=?', [fp]);
@@ -66,7 +103,7 @@ export function upsertPosting(p: RawPosting, ownerUserId: string | null = null):
     // 2. Semantic pass, scoped to same company & same normalised title
     const companyId = q.get<any>('SELECT id FROM companies WHERE normalized=?', [normalizeCompany(p.company.name)])?.id;
     if (companyId) {
-      const cands = q.all<any>('SELECT id,title,location,description FROM jobs WHERE company_id=?', [companyId]);
+      const cands = q.all<any>('SELECT id,title,location,description,ats_type FROM jobs WHERE company_id=?', [companyId]);
       for (const c of cands) {
         if (normTitle(c.title) !== normTitle(p.title)) continue;
         if (normCity(c.location) && normCity(p.location) && normCity(c.location) !== normCity(p.location)) continue;
@@ -79,28 +116,48 @@ export function upsertPosting(p: RawPosting, ownerUserId: string | null = null):
   }
   if (target) {
     q.run('INSERT OR IGNORE INTO job_sources (id,job_id,source,external_id,url) VALUES (?,?,?,?,?)', [uid('js_'), target.id, p.source, p.externalId, p.url || p.applyUrl]);
-    if (p.official && (target.ats_type === 'unknown' || !target.ats_type)) {
+    // The employer's own ATS / career site wins as the place to apply.
+    if (p.official && (target.ats_type === 'unknown' || !target.ats_type || target.ats_type === 'careersite')) {
       q.run('UPDATE jobs SET apply_url=?, ats_type=?, ats_ref=? WHERE id=?', [p.applyUrl, p.atsType, p.atsRef || {}, target.id]);
     }
-    q.run("UPDATE jobs SET last_checked_at=datetime('now') WHERE id=?", [target.id]);
+    q.run("UPDATE jobs SET last_checked_at=datetime('now'), status='active', removed_at=NULL WHERE id=?", [target.id]);
+    logJobEvent(target.id, 'merged', boardId, { source: p.source, externalId: p.externalId });
     return { jobId: target.id, created: false, mergedInto: target.id };
   }
   const companyId = upsertCompany(p.company);
   const id = uid('jb_');
   const skills = extractSkills(`${p.title}\n${p.descriptionText}`).slice(0, 20);
   q.run(
-    `INSERT INTO jobs (id,fingerprint,company_id,title,location,country,contract,remote,salary_min,salary_max,salary_currency,salary_text,description,skills,published_at,apply_url,ats_type,ats_ref,is_demo,owner_user_id)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO jobs (id,fingerprint,company_id,title,location,country,contract,remote,salary_min,salary_max,salary_currency,salary_text,description,skills,published_at,apply_url,ats_type,ats_ref,is_demo,owner_user_id,
+       seniority,missions,content_hash,first_seen_at,updated_at,board_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'),datetime('now'),?)`,
     [id, fp, companyId, p.title, p.location || '', p.country ?? null, p.contract ?? null, p.remote ?? null, p.salary?.min ?? null, p.salary?.max ?? null, p.salary?.currency ?? null, p.salary?.text ?? null,
-      p.descriptionText, skills, p.publishedAt ?? null, p.applyUrl || p.url, p.atsType, p.atsRef || {}, !!p.isDemo, ownerUserId],
+      p.descriptionText, skills, p.publishedAt ?? null, p.applyUrl || p.url, p.atsType, p.atsRef || {}, !!p.isDemo, ownerUserId, seniority, missionsOf(p), hash, boardId],
   );
   q.run('INSERT INTO job_sources (id,job_id,source,external_id,url) VALUES (?,?,?,?,?)', [uid('js_'), id, p.source, p.externalId, p.url || p.applyUrl]);
+  logJobEvent(id, 'created', boardId);
   return { jobId: id, created: true };
+}
+
+/** Offers that disappeared from an official source are expired (they can re-open later). */
+export function expireMissing(source: string, idPrefix: string, seen: Set<string>, boardId: string | null) {
+  const rows = q.all<any>("SELECT js.job_id, js.external_id FROM job_sources js JOIN jobs j ON j.id=js.job_id WHERE js.source=? AND js.external_id LIKE ? AND j.status!='expired'", [source, `${idPrefix}%`]);
+  let n = 0;
+  for (const r of rows) {
+    if (seen.has(r.external_id)) continue;
+    // Still listed by another active source? Then it isn't gone.
+    const other = q.get<any>("SELECT 1 FROM job_sources WHERE job_id=? AND source!=? AND fetched_at > datetime('now','-2 days')", [r.job_id, source]);
+    if (other) continue;
+    q.run("UPDATE jobs SET status='expired', removed_at=datetime('now'), last_checked_at=datetime('now') WHERE id=?", [r.job_id]);
+    logJobEvent(r.job_id, 'expired', boardId);
+    n++;
+  }
+  return n;
 }
 
 export function rowToJob(r: any): Job {
   const sources = q.all<any>('SELECT source,url,external_id,fetched_at FROM job_sources WHERE job_id=?', [r.id]).map((s) => ({ source: s.source, url: s.url, externalId: s.external_id, fetchedAt: s.fetched_at }));
-  return {
+  const job: Job = {
     id: r.id, title: r.title,
     company: { id: r.company_id, name: r.company_name, logoUrl: r.logo_url, domain: r.domain, description: r.company_description },
     location: r.location, country: r.country, contract: r.contract, remote: r.remote,
@@ -110,6 +167,8 @@ export function rowToJob(r: any): Job {
     // Canonical keys are for matching; users see the posting's own wording.
     skills: json<string[]>(r.skills, []).map((s) => displayTerm(s, `${r.title}\n${r.description}`)),
   };
+  // Collector-enriched fields (optional on the shared Job type): missions as written in the posting, level, freshness.
+  return Object.assign(job, { missions: json<string[]>(r.missions, []), seniority: r.seniority ?? null, firstSeenAt: r.first_seen_at ?? r.created_at, updatedAt: r.updated_at ?? null });
 }
 export const JOB_SELECT = `SELECT j.*, c.name AS company_name, c.logo_url, c.domain, c.description AS company_description FROM jobs j JOIN companies c ON c.id=j.company_id`;
 
