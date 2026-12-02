@@ -1,6 +1,6 @@
 /* Minimal offline shell. Never caches /api/ or /files/ (private, dynamic data). */
-const CACHE = 'lumo-shell-v2'; // bump on identity changes so old icons/fonts are dropped
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'lumo-shell-v3'; // bump on identity changes so old icons/fonts are dropped
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

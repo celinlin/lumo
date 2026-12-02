@@ -141,6 +141,8 @@ export function addFuzz(mesh: THREE.Mesh, color: string, opts: { shells?: number
     };
     m.customProgramCacheKey = () => `fuzz${off.toFixed(4)}`;
     const s = new THREE.Mesh(mesh.geometry, m);
+    s.name = 'fuzz';
+    s.userData.fuzz = true;
     s.frustumCulled = false;
     s.castShadow = false;
     mesh.add(s);

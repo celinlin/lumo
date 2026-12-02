@@ -3,8 +3,9 @@ import { lazy, Suspense, useState } from 'react';
 
 /**
  * Lumo — the felt octopus career companion (see docs/MASCOT.md).
- * Every pose is a real 3D render of the same model (src/components/octo3d, baked by scripts/render-octo3d.mjs),
- * sitting in its glowing orange aura. Hero spots (size ≥ 240) swap in the live WebGL octopus once it is ready.
+ * Every pose is a studio render (Blender Cycles: real wool fibres, subsurface felt — scripts/blender/) of the shared
+ * rig in src/components/octo3d, sitting in its glowing aura. The live WebGL octopus is opt-in (`live`): it follows
+ * the pointer but cannot match the studio renders, so the renders are the default everywhere.
  */
 export type Pose =
   | 'idle' | 'explore' | 'analyze' | 'prepare' | 'write' | 'wait'
@@ -27,7 +28,7 @@ export function Mascot({ pose = 'idle', size = 160, className, label, still, liv
   pose?: Pose; size?: number; className?: string; label?: string; still?: boolean; live?: boolean; aura?: boolean;
   /** @deprecated the aura replaced the sticker blob */ sticker?: boolean;
 }) {
-  const wantLive = (live ?? size >= 240) && !still && canWebGL();
+  const wantLive = !!live && !still && canWebGL();
   const [ready, setReady] = useState(false);
   return (
     <span

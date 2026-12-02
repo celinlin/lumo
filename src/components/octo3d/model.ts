@@ -260,7 +260,9 @@ export class OctoModel {
       inkMatte: new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.6 }),
     };
 
+    for (const [k, m] of Object.entries(this.mats)) m.name = k; // names survive glTF export (Blender pass)
     const mantle = new THREE.Mesh(bodyGeometry(), felt);
+    mantle.name = 'mantle';
     mantle.castShadow = true;
     addFuzz(mantle, COLORS.paprika, { repeat: [22, 22] });
     this.body.add(mantle);
@@ -325,11 +327,13 @@ export class OctoModel {
       const t = new Tube();
       this.arms.push(t);
       const mesh = new THREE.Mesh(t.geo, armFelt);
+      mesh.name = `arm${i}`;
       mesh.castShadow = true;
       mesh.frustumCulled = false;
       addFuzz(mesh, COLORS.paprika, { shells: 5, depth: 0.018, repeat: [10, 30] });
       this.root.add(mesh);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), armFelt);
+      cap.name = `armcap${i}`;
       cap.castShadow = true;
       this.armCaps.push(cap);
       this.root.add(cap);
