@@ -2,10 +2,11 @@ import clsx from 'clsx';
 import { useId } from 'react';
 
 /**
- * Lumo — the companion. A soft, round little being (think mochi, not ghost) with a vermilion scout's
- * neckerchief: it goes out, scouts the market and comes back with things for you.
- * Drawn as an editorial 2D doodle: cream body, hand-drawn bordeaux outline, rosy cheeks, two dot eyes.
- * One base silhouette, readable down to 20px; poses add a prop + an expression, never a new character.
+ * Lumo — the companion. A soft, round, marshmallow-white little being with big glossy eyes,
+ * rosy cheeks and two chubby arms resting in front of it. Rendered in soft 2D volume (gradients,
+ * no outline) so it reads as a tactile object, like a small figurine on your desk.
+ * Brand ties come from its props: vermilion pen, letters sealed with a vermilion heart, caramel paper.
+ * One silhouette, readable down to 16px; poses change the arms, the eyes and one prop — never the character.
  */
 export type Pose =
   | 'idle' | 'explore' | 'analyze' | 'prepare' | 'write' | 'wait'
@@ -20,7 +21,7 @@ const FACE: Record<Pose, { eyes: Eyes; mouth: Mouth }> = {
   explore: { eyes: 'side', mouth: 'smile' },
   analyze: { eyes: 'focus', mouth: 'flat' },
   prepare: { eyes: 'dots', mouth: 'smile' },
-  write: { eyes: 'focus', mouth: 'smile' },
+  write: { eyes: 'dots', mouth: 'smile' },
   wait: { eyes: 'up', mouth: 'smile' },
   send: { eyes: 'happy', mouth: 'open' },
   response: { eyes: 'wide', mouth: 'o' },
@@ -29,115 +30,160 @@ const FACE: Record<Pose, { eyes: Eyes; mouth: Mouth }> = {
   rest: { eyes: 'closed', mouth: 'smile' },
 };
 
-const INK = 'rgb(var(--ink))';
-const BODY = '#FFFCF6';
-const CHEEK = '#EFA79A';
+const EYE = '#1F1716';
+const FEATURE = '#3B2A27';
 const ACCENT = 'rgb(var(--iris))';
+const PAPER = '#FBF7EE';
+const PAPER_EDGE = 'rgba(74,26,14,.18)';
 
 function EyesSvg({ kind }: { kind: Eyes }) {
-  const L = 66, R = 94, Y = 82;
+  const L = 63, R = 99, Y = 76;
+  const glossy = (x: number, y: number, rx = 6.6, ry = 7.6) => (
+    <g key={x}>
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={EYE} />
+      <ellipse cx={x - rx * 0.32} cy={y - ry * 0.38} rx={rx * 0.36} ry={ry * 0.32} fill="#fff" />
+      <circle cx={x + rx * 0.35} cy={y + ry * 0.4} r={rx * 0.14} fill="#fff" opacity=".8" />
+    </g>
+  );
+  const arc = (x: number, up: boolean) => <path key={x} d={up ? `M${x - 6} ${Y + 2} Q${x} ${Y - 6} ${x + 6} ${Y + 2}` : `M${x - 6} ${Y} Q${x} ${Y + 5} ${x + 6} ${Y}`} fill="none" stroke={EYE} strokeWidth="3.2" strokeLinecap="round" />;
   switch (kind) {
-    case 'happy':
-      return <g fill="none" stroke={INK} strokeWidth="3.2" strokeLinecap="round"><path d={`M${L - 5} ${Y + 2} Q${L} ${Y - 5} ${L + 5} ${Y + 2}`} /><path d={`M${R - 5} ${Y + 2} Q${R} ${Y - 5} ${R + 5} ${Y + 2}`} /></g>;
-    case 'closed':
-      return <g fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round"><path d={`M${L - 5} ${Y} Q${L} ${Y + 4} ${L + 5} ${Y}`} /><path d={`M${R - 5} ${Y} Q${R} ${Y + 4} ${R + 5} ${Y}`} /></g>;
-    case 'focus':
-      return <g><circle cx={L} cy={Y + 1} r="4.2" fill={INK} /><circle cx={R} cy={Y + 1} r="4.2" fill={INK} /><path d={`M${L - 6} ${Y - 4} L${L + 5} ${Y - 3}`} stroke={BODY} strokeWidth="5" /><path d={`M${R - 5} ${Y - 3} L${R + 6} ${Y - 4}`} stroke={BODY} strokeWidth="5" /></g>;
-    case 'wide':
-      return <g><circle cx={L} cy={Y} r="6" fill={INK} /><circle cx={R} cy={Y} r="6" fill={INK} /><circle cx={L + 2} cy={Y - 2} r="1.8" fill="#fff" /><circle cx={R + 2} cy={Y - 2} r="1.8" fill="#fff" /></g>;
-    case 'side':
-      return <g className="mascot-eyes"><circle cx={L + 3} cy={Y} r="4.8" fill={INK} /><circle cx={R + 3} cy={Y} r="4.8" fill={INK} /><circle cx={L + 4.5} cy={Y - 1.6} r="1.4" fill="#fff" /><circle cx={R + 4.5} cy={Y - 1.6} r="1.4" fill="#fff" /></g>;
-    case 'up':
-      return <g className="mascot-eyes"><circle cx={L + 1} cy={Y - 2} r="4.8" fill={INK} /><circle cx={R + 1} cy={Y - 2} r="4.8" fill={INK} /><circle cx={L + 2.2} cy={Y - 4} r="1.4" fill="#fff" /><circle cx={R + 2.2} cy={Y - 4} r="1.4" fill="#fff" /></g>;
-    default:
-      return <g className="mascot-eyes"><circle cx={L} cy={Y} r="4.8" fill={INK} /><circle cx={R} cy={Y} r="4.8" fill={INK} /><circle cx={L + 1.6} cy={Y - 1.6} r="1.4" fill="#fff" /><circle cx={R + 1.6} cy={Y - 1.6} r="1.4" fill="#fff" /></g>;
+    case 'happy': return <g>{arc(L, true)}{arc(R, true)}</g>;
+    case 'closed': return <g>{arc(L, false)}{arc(R, false)}</g>;
+    case 'wide': return <g>{glossy(L, Y, 7.8, 9)}{glossy(R, Y, 7.8, 9)}</g>;
+    case 'focus': return <g>{glossy(L, Y + 1, 6.4, 5.4)}{glossy(R, Y + 1, 6.4, 5.4)}</g>;
+    case 'side': return <g className="mascot-eyes">{glossy(L + 3, Y)}{glossy(R + 3, Y)}</g>;
+    case 'up': return <g className="mascot-eyes">{glossy(L + 1, Y - 3)}{glossy(R + 1, Y - 3)}</g>;
+    default: return <g className="mascot-eyes">{glossy(L, Y)}{glossy(R, Y)}</g>;
   }
 }
 
 function MouthSvg({ kind }: { kind: Mouth }) {
-  const p = { fill: 'none', stroke: INK, strokeWidth: 2.6, strokeLinecap: 'round' as const };
+  const p = { fill: 'none', stroke: FEATURE, strokeWidth: 2.2, strokeLinecap: 'round' as const };
   switch (kind) {
-    case 'open': return <path d="M74 94 Q80 102 86 94 Z" fill={INK} stroke={INK} strokeWidth="2" strokeLinejoin="round" />;
-    case 'flat': return <path d="M76 96 L84 96" {...p} />;
-    case 'wobble': return <path d="M73 97 Q76.5 94 80 97 T87 97" {...p} />;
-    case 'o': return <ellipse cx="80" cy="97" rx="3" ry="3.6" fill={INK} />;
-    default: return <path d="M74 94 Q80 100 86 94" {...p} />;
+    case 'open': return <path d="M75 89 Q81 97 87 89 Z" fill={FEATURE} />;
+    case 'flat': return <path d="M77 91 L85 91" {...p} />;
+    case 'wobble': return <path d="M74 92 Q77.5 89 81 92 T88 92" {...p} />;
+    case 'o': return <ellipse cx="81" cy="92" rx="2.8" ry="3.4" fill={FEATURE} />;
+    default: return <path d="M75 89 Q81 94.5 87 89" {...p} />;
   }
 }
 
-/** Props that tell what Lumo is doing. Kept to 1–2 simple objects per pose. */
-function Props({ pose }: { pose: Pose }) {
-  const s = { stroke: INK, strokeWidth: 2.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+/** Soft volume for every body part: lit from the top-left, warm grey in the shadows. */
+function Defs({ id }: { id: string }) {
+  return (
+    <defs>
+      <radialGradient id={`body${id}`} cx="40%" cy="26%" r="78%">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset=".55" stopColor="#FBF9F6" />
+        <stop offset=".85" stopColor="#ECE6E0" />
+        <stop offset="1" stopColor="#DCD3CB" />
+      </radialGradient>
+      <radialGradient id={`arm${id}`} cx="42%" cy="30%" r="80%">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset=".7" stopColor="#F6F2EE" />
+        <stop offset="1" stopColor="#DDD5CD" />
+      </radialGradient>
+      <radialGradient id={`cheek${id}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor="#F49AA6" stopOpacity=".85" />
+        <stop offset="1" stopColor="#F49AA6" stopOpacity="0" />
+      </radialGradient>
+      <filter id={`soft${id}`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" /></filter>
+      {/* separates the white body from a cream background without drawing an outline */}
+      <filter id={`edge${id}`} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.4" floodColor="#5A3A2E" floodOpacity=".22" /></filter>
+      <filter id={`lift${id}`} x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#5A3A2E" floodOpacity=".16" /></filter>
+    </defs>
+  );
+}
+
+function Paper({ x, y, w = 62, h = 34, r = -4 }: { x: number; y: number; w?: number; h?: number; r?: number }) {
+  return <rect x={x} y={y} width={w} height={h} rx="2" fill={PAPER} stroke={PAPER_EDGE} strokeWidth="1" transform={`rotate(${r} ${x + w / 2} ${y + h / 2})`} />;
+}
+function Letter({ x, y, r = 8, s = 1 }: { x: number; y: number; r?: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
+      <rect x="0" y="0" width="36" height="24" rx="2.5" fill="#F7DCD6" stroke="rgba(139,58,43,.25)" strokeWidth="1" />
+      <path d="M1 1.5 L18 14 L35 1.5" fill="none" stroke="rgba(139,58,43,.35)" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M18 17.5 C14.5 14.8, 14.2 11.5, 16.6 11 C17.4 10.8, 18 11.4, 18 12 C18 11.4, 18.6 10.8, 19.4 11 C21.8 11.5, 21.5 14.8, 18 17.5 Z" fill={ACCENT} />
+    </g>
+  );
+}
+function Pen({ x, y, r }: { x: number; y: number; r: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${r})`} className="mascot-pen">
+      <rect x="-3.2" y="-30" width="6.4" height="30" rx="3.2" fill={ACCENT} />
+      <rect x="-3.4" y="-9" width="6.8" height="2.4" fill="rgb(var(--ochre))" />
+      <path d="M-3 0 L0 7 L3 0 Z" fill="rgb(var(--ochre))" />
+      <rect x="-1.6" y="-28" width="1.4" height="14" rx=".7" fill="#fff" opacity=".45" />
+    </g>
+  );
+}
+
+/** Props that tell what Lumo is doing — 1 or 2 objects, never a scene. */
+function Props({ pose, id }: { pose: Pose; id: string }) {
   switch (pose) {
     case 'write':
-      return (
-        <g>
-          <path d="M44 132 L110 128 L114 150 L46 154 Z" fill="#FBF6EA" {...s} />
-          <path d="M56 138 L98 136 M57 144 L88 142.5" {...s} strokeWidth="2" opacity=".55" />
-          <g className="mascot-pen"><path d="M112 104 L126 132" stroke={ACCENT} strokeWidth="6" strokeLinecap="round" /><path d="M125.5 131 L128 137" {...s} /></g>
-        </g>
-      );
+      return <g><Paper x={46} y={126} w={66} h={30} r={-3} /><Letter x={120} y={130} r={10} s={0.8} /></g>;
     case 'prepare':
       return (
         <g className="mascot-bob-prop">
-          <rect x="102" y="86" width="34" height="44" rx="3" fill="#FBF6EA" {...s} transform="rotate(8 119 108)" />
-          <g transform="rotate(8 119 108)"><rect x="108" y="92" width="14" height="5" rx="2" fill={ACCENT} /><path d="M108 104 L130 104 M108 111 L128 111 M108 118 L124 118" {...s} strokeWidth="2" opacity=".6" /></g>
+          <Paper x={98} y={92} w={36} h={46} r={9} />
+          <g transform="rotate(9 116 115)"><rect x="104" y="98" width="14" height="5" rx="2" fill={ACCENT} /><path d="M104 109 L128 109 M104 116 L126 116 M104 123 L121 123" stroke="rgba(74,26,14,.35)" strokeWidth="2" strokeLinecap="round" /></g>
         </g>
       );
     case 'analyze':
       return (
         <g className="mascot-bob-prop">
-          <circle cx="112" cy="96" r="13" fill="rgb(var(--sky) / .45)" {...s} strokeWidth="3" />
-          <path d="M121 106 L134 122" {...s} strokeWidth="5" />
+          <circle cx="114" cy="92" r="13" fill="rgb(var(--sky) / .35)" stroke="rgb(var(--ochre))" strokeWidth="3.4" />
+          <circle cx="110" cy="88" r="4" fill="#fff" opacity=".55" />
+          <path d="M123 102 L134 116" stroke="rgb(var(--ochre))" strokeWidth="5.5" strokeLinecap="round" />
         </g>
       );
     case 'explore':
-      return <path d="M24 150 Q60 158 96 150 T150 146" fill="none" {...s} strokeWidth="2.2" strokeDasharray="1 7" opacity=".7" />;
+      return <path d="M14 152 Q52 160 92 152 T152 148" fill="none" stroke="rgba(74,26,14,.35)" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="1 7" />;
     case 'wait':
       return (
         <g className="mascot-think">
-          <path d="M112 34 Q112 22 126 22 L142 22 Q154 22 154 34 Q154 46 142 46 L128 46 L120 54 L121 45 Q112 43 112 34 Z" fill="rgb(var(--sky))" {...s} strokeWidth="2.2" />
-          <circle cx="123" cy="34" r="2.4" fill={INK} /><circle cx="133" cy="34" r="2.4" fill={INK} /><circle cx="143" cy="34" r="2.4" fill={INK} />
+          <path d="M114 30 Q114 18 128 18 L144 18 Q156 18 156 30 Q156 42 144 42 L130 42 L122 50 L123 41 Q114 39 114 30 Z" fill="#fff" filter={`url(#lift${id})`} />
+          <circle cx="125" cy="30" r="2.4" fill={FEATURE} /><circle cx="135" cy="30" r="2.4" fill={FEATURE} /><circle cx="145" cy="30" r="2.4" fill={FEATURE} />
         </g>
       );
     case 'send':
       return (
         <g className="mascot-fly">
-          <path d="M116 60 L148 60 L148 82 L116 82 Z" fill="#FBF6EA" {...s} />
-          <path d="M116 60 L132 73 L148 60" fill="none" {...s} />
-          <circle cx="132" cy="74" r="4" fill={ACCENT} />
-          <path d="M104 66 L96 66 M106 74 L94 74 M104 82 L98 82" {...s} strokeWidth="2" opacity=".5" />
+          <Letter x={118} y={46} r={-14} s={0.95} />
+          <path d="M108 60 L100 62 M110 69 L98 71 M110 78 L103 79" stroke="rgba(74,26,14,.3)" strokeWidth="2" strokeLinecap="round" />
         </g>
       );
     case 'response':
       return (
         <g>
-          <g transform="rotate(-6 80 132)"><path d="M58 120 L102 120 L102 146 L58 146 Z" fill="#FBF6EA" {...s} /><path d="M58 120 L80 135 L102 120" fill="none" {...s} /><circle cx="80" cy="136" r="4.5" fill={ACCENT} /></g>
-          <g className="mascot-notice" {...s} strokeWidth="2.6"><path d="M50 40 L44 32" /><path d="M58 34 L56 24" /><path d="M110 34 L112 24" /><path d="M118 40 L124 32" /></g>
+          <Letter x={60} y={120} r={-5} s={1.15} />
+          <g className="mascot-notice" stroke="rgba(74,26,14,.45)" strokeWidth="2.4" strokeLinecap="round"><path d="M46 36 L40 28" /><path d="M56 30 L54 20" /><path d="M108 30 L110 20" /><path d="M118 36 L124 28" /></g>
         </g>
       );
     case 'celebrate':
       return (
         <g className="mascot-confetti">
-          <rect x="30" y="30" width="8" height="4" rx="1.5" fill={ACCENT} transform="rotate(-25 34 32)" />
-          <rect x="124" y="26" width="8" height="4" rx="1.5" fill="rgb(var(--ochre))" transform="rotate(30 128 28)" />
-          <circle cx="44" cy="18" r="3" fill="rgb(var(--sky))" />
-          <rect x="112" y="12" width="7" height="4" rx="1.5" fill="rgb(var(--sky))" transform="rotate(-10 115 14)" />
-          <circle cx="136" cy="50" r="2.6" fill={ACCENT} />
+          <rect x="26" y="26" width="9" height="4.5" rx="2" fill={ACCENT} transform="rotate(-25 30 28)" />
+          <rect x="128" y="22" width="9" height="4.5" rx="2" fill="rgb(var(--ochre))" transform="rotate(30 132 24)" />
+          <circle cx="44" cy="14" r="3.2" fill="rgb(var(--sky))" />
+          <rect x="110" y="8" width="8" height="4.5" rx="2" fill="rgb(var(--sky))" transform="rotate(-10 114 10)" />
+          <circle cx="142" cy="48" r="2.8" fill={ACCENT} />
+          <circle cx="18" cy="52" r="2.4" fill="rgb(var(--lime))" />
         </g>
       );
     case 'blocked':
       return (
         <g>
-          <path className="mascot-drop" d="M116 56 Q122 66 116 70 Q110 66 116 56 Z" fill="rgb(var(--sky))" {...s} strokeWidth="2" />
-          <path d="M40 146 C50 132, 62 160, 70 142 C76 128, 88 160, 96 144 C102 132, 112 156, 120 146" fill="none" {...s} strokeWidth="2.4" />
+          <path className="mascot-drop" d="M124 46 Q131 57 124 61 Q117 57 124 46 Z" fill="rgb(var(--sky))" />
+          <path d="M44 150 C54 136, 64 162, 72 146 C78 134, 90 162, 98 148 C104 136, 114 158, 122 150" fill="none" stroke="rgb(var(--ochre))" strokeWidth="2.4" strokeLinecap="round" />
         </g>
       );
     case 'rest':
       return (
-        <g className="mascot-zz" fill={INK} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" fontWeight="600">
-          <text x="112" y="44" fontSize="18">z</text>
-          <text x="126" y="30" fontSize="13">z</text>
+        <g className="mascot-zz" fill={FEATURE} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" fontWeight="600">
+          <text x="116" y="62" fontSize="18">z</text>
+          <text x="130" y="48" fontSize="13">z</text>
         </g>
       );
     default:
@@ -145,85 +191,98 @@ function Props({ pose }: { pose: Pose }) {
   }
 }
 
-/** Arm shapes per pose. Left arm (viewer's left) mostly rests; right arm acts. */
-function Arms({ pose }: { pose: Pose }) {
-  const s = { fill: BODY, stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const };
-  const left =
-    pose === 'celebrate' ? <ellipse cx="22" cy="84" rx="7.5" ry="12" transform="rotate(-30 22 84)" {...s} className="mascot-arm-l" />
-    : pose === 'explore' ? <ellipse cx="46" cy="70" rx="12" ry="7" transform="rotate(-14 46 70)" {...s} />
-    : pose === 'rest' ? null
-    : <ellipse cx="24" cy="112" rx="7" ry="11" transform="rotate(22 24 112)" {...s} />;
-  const right =
-    pose === 'celebrate' || pose === 'wave' ? <ellipse cx="138" cy="84" rx="7.5" ry="12" transform="rotate(30 138 84)" {...s} className="mascot-arm-r" />
-    : pose === 'write' ? <ellipse cx="112" cy="126" rx="9" ry="7" {...s} />
-    : pose === 'prepare' || pose === 'analyze' ? <ellipse cx="120" cy="112" rx="9" ry="7" transform="rotate(-20 120 112)" {...s} />
-    : pose === 'send' ? <ellipse cx="130" cy="92" rx="11" ry="7" transform="rotate(-28 130 92)" {...s} />
-    : pose === 'response' ? <ellipse cx="106" cy="130" rx="8" ry="6.5" {...s} />
-    : pose === 'rest' ? null
-    : <ellipse cx="136" cy="112" rx="7" ry="11" transform="rotate(-22 136 112)" {...s} />;
-  const leftHold = pose === 'response' ? <ellipse cx="54" cy="130" rx="8" ry="6.5" {...s} /> : null;
-  return <>{left}{right}{leftHold}</>;
+/** Chubby arms. Default: resting in front, like the figurine on a desk. */
+function Arms({ pose, id }: { pose: Pose; id: string }) {
+  const f = `url(#arm${id})`;
+  const fl = `url(#lift${id})`;
+  const restL = <ellipse cx="38" cy="124" rx="21" ry="16" fill={f} filter={fl} />;
+  const restR = <ellipse cx="126" cy="124" rx="21" ry="16" fill={f} filter={fl} />;
+  switch (pose) {
+    case 'rest':
+      return null;
+    case 'celebrate':
+      return <><ellipse cx="22" cy="74" rx="12" ry="17" transform="rotate(-28 22 74)" fill={f} filter={fl} className="mascot-arm-l" /><ellipse cx="142" cy="74" rx="12" ry="17" transform="rotate(28 142 74)" fill={f} filter={fl} className="mascot-arm-r" /></>;
+    case 'wave':
+      return <>{restL}<ellipse cx="144" cy="78" rx="12" ry="17" transform="rotate(28 144 78)" fill={f} filter={fl} className="mascot-arm-r" /></>;
+    case 'write':
+      return (
+        <>
+          <ellipse cx="50" cy="128" rx="19" ry="15" fill={f} filter={fl} />
+          <Pen x={66} y={140} r={-28} />
+          {restR}
+        </>
+      );
+    case 'explore':
+      return <><ellipse cx="50" cy="56" rx="17" ry="10" transform="rotate(-12 50 56)" fill={f} filter={fl} />{restR}</>;
+    case 'send':
+      return <>{restL}<ellipse cx="136" cy="96" rx="17" ry="11" transform="rotate(-32 136 96)" fill={f} filter={fl} /></>;
+    case 'response':
+      return <><ellipse cx="50" cy="132" rx="16" ry="12" fill={f} filter={fl} /><ellipse cx="112" cy="132" rx="16" ry="12" fill={f} filter={fl} /></>;
+    case 'prepare':
+    case 'analyze':
+      return <>{restL}<ellipse cx="124" cy="118" rx="17" ry="13" transform="rotate(-18 124 118)" fill={f} filter={fl} /></>;
+    default:
+      return <>{restL}{restR}</>;
+  }
 }
 
 export function Mascot({ pose = 'idle', size = 160, className, label, still, sticker }: { pose?: Pose; size?: number; className?: string; label?: string; still?: boolean; sticker?: boolean }) {
-  const gid = useId().replace(/:/g, '');
+  const id = useId().replace(/:/g, '');
   const face = FACE[pose];
   const resting = pose === 'rest';
-  // Body: a soft dome with a gently flattened base; resting = melted, wider and lower.
+  // Gumdrop body: round top, wide soft base.
   const body = resting
-    ? 'M20 140 C18 112, 40 84, 80 84 C120 84, 142 112, 140 140 C124 148, 36 148, 20 140 Z'
-    : 'M22 134 C17 100, 34 52, 80 50 C126 52, 143 100, 138 134 C120 145, 40 145, 22 134 Z';
-  const faceShift = resting ? 'translate(0 34)' : 'translate(0 6)';
+    ? 'M14 142 C12 112, 40 88, 82 88 C124 88, 152 112, 150 142 C130 152, 34 152, 14 142 Z'
+    : 'M26 136 C20 92, 38 26, 82 24 C126 26, 144 92, 138 136 C120 148, 44 148, 26 136 Z';
+  const faceT = resting ? 'translate(0 40)' : undefined;
+  const behindProps = pose === 'write' || pose === 'response';
   return (
-    <svg width={size} height={size} viewBox="0 0 160 160" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}
+    <svg width={size} height={size} viewBox="0 0 164 164" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}
       className={clsx('mascot overflow-visible', !still && `mascot--${pose}`, className)}>
-      <defs>
-        <radialGradient id={`b${gid}`} cx="38%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset=".7" stopColor={BODY} />
-          <stop offset="1" stopColor="#F1E7DA" />
-        </radialGradient>
-      </defs>
-      {sticker && <path d="M8 96 C4 50, 40 10, 86 12 C132 14, 158 50, 154 96 C150 140, 112 158, 76 156 C34 154, 11 136, 8 96 Z" fill="rgb(var(--sky))" />}
-      <ellipse cx="80" cy={resting ? 148 : 144} rx={resting ? 62 : 48} ry="5" fill={INK} opacity=".12" />
+      <Defs id={id} />
+      {sticker && <path d="M8 98 C4 52, 40 10, 88 12 C136 14, 162 52, 158 98 C154 142, 116 160, 78 158 C34 156, 11 138, 8 98 Z" fill="rgb(var(--sky))" />}
+      <ellipse cx="82" cy={resting ? 150 : 146} rx={resting ? 70 : 60} ry="7" fill="#4A2A20" opacity=".16" filter={`url(#soft${id})`} />
       <g className="mascot-body">
-        <path d={body} fill={`url(#b${gid})`} stroke={INK} strokeWidth="3.2" strokeLinejoin="round" />
-        {/* scout's neckerchief — the brand mark */}
-        {!resting && (
-          <g>
-            <path d="M28 116 C54 126, 106 126, 132 116 L133 123 C106 134, 54 134, 27 123 Z" fill={ACCENT} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
-            <path d="M96 127 L108 143 L90 136 Z" fill={ACCENT} stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-          </g>
-        )}
-        {resting && <path d="M30 128 C60 134, 100 134, 130 128" fill="none" stroke={ACCENT} strokeWidth="5" strokeLinecap="round" />}
-        <g transform={faceShift}>
-          <ellipse cx="55" cy="95" rx="8" ry="5" fill={CHEEK} opacity=".75" />
-          <ellipse cx="105" cy="95" rx="8" ry="5" fill={CHEEK} opacity=".75" />
+        <path d={body} fill={`url(#body${id})`} filter={`url(#edge${id})`} />
+        {/* soft rim light on the right edge for volume */}
+        {!resting && <path d="M122 50 C134 74, 138 104, 134 128" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".55" filter={`url(#soft${id})`} />}
+        <g transform={faceT}>
+          <ellipse cx="50" cy="90" rx="12" ry="8" fill={`url(#cheek${id})`} />
+          <ellipse cx="112" cy="90" rx="12" ry="8" fill={`url(#cheek${id})`} />
           <EyesSvg kind={face.eyes} />
           <MouthSvg kind={face.mouth} />
         </g>
-        <Arms pose={pose} />
+        {behindProps && <Props pose={pose} id={id} />}
+        <Arms pose={pose} id={id} />
       </g>
-      <Props pose={pose} />
+      {!behindProps && <Props pose={pose} id={id} />}
     </svg>
   );
 }
 
-/** Tiny head-and-scarf mark for icons, nav and favicons (readable at 16–32px). */
+/** Small head mark for icons, nav and favicons (readable at 16–32px). */
 export function MascotMark({ size = 28, mood = 'dots', className, label }: { size?: number; mood?: 'dots' | 'happy' | 'closed' | 'wide'; className?: string; label?: string }) {
+  const id = useId().replace(/:/g, '');
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <path d="M5 55 C3 33, 14 13, 32 13 C50 13, 61 33, 59 55 C48 61, 16 61, 5 55 Z" fill="#FFFCF6" stroke="rgb(var(--ink))" strokeWidth="3.4" strokeLinejoin="round" />
-      <path d="M6 46 C22 53, 42 53, 58 46 L59 52 C42 60, 22 60, 5 52 Z" fill="rgb(var(--iris))" stroke="rgb(var(--ink))" strokeWidth="2.6" strokeLinejoin="round" />
-      <ellipse cx="15" cy="39" rx="4" ry="2.6" fill="#EFA79A" />
-      <ellipse cx="49" cy="39" rx="4" ry="2.6" fill="#EFA79A" />
+      <defs>
+        <radialGradient id={`mk${id}`} cx="40%" cy="28%" r="80%"><stop offset="0" stopColor="#fff" /><stop offset=".7" stopColor="#F7F3EF" /><stop offset="1" stopColor="#D9CFC6" /></radialGradient>
+      </defs>
+      <path d="M5 57 C2 34, 13 9, 32 9 C51 9, 62 34, 59 57 C48 63, 16 63, 5 57 Z" fill={`url(#mk${id})`} stroke="rgba(74,26,14,.22)" strokeWidth="1.2" />
+      <ellipse cx="14" cy="41" rx="5.5" ry="3.4" fill="#F49AA6" opacity=".7" />
+      <ellipse cx="50" cy="41" rx="5.5" ry="3.4" fill="#F49AA6" opacity=".7" />
       {mood === 'happy' ? (
-        <g fill="none" stroke="rgb(var(--ink))" strokeWidth="3" strokeLinecap="round"><path d="M20 34 Q24 29 28 34" /><path d="M36 34 Q40 29 44 34" /></g>
+        <g fill="none" stroke={EYE} strokeWidth="3.2" strokeLinecap="round"><path d="M18 35 Q22.5 29.5 27 35" /><path d="M37 35 Q41.5 29.5 46 35" /></g>
       ) : mood === 'closed' ? (
-        <g fill="none" stroke="rgb(var(--ink))" strokeWidth="3" strokeLinecap="round"><path d="M20 33 Q24 36 28 33" /><path d="M36 33 Q40 36 44 33" /></g>
+        <g fill="none" stroke={EYE} strokeWidth="3" strokeLinecap="round"><path d="M18 34 Q22.5 37.5 27 34" /><path d="M37 34 Q41.5 37.5 46 34" /></g>
       ) : (
-        <g fill="rgb(var(--ink))"><circle cx="24" cy="33" r={mood === 'wide' ? 4.4 : 3.6} /><circle cx="40" cy="33" r={mood === 'wide' ? 4.4 : 3.6} /></g>
+        <g>
+          <ellipse cx="22.5" cy="33" rx={mood === 'wide' ? 4.6 : 4} ry={mood === 'wide' ? 5.4 : 4.7} fill={EYE} />
+          <ellipse cx="41.5" cy="33" rx={mood === 'wide' ? 4.6 : 4} ry={mood === 'wide' ? 5.4 : 4.7} fill={EYE} />
+          <circle cx="21.2" cy="31.2" r="1.4" fill="#fff" /><circle cx="40.2" cy="31.2" r="1.4" fill="#fff" />
+        </g>
       )}
+      <path d="M28.5 42 Q32 45.5 35.5 42" fill="none" stroke={FEATURE} strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }

@@ -19,11 +19,11 @@ Mots-clés : crème et vermillon, papier, encre bordeaux, lettrage dodu, trait d
 |---|---|---|---|---|
 | Fond | Crème | `#F7F3EA` | `bg` / `cream` | Fond de toutes les pages (+ grain papier très léger) |
 | Texte | Bordeaux | `#4A1A0E` | `ink` | Texte, traits, contours de la mascotte |
-| Action | Vermillon | `#D33A0F` | `accent` | Boutons principaux, swipe « oui », foulard de Lumo. **Texte crème dessus.** |
+| Action | Vermillon | `#D33A0F` | `accent` | Boutons principaux, swipe « oui », accessoires de Lumo. **Texte crème dessus.** |
 | Identité | Bordeaux profond | `#551B0C` | `plum` | Grands blocs d'identité (bilan, confirmation, landing) |
 | Chaleur | Caramel | `#9C7233` / clair `#E7C68A` | `ochre` / `butter` | Progression, surlignages, mise en avant douce |
 | Touche | Pervenche | `#B7C9F2` | `sky` | Sticker derrière la mascotte, bulles de pensée. Rare. |
-| Tendresse | Argile | `#D8A69C` | `clay` | Joues de Lumo, alertes douces |
+| Tendresse | Argile | `#D8A69C` | `clay` | Alertes douces (les joues de Lumo sont rose `#F49AA6`) |
 
 Règles :
 - **Deux couleurs fortes par écran maximum** (en plus de crème et bordeaux).
@@ -55,8 +55,10 @@ Jamais Bagel Fat One pour un paragraphe, un bouton ou un libellé.
 
 ## 5. Lumo, la mascotte
 
-Un petit être tout rond et doux (une boule de mochi, pas un fantôme) avec un **foulard vermillon d'éclaireur** :
-il part explorer le marché et revient avec des offres pour toi. Contour bordeaux dessiné, joues argile, deux yeux en points.
+Un petit être tout rond et tout doux, blanc guimauve, avec de grands yeux noirs brillants, des joues roses,
+un petit sourire et deux gros bras posés devant lui, comme une figurine sur ton bureau. Rendu en volume doux
+(dégradés, sans contour). Le lien avec la marque passe par ses accessoires : stylo vermillon, lettres scellées
+d'un cœur vermillon, papier crème, loupe caramel.
 Composants : `<Mascot pose=… />` (illustration) et `<MascotMark />` (icône, lisible à 16 px).
 
 | Pose | Moment |
