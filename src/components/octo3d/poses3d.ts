@@ -20,7 +20,7 @@ const base = (o: Partial<Pose3> = {}): Pose3 => ({
 // a raised arm: leaves the shoulder upward and curls in at the tip
 // leaves the flank sideways, sweeps up beside the head and curls in at the tip
 const up = (az: number, o: Partial<Arm3> = {}): Partial<Arm3> => ({ az, raise: -6, bend: 92, curl: 70, len: 1.9, twist: 0, ...o });
-const hold = (az: number, o: Partial<Arm3> = {}): Partial<Arm3> => ({ az, raise: -12, bend: 58, curl: 40, len: 1.0, twist: 0, ...o });
+const hold = (az: number, o: Partial<Arm3> = {}): Partial<Arm3> => ({ az: Math.sign(az) * Math.min(Math.abs(az), 40), raise: -20, bend: 110, curl: 20, len: 1.35, twist: 0, ...o });
 
 export type Pose3Name = 'idle' | 'wave' | 'explore' | 'analyze' | 'prepare' | 'write' | 'wait' | 'send' | 'response' | 'celebrate' | 'blocked' | 'rest' | 'gather';
 
@@ -34,31 +34,31 @@ export const POSES3: Record<Pose3Name, Pose3> = {
   explore: base({
     body: { squash: 1, tilt: 4, yaw: 8, lift: 0, roll: 4 },
     eyes: { mode: 'dot', look: [0.8, -0.2] },
-    arms: arms({ 5: hold(70, { raise: 6, len: 1.05 }) }),
+    arms: arms({ 5: hold(70) }),
     props: [{ kind: 'magnifier', arm: 5, scale: 1.1, rot: [0, -15, -10] }],
   }),
   analyze: base({
     body: { squash: 0.98, tilt: 8, yaw: -6, lift: 0 },
     eyes: { mode: 'dot', look: [-0.6, -0.6] },
-    arms: arms({ 1: hold(-64, { raise: 0 }), 5: hold(64, { raise: 0 }) }),
+    arms: arms({ 1: hold(-64), 5: hold(64) }),
     props: [{ kind: 'paper', arm: 1, scale: 0.9, rot: [-10, 20, 8] }, { kind: 'magnifier', arm: 5, scale: 0.95, rot: [0, -20, 0] }],
   }),
   prepare: base({
     body: { squash: 1, tilt: 6, yaw: 0, lift: 0 },
     eyes: { mode: 'dot', look: [0, -0.7] },
-    arms: arms({ 1: hold(-58, { raise: -4 }), 5: hold(58, { raise: -4 }), 6: hold(100, { raise: 4, len: 1.1 }) }),
+    arms: arms({ 1: hold(-58), 5: hold(58), 6: hold(100) }),
     props: [{ kind: 'paper', arm: 1, rot: [-8, 18, 6] }, { kind: 'pen', arm: 5, rot: [0, 0, -35] }, { kind: 'cup', arm: 6, scale: 0.9 }],
   }),
   write: base({
     body: { squash: 0.99, tilt: 8, yaw: 4, lift: 0 },
     eyes: { mode: 'dot', look: [0.2, -0.8] }, mouth: 'flat',
-    arms: arms({ 1: hold(-50, { raise: -14 }), 5: hold(52, { raise: -6 }) }),
+    arms: arms({ 1: hold(-50), 5: hold(52) }),
     props: [{ kind: 'paper', arm: 1, rot: [-20, 14, 4] }, { kind: 'pen', arm: 5, rot: [0, 0, -40] }],
   }),
   wait: base({
     body: { squash: 1, tilt: 0, yaw: 0, lift: 0 },
     eyes: { mode: 'dot', look: [0, 0.2] }, mouth: 'smile',
-    arms: arms({ 1: hold(-40, { raise: -2, len: 1.0 }), 5: hold(40, { raise: -2, len: 1.0 }) }),
+    arms: arms({ 1: hold(-40), 5: hold(40) }),
     props: [{ kind: 'envelope', arm: 5, rot: [0, -14, 6] }],
   }),
   send: base({
@@ -70,7 +70,7 @@ export const POSES3: Record<Pose3Name, Pose3> = {
   response: base({
     body: { squash: 1, tilt: 2, yaw: -4, lift: 0 },
     eyes: { mode: 'wide', look: [0.3, -0.2] }, mouth: 'o', cheeks: 1,
-    arms: arms({ 1: hold(-48, { raise: 4 }), 5: hold(48, { raise: 4 }) }),
+    arms: arms({ 1: hold(-48), 5: hold(48) }),
     props: [{ kind: 'envelope', arm: 5, rot: [0, -10, -8] }],
   }),
   celebrate: base({

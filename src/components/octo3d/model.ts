@@ -391,6 +391,7 @@ export class OctoModel {
       g.visible = true;
       const tube = this.arms[pr.arm];
       g.position.copy(tube.tip).addScaledVector(tube.tipDir, 0.12);
+      g.position.z = Math.max(g.position.z, 1.05); // always in front of the mantle
       g.rotation.set(...((pr.rot || [0, 0, 0]).map(rad) as [number, number, number]));
       g.scale.setScalar(pr.scale || 1);
     });
