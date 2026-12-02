@@ -9,7 +9,7 @@ import { Mascot } from '@/components/Mascot';
 import { CONTRACT_LABEL } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { OfferRow } from './ListView';
-import type { Card, SwipeAction } from './types';
+import { offerFromCard, type Card, type SwipeAction } from './types';
 
 const CONTRACTS = ['internship', 'apprenticeship', 'permanent', 'fixed_term', 'vie'] as const;
 const REMOTES = ['remote', 'hybrid', 'onsite'] as const;
@@ -109,7 +109,7 @@ export function SearchSheet({ open, onClose, onOpenJob, mode = 'search', initial
             </label>
             <button onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters} className={clsx('relative inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-[13.5px] font-semibold transition', showFilters ? 'border-ink bg-ink text-bg' : 'border-line bg-surface hover:border-ink/30')}>
               <Icon name="filter" size={16} /><span className="hidden sm:inline">{t('discover.filters')}</span>
-              {activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] text-on-accent">{activeFilters}</span>}
+              {activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-[6px] bg-accent px-1 text-[11px] text-on-accent">{activeFilters}</span>}
             </button>
           </div>
           {showFilters && (
@@ -149,8 +149,8 @@ export function SearchSheet({ open, onClose, onOpenJob, mode = 'search', initial
       ) : items ? (
         <>
           <p className="pt-2 text-[12.5px] text-muted" aria-live="polite">{mode === 'saved' ? t('discover.savedCount', { n: total }) : t('discover.resultsCount', { n: total, shown: items.length })}</p>
-          <ul className="divide-y divide-ink/10">
-            {items.map((it) => <OfferRow key={it.id} card={it} busy={busy === it.id} onOpen={() => onOpenJob(it.id)} onDecide={(a) => decide(it, a)} />)}
+          <ul>
+            {items.map((it) => <OfferRow key={it.id} offer={offerFromCard(it)} busy={busy === it.id} onOpen={() => onOpenJob(it.id)} onDecide={(a) => decide(it, a)} trail={it.applicationStatus ? <span className="max-w-[120px] text-right text-[12.5px] font-semibold text-success">{t('discover.alreadyIn')}</span> : undefined} />)}
           </ul>
         </>
       ) : null}

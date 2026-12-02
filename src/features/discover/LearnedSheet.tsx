@@ -34,19 +34,19 @@ export function LearnedSheet({ open, onClose, onReset }: { open: boolean; onClos
       {loading && !data ? (
         <div className="space-y-3 pt-4"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-8 w-full" /></div>
       ) : empty ? (
-        <p className="border-t border-ink/10 pt-5 font-serif text-[17px] italic">{t('discover.learnedNone')}</p>
+        <p className="border-t border-line pt-5 text-[15.5px] text-ink/80">{t('discover.learnedNone')}</p>
       ) : data ? (
-        <div className="space-y-6 border-t border-ink/10 pt-5">
+        <div className="space-y-6 border-t border-line pt-5">
           {data.likes.length > 0 && (
             <div>
-              <p className="mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-forest">{t('discover.learnedLikes')}</p>
-              <div className="flex flex-wrap gap-2">{data.likes.map((x) => <span key={x} className="rounded-full bg-butter/70 px-3 py-1.5 text-[13.5px] font-medium text-butter-ink">{x}</span>)}</div>
+              <p className="mb-2.5 t-label !text-success">{t('discover.learnedLikes')}</p>
+              <div className="flex flex-wrap gap-2">{data.likes.map((x) => <span key={x} className="rounded-[10px] bg-butter/60 px-3 py-1.5 text-[13.5px] font-medium text-butter-ink">{x}</span>)}</div>
             </div>
           )}
           {data.dislikes.length > 0 && (
             <div>
-              <p className="mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('discover.learnedDislikes')}</p>
-              <div className="flex flex-wrap gap-2">{data.dislikes.map((x) => <span key={x} className="rounded-full border border-ink/20 px-3 py-1.5 text-[13.5px] text-ink/75">{x}</span>)}</div>
+              <p className="mb-2.5 t-label">{t('discover.learnedDislikes')}</p>
+              <div className="flex flex-wrap gap-2">{data.dislikes.map((x) => <span key={x} className="rounded-[10px] border-[1.5px] border-ink/15 px-3 py-1.5 text-[13.5px] text-ink/80">{x}</span>)}</div>
             </div>
           )}
         </div>

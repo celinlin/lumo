@@ -1,110 +1,147 @@
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
-import { CompanyLogo, Tooltip } from '@/components/ui';
+import { CompanyLogo } from '@/components/ui';
+import { Icon } from '@/components/Icon';
 import { CONTRACT_LABEL, REMOTE_LABEL, relTime, salaryText } from '@/lib/format';
-import type { Card } from './types';
+import type { Fit, Offer, TierKey } from './types';
 
 export function cleanCompany(name: string) {
   return name.replace(/\s*\((démo|demo)\)\s*$/i, '');
 }
 
-/** Each company gets one of the brand's warm papers — never a random hue. */
-const PAPERS = [
-  { bg: 'rgb(var(--lime) / .55)', ink: 'rgb(var(--lime-ink))' },
-  { bg: 'rgb(var(--lavender))', ink: 'rgb(var(--iris-ink))' },
-  { bg: 'rgb(var(--sky) / .5)', ink: 'rgb(var(--ink))' },
-  { bg: 'rgb(var(--coral) / .45)', ink: 'rgb(var(--coral-ink))' },
-  { bg: 'rgb(var(--ochre) / .22)', ink: 'rgb(var(--ink))' },
-];
-export const paperOf = (s: string) => PAPERS[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) % PAPERS.length];
-
-export function metaLine(card: Card, locale: 'fr' | 'en') {
-  const contract = card.contract ? CONTRACT_LABEL[card.contract]?.[locale] ?? card.contract : null;
-  let remote = card.remote ? REMOTE_LABEL[card.remote]?.[locale] ?? card.remote : null;
+export function metaLine(o: Pick<Offer, 'location' | 'contract' | 'remote'>, locale: 'fr' | 'en') {
+  const contract = o.contract ? CONTRACT_LABEL[o.contract]?.[locale] ?? o.contract : null;
+  let remote = o.remote ? REMOTE_LABEL[o.remote]?.[locale] ?? o.remote : null;
   // "Remote (France) · Télétravail" says the same thing twice.
-  if (remote && card.remote === 'remote' && /remote|t[ée]l[ée]travail|distance/i.test(card.location || '')) remote = null;
-  return [card.location, contract, remote].filter(Boolean).join(' · ');
+  if (remote && o.remote === 'remote' && /remote|t[ée]l[ée]travail|distance/i.test(o.location || '')) remote = null;
+  return [o.location, contract, remote].filter(Boolean).join(' · ');
 }
 
-/** Compatibility as an editorial numeral, not a gauge. */
-export function Compat({ score, size = 'md' }: { score: number; size?: 'sm' | 'md' | 'lg' }) {
+/** Tier → one quiet colour cue (a band, a square). Pistachio = strong, Butter = to check, Paprika tint = elsewhere. */
+export const TIER_STYLE: Record<TierKey, { band: string; dot: string; text: string }> = {
+  strong: { band: 'bg-pistachio/45', dot: 'bg-success', text: 'text-success' },
+  check: { band: 'bg-butter/45', dot: 'bg-butter-ink', text: 'text-butter-ink' },
+  stretch: { band: 'bg-accent-tint', dot: 'bg-accent', text: 'text-accent-ink' },
+};
+
+export function tierLabel(fit: Fit, t: (k: string) => string) {
+  return fit.tier.label || t(`discover.tier_${fit.tier.key}`);
+}
+
+/** The tier as a sentence with a small printed square. Never a number. */
+export function TierLabel({ fit, className }: { fit: Fit; className?: string }) {
   const { t } = useI18n();
-  const tone = score >= 75 ? 'text-forest' : score >= 55 ? 'text-accent-ink' : 'text-muted';
+  const s = TIER_STYLE[fit.tier.key] || TIER_STYLE.check;
   return (
-    <Tooltip content={t('discover.compatTip')}>
-      <span className="inline-flex flex-col items-end leading-none" aria-label={`${score}% ${t('discover.compat')}`}>
-        <span className={clsx('font-display font-extrabold tabular tracking-[-0.005em]', tone, size === 'lg' ? 'text-[44px]' : size === 'md' ? 'text-[34px]' : 'text-[22px]')}>
-          {score}<span className={clsx('align-top font-bold', size === 'sm' ? 'text-[11px]' : 'text-[15px]')}>%</span>
-        </span>
-        <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('discover.compat')}</span>
-      </span>
-    </Tooltip>
+    <span className={clsx('inline-flex items-start gap-2 text-[13px] font-semibold leading-snug', className)}>
+      <span aria-hidden className={clsx('mt-[5px] h-2 w-2 shrink-0 rounded-[2px]', s.dot)} />
+      <span>{tierLabel(fit, t)}</span>
+    </span>
+  );
+}
+
+/** Where the offer comes from and when Lumo last confirmed it — discreet, always there. */
+export function Provenance({ offer, className, link }: { offer: Offer; className?: string; link?: boolean }) {
+  const { t, locale } = useI18n();
+  const src = offer.isDemo ? t('discover.demoSource') : offer.source.name;
+  const checked = offer.lastCheckedAt ? t('discover.checked', { when: relTime(offer.lastCheckedAt, locale) }) : null;
+  const text = [src, checked].filter(Boolean).join(' · ');
+  if (!text) return null;
+  const canLink = link && offer.source.url && /^https?:/.test(offer.source.url);
+  return (
+    <p className={clsx('flex min-w-0 items-center gap-1.5 text-[12px] text-muted', className)}>
+      <Icon name="shield" size={13} className="shrink-0 opacity-70" />
+      {canLink ? (
+        <a href={offer.source.url!} target="_blank" rel="noreferrer noopener" className="truncate underline decoration-ink/20 underline-offset-2 hover:text-ink" onClick={(e) => e.stopPropagation()}>{text}</a>
+      ) : (
+        <span className="truncate">{text}</span>
+      )}
+    </p>
+  );
+}
+
+/** Reasons tied to facts, gaps to double-check, and what's outside the usual criteria (exploration). */
+export function FitLines({ fit, max = 2, gapMax = 1, className }: { fit: Fit; max?: number; gapMax?: number; className?: string }) {
+  const { t } = useI18n();
+  // Gaps are often repeated inside reasons ("X est demandé et n'apparaît pas…"): show them once, as a gap.
+  const gaps = fit.gaps.slice(0, gapMax);
+  const reasons = fit.reasons.filter((r) => !fit.gaps.includes(r) && !/^Hors de tes critères|^Outside your criteria/i.test(r)).slice(0, max);
+  const outside = fit.outsideCriteria.slice(0, 2);
+  return (
+    <ul className={clsx('space-y-1.5 text-[14px] leading-snug', className)}>
+      {reasons.map((r, i) => (
+        <li key={`r${i}`} className="flex gap-2.5">
+          <Icon name="check" size={16} strokeWidth={2.2} className="mt-[1px] shrink-0 text-success" />
+          <span className="line-clamp-2">{r}</span>
+        </li>
+      ))}
+      {outside.map((o, i) => (
+        <li key={`o${i}`} className="flex gap-2.5">
+          <Icon name="compass" size={16} className="mt-[1px] shrink-0 text-accent-ink" />
+          <span className="line-clamp-2"><span className="font-semibold">{t('discover.outside')}</span> {o.text}</span>
+        </li>
+      ))}
+      {gaps.map((g, i) => (
+        <li key={`g${i}`} className="flex gap-2.5 text-ink/80">
+          <span aria-hidden className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px] border-butter-ink font-mono text-[10px] font-bold text-butter-ink">?</span>
+          <span className="line-clamp-2"><span className="sr-only">{t('discover.toCheck')} </span>{g}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /**
- * The offer as a small magazine page: a warm paper band with the company, the exact title as headline,
- * a one-line dateline, two missions numbered like a table of contents, and "why you" in italic.
- * At most two small badges.
+ * The offer as a small printed page. Top: the tier on a coloured band (exploration gets an espresso band).
+ * Then the company, the exact title as headline, one dateline, 2 missions, the concrete reasons, and provenance.
  */
-export function JobCardBody({ card, dense }: { card: Card; dense?: boolean }) {
+export function JobCardBody({ offer, dense }: { offer: Offer; dense?: boolean }) {
   const { t, locale } = useI18n();
-  const company = cleanCompany(card.company.name);
-  const paper = paperOf(company);
-  const salary = salaryText(card.salary, locale);
-  const missions = (card.missions || []).slice(0, dense ? 1 : 2);
-  const reasons = (card.reasons?.length ? card.reasons : [card.reason]).slice(0, dense ? 1 : 2);
-  const badges = [card.isDemo && { k: 'demo', label: t('discover.demo'), cls: 'border border-ink/25 text-ink/70' }, card.simplified && { k: 's', label: t('discover.simplified'), cls: 'bg-ink text-bg', tip: t('discover.simplifiedTip') }].filter(Boolean).slice(0, 2) as { k: string; label: string; cls: string; tip?: string }[];
+  const company = cleanCompany(offer.company.name);
+  const salary = salaryText(offer.salary, locale);
+  const missions = offer.missions.slice(0, dense ? 1 : 2);
+  const fit = offer.fit;
+  const s = TIER_STYLE[fit.tier.key] || TIER_STYLE.check;
+  const explore = fit.exploration;
 
   return (
     <div className="flex h-full flex-col">
-      {/* Paper band */}
-      <div className={clsx('relative shrink-0 px-6', dense ? 'pb-3 pt-4' : 'pb-4 pt-5')} style={{ background: paper.bg }}>
-        <div className="flex items-start gap-3">
-          <CompanyLogo name={company} url={card.company.logoUrl} size={dense ? 40 : 46} className="!rounded-[12px] ring-0" />
-          <div className="min-w-0 flex-1 pt-0.5">
-            <p className="truncate text-[15px] font-semibold" style={{ color: paper.ink }}>{company}</p>
-            <p className="mt-0.5 truncate text-[12px] text-ink/65">
-              {card.publishedAt ? t('discover.published', { when: relTime(card.publishedAt, locale) }) : t('discover.checked', { when: relTime(card.lastCheckedAt, locale) })}
-            </p>
-          </div>
-          <Compat score={card.match.score} size={dense ? 'sm' : 'md'} />
-        </div>
-        {(badges.length > 0 || card.discovery) && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {card.discovery && <span className="rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]">{t('discover.discovery')}</span>}
-            {badges.map((b) =>
-              b.tip ? (
-                <Tooltip key={b.k} content={b.tip}><span className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]', b.cls)}>{b.label}</span></Tooltip>
-              ) : (
-                <span key={b.k} className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]', b.cls)}>{b.label}</span>
-              ),
-            )}
-          </div>
-        )}
-        {/* torn-paper edge */}
-        <svg aria-hidden className="absolute inset-x-0 -bottom-[5px] h-[6px] w-full" preserveAspectRatio="none" viewBox="0 0 100 6">
-          <path d="M0 0 L100 0 L100 2 Q95 5 90 2.6 T80 3 T70 2.2 T60 3.4 T50 2.4 T40 3.2 T30 2.4 T20 3.4 T10 2.6 T0 3 Z" fill={paper.bg} />
-        </svg>
+      {/* Tier band */}
+      <div className={clsx('flex shrink-0 items-center gap-3 px-5 sm:px-6', dense ? 'min-h-[40px] py-2' : 'min-h-[46px] py-2.5', explore ? 'bg-ink text-bg' : s.band)}>
+        {explore && <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.14em] text-butter">{t('discover.exploration')}</span>}
+        {explore && <span aria-hidden className="h-3.5 w-px bg-bg/30" />}
+        <span className={clsx('min-w-0 text-[13px] font-semibold leading-snug', !explore && 'flex items-start gap-2')}>
+          {!explore && <span aria-hidden className={clsx('mt-[5px] h-2 w-2 shrink-0 rounded-[2px]', s.dot)} />}
+          <span className="line-clamp-2">{tierLabel(fit, t)}</span>
+        </span>
       </div>
 
-      <div className={clsx('flex min-h-0 flex-1 flex-col px-6', dense ? 'pt-4' : 'pt-6')}>
-        <h3 className={clsx('font-display font-extrabold leading-[1.02] tracking-[-0.005em]', dense ? 'text-[23px]' : 'text-[28px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
-          {card.title}
+      <div className={clsx('flex min-h-0 flex-1 flex-col px-5 sm:px-6', dense ? 'pt-3.5' : 'pt-5')}>
+        <div className="flex items-center gap-3">
+          <CompanyLogo name={company} url={offer.company.logoUrl} domain={offer.company.domain} size={dense ? 36 : 42} className="!rounded-[10px]" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold leading-tight">{company}</p>
+            <p className="mt-0.5 truncate text-[12.5px] text-muted">
+              {offer.publishedAt ? t('discover.published', { when: relTime(offer.publishedAt, locale) }) : t('discover.publishedUnknown')}
+            </p>
+          </div>
+        </div>
+
+        <h3 className={clsx('mt-3 font-display font-bold uppercase leading-[0.98] tracking-[-0.003em] line-clamp-3', dense ? 'text-[23px]' : 'text-[27px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
+          {offer.title}
         </h3>
-        <p className="mt-2.5 text-[13.5px] text-ink/75">
-          {metaLine(card, locale)}
-          <span className="mx-1.5 text-ink/30">/</span>
-          <span className={salary ? 'font-semibold text-ink' : 'text-muted'}>{salary || t('discover.salaryNot')}</span>
+        <p className="mt-2 text-[13.5px] leading-snug text-ink/80">
+          {metaLine(offer, locale)}
+          {salary && <><span className="mx-1.5 text-ink/30">·</span><span className="font-semibold text-ink">{salary}</span></>}
         </p>
 
         {missions.length > 0 && (
-          <div className={clsx('min-h-0 overflow-hidden', dense ? 'mt-3' : 'mt-5')}>
-            <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">{t('discover.whatYoudDo')}</p>
-            <ol className="space-y-2">
+          <div className={clsx('min-h-0 overflow-hidden border-t border-line', dense ? 'mt-3 pt-2.5' : 'mt-4 pt-3.5')}>
+            <p className="t-label mb-2">{t('discover.whatYoudDo')}</p>
+            <ol className="space-y-1.5">
               {missions.map((m, i) => (
                 <li key={i} className="flex gap-3 text-[14px] leading-snug">
-                  <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">0{i + 1}</span>
+                  <span className="shrink-0 pt-[2px] font-mono text-[11.5px] tracking-[0.08em] text-accent-ink tabular">0{i + 1}</span>
                   <span className="line-clamp-2">{m}</span>
                 </li>
               ))}
@@ -112,14 +149,11 @@ export function JobCardBody({ card, dense }: { card: Card; dense?: boolean }) {
           </div>
         )}
 
-        <div className={clsx('mt-auto border-t border-dashed border-ink/20', dense ? 'pb-4 pt-3' : 'pb-6 pt-4')}>
-          <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">{t('discover.whyYou')}</p>
-          <ul className="space-y-1">
-            {reasons.map((r, i) => (
-              <li key={i} className="font-serif text-[16px] italic leading-snug text-ink line-clamp-2">{r}</li>
-            ))}
-          </ul>
+        <div className={clsx('mt-auto border-t border-dashed border-ink/20', dense ? 'pt-2.5' : 'pt-3.5')}>
+          <p className="t-label mb-2">{t('discover.whyYou')}</p>
+          <FitLines fit={fit} max={dense ? 1 : 2} gapMax={fit.tier.key === 'check' ? 1 : 0} />
         </div>
+        <Provenance offer={offer} className={clsx(dense ? 'pb-3 pt-2.5' : 'pb-4 pt-3.5')} />
       </div>
     </div>
   );

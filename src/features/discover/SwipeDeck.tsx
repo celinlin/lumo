@@ -1,120 +1,195 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react';
-import { motion, useMotionValue, useTransform, animate, useReducedMotion, type PanInfo } from 'motion/react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { motion, useMotionValue, useTransform, animate, useReducedMotion, type MotionValue, type PanInfo } from 'motion/react';
 import clsx from 'clsx';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { JobCardBody, cleanCompany, paperOf } from './JobCard';
-import type { Card, SwipeAction } from './types';
+import { JobCardBody, cleanCompany, tierLabel } from './JobCard';
+import type { Offer, SwipeAction } from './types';
 
 export type { SwipeAction } from './types';
 export interface DeckHandle { decide: (a: SwipeAction) => void }
 
-const THRESHOLD = 105;
-const VELOCITY = 620;
-const PAPER_SHADOW = '0 1px 0 rgb(var(--ink) / .07), 0 22px 44px -30px rgb(var(--ink) / .55)';
+/** Card sheet: hairline + a crisp printed edge (no blur), plus a soft lift while held. */
+const EDGE = '0 1px 0 rgb(var(--ink) / .08), 0 3px 0 -1px rgb(var(--line))';
+const HELD = '0 1px 0 rgb(var(--ink) / .08), 0 26px 40px -28px rgb(var(--ink) / .45)';
 
-/** Rubber stamps, in the brand's chunky lettering. */
-function Stamp({ label, tone, opacity, className }: { label: string; tone: SwipeAction; opacity: any; className: string }) {
-  const color = tone === 'like' ? 'border-accent text-accent-ink' : tone === 'pass' ? 'border-ink text-ink' : 'border-ochre text-ochre';
+/** Rubber band: 1:1 up to `free`, then each extra pixel moves less (the card resists, it never sticks). */
+const rubber = (d: number, free: number, k = 0.55) => {
+  const a = Math.abs(d);
+  return Math.sign(d) * (a <= free ? a : free + (a - free) * k);
+};
+
+function Stamp({ label, tone, opacity, className }: { label: string; tone: SwipeAction; opacity: MotionValue<number>; className: string }) {
+  const color = tone === 'like' ? 'border-accent text-accent' : tone === 'pass' ? 'border-ink text-ink' : 'border-butter-ink text-butter-ink';
   return (
-    <motion.span aria-hidden style={{ opacity }} className={clsx('pointer-events-none absolute z-10 rounded-[14px] border-[3px] bg-surface/90 px-3.5 pb-1.5 pt-1 font-wordmark text-[26px] leading-none', color, className)}>
+    <motion.span aria-hidden style={{ opacity }} className={clsx('pointer-events-none absolute z-10 whitespace-nowrap rounded-[12px] border-[3px] bg-surface/95 px-3 pb-1 pt-1.5 font-display text-[24px] font-bold uppercase leading-none tracking-[0.01em]', color, className)}>
       {label}
     </motion.span>
   );
 }
 
-const TopCard = forwardRef<DeckHandle, { card: Card; dense?: boolean; onDecided: (a: SwipeAction) => void; onInfo: () => void }>(({ card, dense, onDecided, onInfo }, ref) => {
+type TopProps = { offer: Offer; dense?: boolean; lift: MotionValue<number>; enterFrom?: SwipeAction | null; first?: boolean; onDecided: (a: SwipeAction) => void; onInfo: () => void };
+
+const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, dense, lift, enterFrom, first, onDecided, onInfo }, ref) => {
   const t = useT();
   const reduce = useReducedMotion();
+  const el = useRef<HTMLElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const rotate = useTransform(x, [-320, 0, 320], [-12, 0, 12]);
-  const likeO = useTransform(x, [24, THRESHOLD], [0, 1]);
-  const passO = useTransform(x, [-THRESHOLD, -24], [1, 0]);
-  const saveO = useTransform(y, [-THRESHOLD, -24], [1, 0]);
+  const opacity = useMotionValue(1);
+  const pivot = useRef(1); // grabbed in the lower half → the card tilts the other way, like a real sheet
+  const rotate = useTransform(x, (v) => (reduce ? 0 : Math.max(-16, Math.min(16, (v / 22) * pivot.current))));
+  const likeO = useTransform(x, [28, 110], [0, 1]);
+  const passO = useTransform(x, [-110, -28], [1, 0]);
+  const saveO = useTransform(y, [-70, -18], [1, 0]);
+  const shadow = useMotionValue(EDGE);
   const busy = useRef(false);
-  const moved = useRef(false);
+  const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const width = () => el.current?.offsetWidth || 360;
+  const far = () => (typeof window !== 'undefined' ? window.innerWidth : 1000) * 0.6 + width();
+
+  // Undo: the card comes back from the side it left.
+  useEffect(() => {
+    lift.set(0);
+    if (!enterFrom || reduce) return;
+    if (enterFrom === 'save') y.set(-500);
+    else x.set((enterFrom === 'like' ? 1 : -1) * far());
+    animate(x, 0, { type: 'spring', stiffness: 320, damping: 32 });
+    animate(y, 0, { type: 'spring', stiffness: 320, damping: 32 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fly = (a: SwipeAction, velocity = 0) => {
     if (busy.current) return;
     busy.current = true;
     haptic(a === 'pass' ? 6 : [8, 30, 12]);
-    if (reduce) return onDecided(a);
-    const w = typeof window !== 'undefined' ? window.innerWidth : 800;
-    // Physical throw: keeps the release velocity, settles with a soft spring.
-    const opts = { type: 'spring' as const, stiffness: 200, damping: 28, velocity, restDelta: 2 };
-    if (a === 'save') {
-      animate(y, -window.innerHeight, opts);
-      animate(x, x.get() * 0.3, opts).then(() => onDecided(a));
-    } else {
-      animate(y, y.get() + 40, opts);
-      animate(x, (a === 'like' ? 1 : -1) * (w + 240), opts).then(() => onDecided(a));
+    if (reduce) {
+      animate(opacity, 0, { duration: 0.16 }).then(() => onDecided(a));
+      return;
     }
+    animate(lift, 1, { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] });
+    if (a === 'save') {
+      const dist = Math.abs(-560 - y.get());
+      const duration = Math.max(0.2, Math.min(0.36, dist / Math.max(1400, Math.abs(velocity))));
+      animate(x, x.get() * 0.4, { duration });
+      animate(y, -560, { duration, ease: [0.4, 0, 0.9, 0.6] }).then(() => onDecided(a));
+      animate(opacity, 0, { duration, ease: 'easeIn' });
+      return;
+    }
+    const dir = a === 'like' ? 1 : -1;
+    const target = dir * far();
+    // Velocity-based fling: a fast flick leaves fast, a slow push glides out.
+    const v = Math.abs(velocity) > 200 && Math.sign(velocity) === dir ? Math.abs(velocity) : 1500;
+    const duration = Math.max(0.18, Math.min(0.42, Math.abs(target - x.get()) / v));
+    animate(y, y.get() + 50, { duration });
+    animate(x, target, { duration, ease: [0.25, 0.6, 0.4, 1] }).then(() => onDecided(a));
   };
   useImperativeHandle(ref, () => ({ decide: (a) => fly(a) }));
 
-  const onDragEnd = (_: any, info: PanInfo) => {
-    const { offset, velocity } = info;
-    if (offset.y < -THRESHOLD && Math.abs(offset.x) < THRESHOLD) return fly('save', velocity.y);
-    if (offset.x > THRESHOLD || velocity.x > VELOCITY) return fly('like', velocity.x);
-    if (offset.x < -THRESHOLD || velocity.x < -VELOCITY) return fly('pass', velocity.x);
-    animate(x, 0, { type: 'spring', stiffness: 480, damping: 30 });
-    animate(y, 0, { type: 'spring', stiffness: 480, damping: 30 });
+  const onPan = (_: unknown, info: PanInfo) => {
+    if (busy.current) return;
+    const w = width();
+    const ox = rubber(info.offset.x, w * 0.5);
+    const oy = info.offset.y < 0 ? info.offset.y * 0.5 : info.offset.y * 0.2;
+    x.set(ox);
+    y.set(oy);
+    lift.set(Math.min(1, Math.max(Math.abs(ox), Math.abs(oy) * 1.4) / (w * 0.6)));
+  };
+  const onPanEnd = (_: unknown, info: PanInfo) => {
+    if (busy.current) return;
+    shadow.set(EDGE);
+    const w = width();
+    const th = Math.max(90, w * 0.28);
+    const { offset: o, velocity: v } = info;
+    if (o.y < -th && Math.abs(o.x) < th * 0.9) return fly('save', v.y);
+    if (o.x > th || (v.x > 550 && o.x > 30)) return fly('like', v.x);
+    if (o.x < -th || (v.x < -550 && o.x < -30)) return fly('pass', v.x);
+    // Not far enough: springs back, carrying the release velocity.
+    animate(x, 0, { type: 'spring', stiffness: 520, damping: 30, velocity: v.x });
+    animate(y, 0, { type: 'spring', stiffness: 520, damping: 34, velocity: v.y });
+    animate(lift, 0, { duration: 0.2 });
   };
 
+  const company = cleanCompany(offer.company.name);
   return (
     <motion.article
-      aria-label={t('discover.cardLabel', { title: card.title, company: cleanCompany(card.company.name) })}
-      className="absolute inset-0 z-20 cursor-grab touch-none select-none overflow-hidden rounded-[26px] bg-surface ring-1 ring-ink/10 active:cursor-grabbing"
-      style={{ x, y, rotate, boxShadow: PAPER_SHADOW }}
-      drag={!reduce}
-      dragElastic={0.85}
-      dragMomentum={false}
-      onDragStart={() => (moved.current = true)}
-      onDragEnd={onDragEnd}
-      onTap={() => {
-        if (!moved.current) onInfo();
-        moved.current = false;
+      ref={el}
+      tabIndex={0}
+      aria-roledescription={t('discover.cardRole')}
+      aria-label={t('discover.cardLabel', { title: offer.title, company, tier: tierLabel(offer.fit, t) })}
+      aria-describedby="deck-help"
+      data-offer-id={offer.id}
+      className="absolute inset-0 z-20 cursor-grab touch-none select-none overflow-hidden rounded-[24px] border border-line bg-surface outline-offset-4 active:cursor-grabbing"
+      style={{ x, y, rotate, opacity, boxShadow: shadow }}
+      onPointerDown={(e) => {
+        down.current = { x: e.clientX, y: e.clientY, moved: false };
+        const r = el.current?.getBoundingClientRect();
+        pivot.current = r && e.clientY > r.top + r.height * 0.55 ? -1 : 1;
       }}
-      onPointerDown={() => (moved.current = false)}
-      initial={reduce ? { opacity: 0 } : { scale: 0.96, y: 12, rotate: -1.5, opacity: 0.95 }}
-      animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+      onPointerUp={(e) => {
+        const d = down.current;
+        down.current = null;
+        if (d && !d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && !busy.current) onInfo();
+      }}
+      onPanStart={() => { if (down.current) down.current.moved = true; shadow.set(HELD); }}
+      onPan={onPan}
+      onPanEnd={onPanEnd}
+      initial={reduce ? { opacity: 0 } : first ? { scale: 0.96, y: 14, opacity: 0 } : false}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={reduce ? { duration: 0.18 } : { type: 'spring', stiffness: 300, damping: 30 }}
     >
-      <Stamp label={t('discover.stampLike')} tone="like" opacity={likeO} className="left-5 top-[42%] -rotate-[14deg]" />
-      <Stamp label={t('discover.stampPass')} tone="pass" opacity={passO} className="right-5 top-[42%] rotate-[12deg]" />
-      <Stamp label={t('discover.stampSave')} tone="save" opacity={saveO} className="bottom-24 left-1/2 -translate-x-1/2 -rotate-3" />
-      <JobCardBody card={card} dense={dense} />
+      <Stamp label={t('discover.stampLike')} tone="like" opacity={likeO} className="left-4 top-[38%] -rotate-[12deg]" />
+      <Stamp label={t('discover.stampPass')} tone="pass" opacity={passO} className="right-4 top-[38%] rotate-[10deg]" />
+      <Stamp label={t('discover.stampSave')} tone="save" opacity={saveO} className="bottom-20 left-1/2 -translate-x-1/2 -rotate-3" />
+      <JobCardBody offer={offer} dense={dense} />
     </motion.article>
   );
 });
 TopCard.displayName = 'TopCard';
 
-/** A loose stack of paper: two sheets peek behind, slightly askew. */
-export const SwipeDeck = forwardRef<DeckHandle, { cards: Card[]; dense?: boolean; onDecided: (card: Card, a: SwipeAction) => void; onInfo: (card: Card) => void }>(({ cards, dense, onDecided, onInfo }, ref) => {
-  const t = useT();
-  const top = cards[0];
-  const behind = cards.slice(1, 3);
-  return (
-    <div className="relative h-full w-full" role="region" aria-label={t('discover.deckLabel')} aria-roledescription="carousel">
-      <p className="sr-only" aria-live="polite">{t('discover.remaining', { n: cards.length })}</p>
-      {behind
-        .map((c, i) => (
-          <motion.div
-            key={c.id}
-            aria-hidden
-            className="absolute inset-0 overflow-hidden rounded-[26px] bg-surface ring-1 ring-ink/10"
-            initial={false}
-            animate={{ scale: 1 - (i + 1) * 0.035, y: (i + 1) * 12, rotate: i === 0 ? 2.2 : -2.6 }}
-            transition={{ type: 'spring', stiffness: 240, damping: 28 }}
-            style={{ zIndex: 10 - i, boxShadow: PAPER_SHADOW }}
-          >
-            <div className="h-20" style={{ background: paperOf(cleanCompany(c.company.name)).bg }} />
-          </motion.div>
-        ))
-        .reverse()}
-      {top && <TopCard ref={ref} key={top.id} card={top} dense={dense} onDecided={(a) => onDecided(top, a)} onInfo={() => onInfo(top)} />}
-    </div>
-  );
-});
+/** Two sheets peek behind the top card; the next one rises as you push the top one away. */
+export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; dense?: boolean; returning?: { id: string; action: SwipeAction } | null; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
+  ({ offers, dense, returning, onDecided, onInfo }, ref) => {
+    const t = useT();
+    const reduce = useReducedMotion();
+    const lift = useMotionValue(0);
+    const nextScale = useTransform(lift, [0, 1], [0.955, 1]);
+    const nextY = useTransform(lift, [0, 1], [12, 0]);
+    const nextRot = useTransform(lift, [0, 1], [1.6, 0]);
+    const mounted = useRef(false);
+    useEffect(() => { mounted.current = true; }, []);
+    const top = offers[0];
+    const behind = offers.slice(1, 3);
+    return (
+      <div className="relative h-full w-full" role="region" aria-label={t('discover.deckLabel')} aria-roledescription="carousel">
+        <p id="deck-help" className="sr-only">{t('discover.deckHelp')}</p>
+        {behind
+          .map((o, i) => (
+            <motion.div
+              key={o.id}
+              aria-hidden
+              className="absolute inset-0 overflow-hidden rounded-[24px] border border-line bg-surface"
+              style={i === 0 && !reduce ? { scale: nextScale, y: nextY, rotate: nextRot, zIndex: 10, boxShadow: EDGE } : { zIndex: 9, scale: 0.91, y: 24, rotate: reduce ? 0 : -1.8, boxShadow: EDGE }}
+            >
+              {i === 0 ? <JobCardBody offer={o} dense={dense} /> : null}
+            </motion.div>
+          ))
+          .reverse()}
+        {top && (
+          <TopCard
+            ref={ref}
+            key={top.id}
+            offer={top}
+            dense={dense}
+            lift={lift}
+            first={!mounted.current}
+            enterFrom={returning?.id === top.id ? returning.action : null}
+            onDecided={(a) => onDecided(top, a)}
+            onInfo={() => onInfo(top)}
+          />
+        )}
+      </div>
+    );
+  },
+);
 SwipeDeck.displayName = 'SwipeDeck';

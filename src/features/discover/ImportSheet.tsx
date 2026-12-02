@@ -48,7 +48,7 @@ export function ImportSheet({ open, onClose, onImported }: { open: boolean; onCl
       <form className="space-y-5 pt-1" onSubmit={(e) => { e.preventDefault(); if (canSubmit) submit(); }}>
         <p className="text-[15px] leading-relaxed text-muted">{t('discover.importIntro')}</p>
         <Input label={t('discover.importUrl')} type="url" inputMode="url" placeholder={t('discover.importUrlPh')} value={url} onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
-        {err && <p role="alert" className="rounded-2xl bg-coral/20 px-4 py-3 text-[14px] text-coral-ink">{err}</p>}
+        {err && <p role="alert" className="border-l-[3px] border-cherry py-1 pl-3 text-[14px] text-danger">{err}</p>}
         {!showText ? (
           <button type="button" className="text-[14px] font-semibold text-accent-ink" onClick={() => setShowText(true)}>{t('discover.importOrText')}</button>
         ) : (
