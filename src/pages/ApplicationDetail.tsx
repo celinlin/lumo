@@ -326,9 +326,10 @@ function Overview({ a, busy, run, goTo }: { a: AppDetail; busy: boolean; run: Ru
             {showDetail && (
               <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-[13.5px]">
                 {a.match.breakdown.map((b) => (
-                  <div key={b.key} className="grid grid-cols-[120px_48px_1fr] items-baseline gap-3 py-2">
+                  <div key={b.key} className="grid grid-cols-[120px_88px_1fr] items-baseline gap-3 py-2">
                     <dt className="font-medium">{b.label}</dt>
-                    <dd className="font-display font-bold tabular">{Math.round(b.score * 100)}</dd>
+                    {/* qualitative, never a fake-precise number */}
+                    <dd className="text-[12.5px] font-semibold">{t(b.score >= 0.75 ? 'apply.critStrong' : b.score >= 0.45 ? 'apply.critPartial' : 'apply.critCheck')}</dd>
                     <dd className="truncate text-muted">{b.note}</dd>
                   </div>
                 ))}
