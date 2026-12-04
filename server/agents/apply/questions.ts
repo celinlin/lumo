@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Job } from '../../../shared/types';
 import { UA } from '../../sources/http';
 import { SANDBOX_JOBS } from '../../routes/sandbox';
+import { classifyCheckbox } from './agreements';
 
 /**
  * The recruiter's own questions, read BEFORE authorization from the official form, so the dossier the user
@@ -35,8 +36,13 @@ export function mentionsOtherCountry(label: string) {
 }
 
 /** Family of a question whose validated standard answer may be reused, or null when it must be asked as such. */
-/** Acknowledgements ("I certify…", "J'accepte…"): the user gives them by authorizing; shown in the dossier as such. */
-export const CONSENT = /^(i (certify|understand|acknowledge|agree|consent|confirm)|j['’]accepte|je (certifie|reconnais|confirme|comprends)|by (submitting|checking))/i;
+/**
+ * Acknowledgements ("I certify the information is accurate", "J'accepte…"): the user gives them by authorizing; shown in
+ * the dossier as such, legal ones (arbitration, background check, non-compete…) flagged. A box that states a fact about
+ * the candidate ("I am authorized to work…", "I am 18 or older"), a fee or a marketing opt-in is NOT a consent: it stays
+ * a question for the user (see agreements.ts).
+ */
+export const CONSENT = { test: (label: string) => classifyCheckbox(label).kind === 'agreement' };
 
 export function familyOf(label: string): string | null {
   if (KEY_HINTS.work_authorization.test(label) && (mentionsOtherCountry(label) || /sponsor/i.test(label))) return null;

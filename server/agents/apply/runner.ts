@@ -11,6 +11,7 @@ import { channelFor } from './connectors';
 import { apiConnectorForJob } from './apiConnectors';
 import { cvPdf, letterPdf, storeFile, browser } from './render';
 import { KEY_HINTS, mentionsOtherCountry } from './questions';
+import { classifyCheckbox, factSupported, sortAgreed, type Agreed, type CandidateFacts } from './agreements';
 
 /** Visual receipt of an API submission (stored as the proof image, like a screenshot of a confirmation page). */
 async function receiptPng(out: string, d: { connector: string; company: string; title: string; reference: string | null; at: string; fields: string[]; response: any }) {
@@ -37,6 +38,8 @@ export interface FillContext {
   linkedin?: string; website?: string; currentCompany?: string; currentTitle?: string;
   cvPath: string; letterPath?: string | null; letterText?: string | null;
   answers: { key: string; question: string; answer: string | null }[];
+  /** What the profile says, to answer checkboxes that state a fact ("I am authorized to work…"). */
+  facts?: CandidateFacts;
 }
 
 
@@ -132,6 +135,8 @@ export interface SubmitResult {
   confirmText?: string | null; urlChanged?: boolean;
   /** Raw official API response (API path). */
   receipt?: { status: number; body: any } | null;
+  /** Checkboxes Lumo ticked for the user because they agree / acknowledge / certify (legal ones flagged). */
+  agreed?: Agreed[];
 }
 export interface ConfirmationProof { kind: 'page' | 'api'; text: string; reference: string | null; finalUrl: string }
 
@@ -289,6 +294,48 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
       else if (/\*/.test(label) || (await g.locator('input[required]').count())) unknownRequired.push(label || '(question à choix)');
     }
 
+    // 4. Checkboxes, read one by one (agreements.ts). Required agreements are ticked (the user gave them by
+    //    authorizing) and recorded; a box stating a fact is ticked only when the profile or a validated answer says
+    //    it is true; a fee pauses the send; marketing opt-ins and other choices are never ticked from a guess.
+    const agreed: Agreed[] = [];
+    let fee: string | null = null;
+    const contradicted: string[] = [];
+    const boxes = scope.locator('input[type="checkbox"]');
+    for (let i = 0; i < (await boxes.count()); i++) {
+      try {
+        const box = boxes.nth(i);
+        if ((await box.getAttribute('aria-hidden')) === 'true') continue;
+        if (await box.isChecked().catch(() => false)) continue;
+        const shown = await box.evaluate((e: any) => !!(e.offsetParent || (e.closest('label') && e.closest('label').offsetParent) || e.getClientRects().length)).catch(() => false);
+        if (!shown) continue;
+        const raw = (await labelOf(box)).replace(/\s+/g, ' ').trim().slice(0, 300);
+        const label = raw.replace(/\s*\*\s*$/, '').trim();
+        const required = (await box.getAttribute('required')) !== null || (await box.getAttribute('aria-required')) === 'true' || /\*\s*$/.test(raw);
+        const c = classifyCheckbox(label);
+        if (c.kind === 'paid') { if (required) fee = label || 'frais'; continue; }
+        if (c.kind === 'optin') continue;
+        if (c.kind === 'fact') {
+          const v = answerFor(label, ctx);
+          let yes: boolean | null = v ? (/^(oui|yes|true|vrai)\b/.test(norm(v)) ? true : /^(non|no|false|faux)\b/.test(norm(v)) ? false : null) : null;
+          if (yes === null) yes = factSupported(label, ctx.facts || {});
+          if (yes === true) { await box.check({ force: true }); log.push(`« ${label.slice(0, 50)} »`); }
+          else if (required && yes === false) contradicted.push(label);
+          else if (required) unknownRequired.push(label || '(case à cocher)');
+          continue;
+        }
+        if (c.kind === 'agreement') {
+          if (!required) continue; // optional agreements stay the user's choice
+          await box.check({ force: true });
+          agreed.push({ label: label || '(accord sans libellé)', legal: c.legal });
+          continue;
+        }
+        if (required) unknownRequired.push(label || '(case à cocher)');
+      } catch { /* box re-rendered: the required check on submit still applies */ }
+    }
+    if (fee) throw new BlockedError('paid', `Le formulaire demande un paiement (« ${fee.slice(0, 120)} »). Lumo ne paie jamais rien : envoie-la toi-même si tu le souhaites.`, { filled: log });
+    if (contradicted.length) throw new BlockedError('fact_false', `Le formulaire exige de cocher ${contradicted.map((l) => `« ${l.slice(0, 120)} »`).join(', ')}, et ton profil dit le contraire. Je ne coche pas une affirmation fausse : vérifie ton profil ou envoie toi-même.`, { questions: contradicted, filled: log });
+    log.push(...sortAgreed(agreed).map((a) => `accepté pour toi${a.legal ? ' (juridique)' : ''} : « ${a.label.slice(0, 60)} »`));
+
     if (unknownRequired.length) {
       const uniq = [...new Set(unknownRequired.map((l) => l.replace(/\s*\*\s*$/, '').trim()))];
       throw new BlockedError('unknown_question', `Le formulaire pose ${uniq.length} question${uniq.length > 1 ? 's' : ''} obligatoire${uniq.length > 1 ? 's' : ''} à laquelle je n'ai pas encore de réponse : ${uniq.map((l) => `« ${l} »`).join(', ')}. Réponds une fois, je m'en souviendrai.`, { questions: uniq, filled: log });
@@ -301,10 +348,6 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
       if (v === '') await f.el.fill(f.value).catch(() => {});
     }
 
-    // 4. Required acknowledgement / consent checkboxes — the user consented when authorizing.
-    const boxes = scope.locator('input[type="checkbox"][required], input[type="checkbox"][aria-required="true"]');
-    for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check({ force: true }).catch(() => {});
-
     await detectBlockers(page);
     // Submit buttons are not always type=submit nor inside the <form> (Ashby, Lever): find them by their accessible name.
     let submit = page.getByRole('button', { name: /submit( your)? application|envoyer (ma|la) candidature|soumettre|^submit$|^envoyer$|^postuler$/i }).last();
@@ -314,7 +357,7 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
     if (rehearsal) {
       const shot = path.join(proofDir, `rehearsal-${Date.now()}.png`);
       await page.screenshot({ path: shot, fullPage: true });
-      throw new BlockedError('rehearsal', 'Répétition : j\'ai rempli le formulaire officiel mais je n\'ai rien envoyé (l\'envoi réel est désactivé sur ce serveur).', { screenshot: shot, filled: log });
+      throw new BlockedError('rehearsal', 'Répétition : j\'ai rempli le formulaire officiel mais je n\'ai rien envoyé (l\'envoi réel est désactivé sur ce serveur).', { screenshot: shot, filled: log, agreed: sortAgreed(agreed) });
     }
 
     // Last gate, right before the click: authorization still valid for this exact dossier, and a persistent
@@ -339,7 +382,7 @@ export async function fillAndSubmit(url: string, ctx: FillContext, proofDir: str
     const reference = bodyText.match(/(r[ée]f[ée]rence|reference|confirmation)\s*(n[°o]\.?|#|:)?\s*([A-Z0-9-]{5,})/i)?.[3] || null;
     const confirmText = bodyText.match(CONFIRM_RE)?.[0] || null;
     const finalUrl = page.url();
-    return { screenshot: shot, reference, finalUrl, log, excerpt: bodyText.slice(0, 400), confirmText, urlChanged: finalUrl !== startUrl, receipt: null as any };
+    return { screenshot: shot, reference, finalUrl, log, excerpt: bodyText.slice(0, 400), confirmText, urlChanged: finalUrl !== startUrl, receipt: null as any, agreed: sortAgreed(agreed) };
   } catch (e) {
     // After the click we can't know for sure whether the site registered it: never retry automatically (no duplicates).
     if (submitted && !(e instanceof BlockedError)) throw new BlockedError('uncertain', 'Le formulaire a été soumis mais la réponse du site n\'a pas pu être lue. Vérifie tes emails avant de relancer : je ne renvoie pas automatiquement pour éviter un doublon.');
@@ -441,6 +484,10 @@ export async function applyHandler(t: Task) {
     firstName: p.profile.firstName, lastName: p.profile.lastName, email: p.profile.email, phone: p.profile.phone, city: p.profile.city,
     linkedin: p.profile.links.find((l) => /linkedin/i.test(l.url))?.url, website: p.profile.links.find((l) => !/linkedin/i.test(l.url))?.url,
     cvPath, letterPath, letterText: dossier.letterText, answers: dossier.answers,
+    facts: {
+      workAuthorization: p.profile.workAuthorization,
+      corpus: [...p.skills.map((s) => s.name), ...p.items.map((i: any) => `${i.title} ${i.description || ''}`), ...p.experiences.flatMap((e) => [e.description || '', ...e.achievements])].join('\n'),
+    },
   };
   // ── Official application API (employer key) — tried before any browser path. Same guarantees: confirmation or BlockedError.
   const beforeSubmit = () => markSubmitStarted(applicationId, auth.id, auth.dossier_hash, L);
@@ -493,6 +540,11 @@ export async function applyHandler(t: Task) {
   const manifest = {
     destination: job.applyUrl, connector: ch.connector, cv: { versionId: sentCvVersion, sha256: sentCv.sha }, letter: sentLetterVersion ? { versionId: sentLetterVersion, sha256: sentLetter!.sha } : null,
     answers: dossier.answers.filter((a) => a.answer).map((a) => ({ question: a.question, answer: a.answer })), fields: result.log,
+    // Everything accepted on the user's behalf, legal agreements (arbitration, background check, non-compete…) first.
+    agreed: sortAgreed([
+      ...(result.agreed || []),
+      ...dossier.answers.filter((a) => a.answer && /^(oui|yes|i (agree|accept)|j'accepte)/i.test(a.answer) && classifyCheckbox(a.question).kind === 'agreement').map((a) => ({ label: a.question, legal: classifyCheckbox(a.question).legal })),
+    ]),
     letterText: dossier.letterText, dossierHash: auth.dossier_hash, authorizationId: auth.id,
     personalData: ['prénom', 'nom', 'email', 'téléphone', p.profile.city ? 'ville' : null].filter(Boolean),
   };

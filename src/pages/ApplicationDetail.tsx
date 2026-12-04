@@ -17,6 +17,7 @@ import { CvPreview, LetterPreview } from '@/features/apply/CvPreview';
 import { CvDiff } from '@/features/apply/CvDiff';
 import { AuthorizeSheet, destination } from '@/features/apply/AuthorizeFlow';
 import { Menu } from '@/features/apply/Menu';
+import { classifyCheckbox } from '../../server/agents/apply/agreements';
 
 type Tab = 'overview' | 'cv' | 'letter' | 'answers' | 'company' | 'timeline' | 'sent';
 
@@ -533,12 +534,18 @@ function AnswersTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; r
     <div className="max-w-3xl">
       <h2 className="font-display text-[22px] font-extrabold tracking-tight">{t('apply.answersTitle')}</h2>
       <p className="mb-5 mt-1 text-[14px] text-muted">{t('apply.answersIntro')}</p>
+      {a.answers.some((x) => x.source === 'consent' && classifyCheckbox(x.question).legal) && (
+        <p className="mb-5 border-l-2 border-cherry pl-3 text-[13.5px]">{t('apply.legalIntro')}</p>
+      )}
       <ul className="divide-y divide-line/70 border-y border-line/70">
         {a.answers.map((x) => (
           <li key={x.key} className="py-5">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <label htmlFor={`ans-${x.key}`} className="text-[15px] font-semibold">{x.question}{x.required && <span className="text-accent-ink"> *</span>}</label>
-              <span className="text-[12px] font-medium text-muted">{t(`apply.source_${x.source}`)}</span>
+              <span className="flex items-center gap-2 text-[12px] font-medium text-muted">
+                {x.source === 'consent' && classifyCheckbox(x.question).legal && <span className="rounded-full bg-cherry/15 px-2 py-0.5 font-semibold text-cherry">{t('apply.legalBadge')}</span>}
+                {t(`apply.source_${x.source}`)}
+              </span>
             </div>
             <textarea id={`ans-${x.key}`} rows={x.key.startsWith('why') || x.key === 'relevant_experience' ? 4 : 2} readOnly={!editable} className={clsx('field resize-y', x.required && !vals[x.key] && '!border-accent')} placeholder={t('apply.answerPlaceholder')} value={vals[x.key] || ''} onChange={(e) => setVals((v) => ({ ...v, [x.key]: e.target.value }))} />
             {editable && (
@@ -655,6 +662,12 @@ function SentTab({ a }: { a: AppDetail }) {
         </div>
         {s.manifest.personalData?.length > 0 && (
           <div className="mt-6"><p className="eyebrow mb-2">{t('apply.personalData')}</p><p className="text-[13.5px]">{s.manifest.personalData.join(', ')}</p></div>
+        )}
+        {(s.manifest.agreed?.length ?? 0) > 0 && (
+          <div className="mt-6">
+            <p className="eyebrow mb-2">{t('apply.agreedTitle')}</p>
+            <ul className="space-y-1.5 text-[13.5px]">{s.manifest.agreed!.map((x, i) => <li key={i}>{x.label}{x.legal && <span className="font-semibold text-cherry"> {t('apply.legalMark')}</span>}</li>)}</ul>
+          </div>
         )}
         {s.manifest.answers?.length > 0 && (
           <div className="mt-6">

@@ -28,7 +28,7 @@ export interface AppDetail extends ApplicationSummary, SummaryExtras {
   };
   submission: null | {
     at: string; connector: string; destination: string; reference: string | null; detail: string | null; cvUrl: string | null; letterUrl: string | null; proofUrl: string | null;
-    manifest: { answers: { question: string; answer: string }[]; personalData: string[]; fields: string[] };
+    manifest: { answers: { question: string; answer: string }[]; personalData: string[]; fields: string[]; agreed?: { label: string; legal: boolean }[] };
   };
   channelReason: string;
   officialUrl: string;

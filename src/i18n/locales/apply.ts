@@ -315,6 +315,10 @@ export default {
     viewChanges: 'Changements',
     source_form: 'Question du recruteur',
     source_consent: 'Accord donné en autorisant l\'envoi',
+    legalBadge: 'Juridique',
+    legalMark: '(juridique)',
+    legalIntro: 'Ce formulaire contient un accord juridique (arbitrage, vérification d\'antécédents, non-concurrence…). Lis-le avant d\'autoriser l\'envoi : en autorisant, tu l\'acceptes.',
+    agreedTitle: 'Accepté pour toi',
     cvSaved: 'CV mis à jour.',
   },
   en: {
@@ -619,6 +623,10 @@ export default {
     viewChanges: 'Changes',
     source_form: 'Recruiter question',
     source_consent: 'Given when you authorize sending',
+    legalBadge: 'Legal',
+    legalMark: '(legal)',
+    legalIntro: 'This form contains a legal agreement (arbitration, background check, non-compete…). Read it before you authorize: authorizing accepts it.',
+    agreedTitle: 'Accepted for you',
     cvSaved: 'CV updated.',
   },
 };
