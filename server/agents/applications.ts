@@ -274,6 +274,35 @@ export type AuthResult = { id: string; ok: boolean; error?: 'not_checked' | 'has
  * Server-side default is UNCHECKED: an item is authorized only if it says `checked: true` explicitly, and only for
  * the exact dossier the user looked at (`hash`). A swipe never reaches this function.
  */
+export const COMPANY_DAILY_MAX = 2;
+/**
+ * When the next send to this company may go out: null = now. Counts this user's live authorizations for the same
+ * company (by their planned send time) and finds the first moment with fewer than COMPANY_DAILY_MAX sends within 24 h.
+ */
+export function companySlot(userId: string, company: string, now = Date.now()): Date | null {
+  const key = normTitle(company);
+  const DAY = 864e5;
+  const times = q.all<{ authorized_at: string; manifest: string }>(
+    "SELECT authorized_at, manifest FROM application_authorizations WHERE user_id=? AND revoked_at IS NULL AND authorized_at > datetime('now','-14 days')", [userId])
+    .map((r) => ({ m: json<any>(r.manifest, {}), at: r.authorized_at }))
+    .filter((r) => normTitle(r.m.company || '') === key)
+    .map((r) => (r.m.sendAfter ? Date.parse(r.m.sendAfter) : Date.parse(`${r.at.replace(' ', 'T')}Z`)))
+    .filter((t) => Number.isFinite(t) && t > now - DAY);
+  return nextSlot(times, now);
+}
+
+/** First moment ≥ now with fewer than COMPANY_DAILY_MAX planned sends within 24 h of it. */
+export function nextSlot(times: number[], now = Date.now(), max = COMPANY_DAILY_MAX): Date | null {
+  const DAY = 864e5;
+  let s = now;
+  for (let i = 0; i < 60; i++) {
+    const near = times.filter((t) => Math.abs(t - s) < DAY).sort((a, b) => a - b);
+    if (near.length < max) break;
+    s = near[near.length - max] + DAY;
+  }
+  return s > now ? new Date(s) : null;
+}
+
 export function authorizeBatch(userId: string, items: AuthItem[], ua: string, loc: Locale) {
   const batchId = uid('ab_');
   const results: AuthResult[] = [];
@@ -301,6 +330,9 @@ export function authorizeBatch(userId: string, items: AuthItem[], ua: string, lo
       answers: d.answers.filter((a) => a.answer).map((a) => a.key),
     };
     const authId = uid('az_');
+    // Company pacing: at most two sends to one company in any 24 h, so a recruiter never sees a flood from you.
+    const sendAfter = companySlot(userId, job.company.name);
+    if (sendAfter) (manifest as any).sendAfter = sendAfter.toISOString();
     q.tx(() => {
       q.run("UPDATE application_authorizations SET revoked_at=datetime('now') WHERE application_id=? AND revoked_at IS NULL AND consumed_at IS NULL", [id]);
       q.run('INSERT INTO application_authorizations (id,application_id,user_id,dossier_hash,manifest,user_agent,snapshot,batch_id) VALUES (?,?,?,?,?,?,?,?)', [authId, id, userId, hash, manifest, ua.slice(0, 300), snapshotOf(id, d, hash), batchId]);
@@ -314,7 +346,13 @@ export function authorizeBatch(userId: string, items: AuthItem[], ua: string, lo
       q.run('UPDATE applications SET next_step=? WHERE id=?', [ch.reason, id]);
       activity(userId, 'apply', fr ? `À envoyer toi-même · ${job.company.name}` : `Send it yourself · ${job.company.name}`, { detail: ch.reason, state: 'blocked', link: `/app/apply/${id}` });
     } else {
-      enqueue('apply', userId, { applicationId: id, authorizationId: authId }, { idempotencyKey: `apply:${authId}`, maxAttempts: 3 });
+      const delaySec = sendAfter ? Math.max(0, Math.round((sendAfter.getTime() - Date.now()) / 1000)) : 0;
+      if (delaySec) {
+        const when = sendAfter!.toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+        q.run('INSERT INTO application_events (id,application_id,from_status,to_status,actor,message,data) VALUES (?,?,?,?,?,?,?)', [uid('ev_'), id, 'authorized', 'authorized', 'agent',
+          fr ? `Déjà deux envois à ${job.company.name} sur 24 h : je l'envoie ${when}, pour ne pas inonder le recruteur.` : `Already two sends to ${job.company.name} within 24 h: I'll send it ${when}, so the recruiter isn't flooded.`, JSON.stringify({ sendAfter })]);
+      }
+      enqueue('apply', userId, { applicationId: id, authorizationId: authId }, { idempotencyKey: `apply:${authId}`, maxAttempts: 3, delaySec });
     }
     results.push({ id, ok: true });
   }

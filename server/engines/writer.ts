@@ -89,6 +89,7 @@ export const CLICHES = [
   'passionné', 'passionnée', 'dynamique et motivé', 'motivée et dynamique', 'force de proposition', 'je me permets', 'vivement intéressé',
   'je suis convaincu que mon profil', 'n\'hésitez pas', 'dans l\'attente de votre retour', 'veuillez agréer', 'synergie', 'challenge stimulant',
   'passionate', 'dynamic', 'proactive', 'go-getter', 'synergy', 'leverage my skills', 'i am writing to express', 'i believe i would be a great fit',
+  'i am writing to', 'excited to apply', 'je vous écris', 'c\'est avec un grand intérêt', 'c\'est avec enthousiasme',
   'in today\'s fast-paced', 'delve', 'tapestry', 'testament to', 'navigate the complexities', 'unlock', 'embark',
 ];
 

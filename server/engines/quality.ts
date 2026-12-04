@@ -87,11 +87,105 @@ export function guardProse(text: string, f: ProfileFacts, loc: Locale, opts: { e
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), dropped };
 }
 
+/* ───────────── Bullet source tracing ─────────────
+ * Every tailored bullet must come from the candidate's own bullets (Career Passport). Ported from the MIT-licensed
+ * AutoInternshipClaude `compare_bullets.py`: a bullet is unchanged, reworded from one master bullet, merged from
+ * two, or has no source (an invented achievement, even without any figure, skill or employer).
+ */
+const STOP = new Set(('a an and the of for to in on with by from at as into using via over per was were is are be this that its it my our their which who while also more than ' +
+  'le la les l un une des de du d et ou en au aux a pour par sur dans avec sans ce cet cette ces son sa ses leur leurs mon ma mes qui que dont est sont ete etait plus j je il elle nous').split(' '));
+const flat = (s: string) => norm(s).replace(/[^a-z0-9+#%.]+/g, ' ').trim();
+export function bulletWords(s: string) {
+  return new Set(flat(s).split(' ').map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w && !STOP.has(w)));
+}
+const cover = (t: Set<string>, m: Set<string>) => (t.size ? [...t].filter((w) => m.has(w)).length / t.size : 0);
+
+/** Similarity ratio like Python's difflib.SequenceMatcher.ratio(): 2·LCS / (|a|+|b|), on characters. */
+export function seqRatio(a: string, b: string) {
+  if (!a.length && !b.length) return 1;
+  if (!a.length || !b.length) return 0;
+  let prev = new Uint16Array(b.length + 1);
+  let cur = new Uint16Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    [prev, cur] = [cur, prev];
+  }
+  return (2 * prev[b.length]) / (a.length + b.length);
+}
+
+export type BulletVerdict = 'unchanged' | 'reworded' | 'merged' | 'no_source';
+export interface BulletTrace { verdict: BulletVerdict; source?: string; second?: string }
+
+/** Closest master bullet(s) for a tailored bullet, with the same thresholds as compare_bullets.py. */
+export function traceBullet(bullet: string, master: string[]): BulletTrace {
+  if (!master.length) return { verdict: 'no_source' };
+  const tw = bulletWords(bullet);
+  const ft = flat(bullet);
+  const scored = master.map((m) => ({ m, w: bulletWords(m), c: 0, r: 0 }));
+  for (const x of scored) { x.c = cover(tw, x.w); x.r = seqRatio(ft, flat(x.m)); }
+  scored.sort((a, b) => b.c - a.c || b.r - a.r);
+  const [best, second] = scored;
+  const one = best.c;
+  const two = second ? cover(tw, new Set([...best.w, ...second.w])) : one;
+  if (best.r >= 0.95) return { verdict: 'unchanged', source: best.m };
+  if (second && two >= 0.65 && two - one >= 0.2) return { verdict: 'merged', source: best.m, second: second.m };
+  if (one >= 0.5 || best.r >= 0.6) return { verdict: 'reworded', source: best.m };
+  return { verdict: 'no_source', source: best.m };
+}
+
+/* Scope upgrades: a supporting role in the master ("participé", "helped") must not become ownership ("piloté", "led"). */
+const WEAK_ROLE = /\b(contribu\w*|particip\w*|aid\w*|helped|helping|help|assist\w*|accompagn\w*|soutenu|soutien|supported|supporting|took part|involved)\b/;
+const STRONG_ROLE = /\b(led|lead|leading|managed|manage|owned|own|built|build|created|create|spearheaded|headed|pilot\w*|dirig\w*|manag\w*|encadr\w*|cree|creee|creation|concu|concue|conception|mene|menee|responsable de)\b/;
+
+export function scopeUpgrade(source: string, tailored: string): { from: string; to: string } | null {
+  const s = ` ${norm(source)} `, t = ` ${norm(tailored)} `;
+  const weak = s.match(WEAK_ROLE);
+  const strong = t.match(STRONG_ROLE);
+  if (!weak || !strong) return null;
+  if (STRONG_ROLE.test(s) && s.includes(strong[1])) return null; // the master already claims it
+  return { from: weak[1], to: strong[1] };
+}
+
+/** Master bullets of the candidate: achievements and descriptions of experiences, descriptions of items. */
+export function masterBullets(p: Passport): { entry: string; text: string }[] {
+  const split = (t?: string) => (t || '').split(/\n|•/).map((x) => x.trim()).filter((x) => x.length > 3);
+  return [
+    ...p.experiences.flatMap((e) => [...e.achievements, ...split(e.description)].map((text) => ({ entry: e.id, text }))),
+    ...p.items.flatMap((i) => split(i.description).map((text) => ({ entry: (i as any).id || i.title, text }))),
+  ];
+}
+
+/** Trace each new bullet of a change; returns the first reason to refuse it, or null. */
+function bulletProblem(bullets: string[], entryId: string | null, prev: string[], master: { entry: string; text: string }[], loc: Locale): string | null {
+  const own = entryId ? master.filter((m) => m.entry === entryId).map((m) => m.text) : [];
+  const pool = own.length ? own : master.map((m) => m.text); // unknown entry: trace against every bullet
+  for (const b of bullets) {
+    if (prev.includes(b)) continue;
+    const tr = traceBullet(b, pool);
+    if (tr.verdict === 'no_source')
+      return loc === 'fr' ? `Puce écartée : rien dans ton profil ne correspond (« ${b.slice(0, 70)} »)` : `Bullet dropped: nothing in your profile matches ("${b.slice(0, 70)}")`;
+    for (const src of [tr.source, tr.second]) {
+      const up = src && scopeUpgrade(src, b);
+      if (up) return loc === 'fr' ? `Puce écartée : ton rôle était « ${up.from} », pas « ${up.to} »` : `Bullet dropped: your role was "${up.from}", not "${up.to}"`;
+    }
+  }
+  return null;
+}
+
 /** CV changes: any change whose new text carries an unsupported figure, skill, credential or employer is dropped. */
 export function guardChanges(changes: Change[], p: Passport, loc: Locale): { changes: Change[]; rejected: string[] } {
   const f = profileFacts(p);
+  const master = masterBullets(p);
   const rejected: string[] = [];
   const kept = changes.filter((c) => {
+    const bm = c.path?.match(/^exp\.([^.]+)\.bullets(?:\.(\d+))?$/);
+    if (bm && master.length) {
+      const bullets: string[] = Array.isArray(c.value) ? c.value.filter((x: any) => typeof x === 'string') : typeof c.value === 'string' ? [c.value] : [];
+      const prev: string[] = Array.isArray(c.prev) ? c.prev : typeof c.prev === 'string' ? [c.prev] : [];
+      const entry = p.experiences.some((e) => e.id === bm[1]) ? bm[1] : null;
+      const why = bulletProblem(bullets, entry, prev, master, loc);
+      if (why) { rejected.push(why); return false; }
+    }
     const after = typeof c.value === 'string' ? c.value : Array.isArray(c.value) && typeof c.value[0] === 'string' && c.path !== 'order.experiences' ? c.value.join('\n') : '';
     if (!after) return true;
     const claims = unsupportedClaims(after, f);
@@ -154,8 +248,23 @@ export function qualityReport(opts: {
     const letterNums = [...numbersIn(letter)].filter((n) => !corpusNums.has(n) && !/^(19|20)\d\d$/.test(n));
     if (letterNums.length) checks.push({ key: 'letter_truth', label: L('Lettre fidèle à ton profil', 'Letter true to your profile'), ok: false, detail: letterNums.join(', ') });
   }
+  // Tailoring depth and lone bullets (AutoInternshipClaude's compare_bullets): advisory, never blocks the dossier.
+  const master = masterBullets(p).map((m) => m.text);
+  const shown = cv.experiences.filter((e) => !e.hidden).flatMap((e) => e.bullets);
+  if (master.length >= 4 && shown.length) {
+    const traces = shown.map((b) => ({ b, t: traceBullet(b, master) }));
+    const same = traces.filter((x) => x.t.verdict === 'unchanged').length;
+    const share = same / shown.length;
+    checks.push({ key: 'tailored', label: L('CV vraiment adapté au poste', 'CV really tailored to the role'), ok: share <= 0.5, detail: L(`${Math.round(share * 100)} % des puces reprises mot pour mot de ton CV maître`, `${Math.round(share * 100)}% of bullets word for word from your master CV`) });
+    const ups = traces.map((x) => x.t.source && scopeUpgrade(x.t.source, x.b)).filter(Boolean) as { from: string; to: string }[];
+    if (ups.length) checks.push({ key: 'scope', label: L('Rôle fidèle à ce que tu as fait', 'Role true to what you did'), ok: false, detail: ups.map((u) => L(`« ${u.from} » devenu « ${u.to} »`, `"${u.from}" became "${u.to}"`)).join(' · ') });
+  }
+  const lone = cv.experiences.filter((e) => !e.hidden && e.bullets.length === 1 && (p.experiences.find((x) => x.id === e.id)?.achievements.length || 0) >= 2);
+  if (lone.length) checks.push({ key: 'lone', label: L('Au moins deux puces par expérience', 'At least two bullets per role'), ok: false, detail: lone.map((e) => e.title).join(' · ') });
+
   const missingReq = opts.answers.filter((a) => a.required && !a.answer);
   checks.push({ key: 'answers', label: L('Réponses obligatoires complètes', 'Required answers complete'), ok: missingReq.length === 0, detail: missingReq.map((a) => a.question).join(' · ') || undefined });
 
-  return { ok: checks.every((c) => c.ok), checks };
+  const ADVISORY = new Set(['tailored']);
+  return { ok: checks.every((c) => c.ok || ADVISORY.has(c.key)), checks };
 }

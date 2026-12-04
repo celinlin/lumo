@@ -5,6 +5,7 @@ import { canonicalSkill, extractSkills, norm, seniorityOf, titleFamily, displayT
 import { candidateSkillSet } from './passport';
 import { countryFromLocation, countriesIn } from '../sources/geo';
 import { q } from '../db';
+import { screenEligibility, type EligibilityVerdict } from './eligibility';
 
 /**
  * Hybrid Matching Engine — deterministic, explainable, never a hiring probability.
@@ -40,7 +41,7 @@ export const TIERS: Record<TierKey, { key: TierKey; fr: string; en: string }> = 
 };
 export const STRONG_SCORE = 66;
 
-export type HardKey = 'excluded_company' | 'excluded_sector' | 'contract' | 'location' | 'remote' | 'language' | 'salary' | 'expired';
+export type HardKey = 'excluded_company' | 'excluded_sector' | 'contract' | 'location' | 'remote' | 'language' | 'salary' | 'expired' | 'eligibility';
 export interface HardBlocker { key: HardKey; text: string; /** small miss: may be offered once as a labelled exploration card */ close: boolean }
 export interface HybridMatch extends Match {
   tier: { key: TierKey; fr: string; en: string; label: string };
@@ -188,6 +189,8 @@ export function semanticSimilarity(job: Job, p: Passport, cand?: Set<string>): n
 }
 
 /* ───────────── Hard criteria ───────────── */
+const ELIG_FR = { citizenship: 'Nationalité exigée', work_permit: 'Autorisation de travail exigée', no_sponsorship: 'Pas de parrainage de visa', clearance: 'Habilitation demandée' } as const;
+const ELIG_EN = { citizenship: 'Citizenship required', work_permit: 'Work authorization required', no_sponsorship: 'No visa sponsorship', clearance: 'Security clearance asked' } as const;
 const PARIS_AREA = ['paris', 'ile de france', 'idf', 'la defense', 'boulogne', 'issy', 'levallois', 'neuilly', 'puteaux', 'courbevoie', 'nanterre', 'saint denis', 'montrouge', 'clichy', 'saint ouen', 'vincennes', 'massy', 'saclay', 'rueil', 'suresnes', 'gennevilliers', 'ivry', 'montreuil', 'pantin', 'velizy', 'guyancourt', 'saint cloud', 'malakoff', 'vanves', 'cergy', 'marne la vallee', 'noisy le grand'];
 const REMOTE_WORD = /remote|t[ée]l[ée]travail|teletravail|[àa] distance|full remote|anywhere/i;
 const CLOSE_CONTRACTS: [string, string][] = [['permanent', 'fixed_term'], ['internship', 'apprenticeship'], ['fixed_term', 'freelance'], ['permanent', 'graduate'], ['internship', 'vie']];
@@ -246,7 +249,7 @@ function workModeFit(job: Job, prefs: Preferences): { ok: boolean | null; close:
   return job.remote === 'remote' ? { ok: false, close: true } : { ok: true, close: false }; // prefers on-site
 }
 
-export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale = 'fr'): { ok: boolean; blockers: HardBlocker[]; criteria: string[]; notes: { location: ReturnType<typeof locationFit>; mode: ReturnType<typeof workModeFit>; contractOk: boolean | null; langMissing: string[] } } {
+export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale = 'fr'): { ok: boolean; blockers: HardBlocker[]; criteria: string[]; notes: { location: ReturnType<typeof locationFit>; mode: ReturnType<typeof workModeFit>; contractOk: boolean | null; langMissing: string[]; eligibility: EligibilityVerdict[] } } {
   const keys = hardKeys(prefs);
   const blockers: HardBlocker[] = [];
   const criteria: string[] = [];
@@ -299,8 +302,12 @@ export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale
     criteria.push(L(loc, `≥ ${Math.round(prefs.salaryMin / 1000)} k€`, `≥ ${Math.round(prefs.salaryMin / 1000)}k`));
     if (top && top < prefs.salaryMin) add('salary', L(loc, 'Salaire affiché sous ton minimum', 'Stated salary below your minimum'), top >= prefs.salaryMin * 0.85);
   }
+  // Right to work (always hard when the posting excludes the user's stated status; quoted so the user can check it).
+  const eligibility = job.descriptionText ? screenEligibility(job.descriptionText, p.profile.workAuthorization) : [];
+  for (const e of eligibility.filter((x) => x.verdict === 'excluded'))
+    add('eligibility', L(loc, `${ELIG_FR[e.kind]} : « ${e.quote} »`, `${ELIG_EN[e.kind]}: "${e.quote}"`));
   if (job.status === 'expired') add('expired', L(loc, 'Offre expirée', 'Offer expired'));
-  return { ok: blockers.length === 0, blockers, criteria, notes: { location, mode, contractOk, langMissing } };
+  return { ok: blockers.length === 0, blockers, criteria, notes: { location, mode, contractOk, langMissing, eligibility } };
 }
 
 /** The user's hard criteria in words ("CDI", "Paris / Lyon", "hybride"), for the Daily Drop header. */
@@ -448,6 +455,9 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const gaps = missingRequired.slice(0, 3).map((s) => L(loc, `${cap(label(s, false))} est demandé et n'apparaît pas encore dans ton profil`, `${cap(label(s, false))} is required and isn't in your profile yet`));
   for (const s of missingKeys.filter((x) => !reqSet.has(x) && !GENERIC_SKILLS.has(x)).slice(0, Math.max(0, 2 - gaps.length))) gaps.push(L(loc, `${cap(label(s, false))} est mentionné, pas encore dans ton profil`, `${cap(label(s, false))} is mentioned, not in your profile yet`));
   if (seniorityGap) gaps.push(L(loc, 'Le poste demande plus d\'expérience que ton parcours actuel', 'The role asks for more experience than your track record'));
+  // Right-to-work requirements Lumo can't settle from the profile: shown first, with the posting's words.
+  for (const e of hard.notes.eligibility.filter((x) => x.verdict === 'check').slice(0, 1))
+    gaps.unshift(L(loc, `${ELIG_FR[e.kind]}, à vérifier : « ${e.quote} »`, `${ELIG_EN[e.kind]}, to check: "${e.quote}"`));
   if (langMissing.length && !hard.blockers.some((b) => b.key === 'language')) gaps.push(L(loc, `Demande ${langMissing.map((l) => lbl(LANG_FR, l, loc)).join(', ')}`, `Requires ${langMissing.map((l) => lbl(LANG_FR, l, loc)).join(', ')}`));
 
   /* ── Tier ── */
