@@ -42,9 +42,9 @@ export function Reading() {
     return () => clearInterval(id);
   }, [lines.length]);
   return (
-    <div className="flex flex-col items-center py-8 text-center" role="status" aria-live="polite">
+    <div className="flex flex-col items-start py-8 text-left" role="status" aria-live="polite">
       <div className="relative mb-6 h-44 w-56">
-        <div className="absolute left-2 top-0 h-40 w-32 rotate-[-4deg] rounded-[6px] bg-surface shadow-card ring-1 ring-line">
+        <div className="absolute left-2 top-0 h-40 w-32 rotate-[-4deg] rounded-[4px] bg-surface shadow-card ring-1 ring-line">
           {[16, 30, 40, 54, 64, 78, 88, 102, 112].map((y, k) => (
             <div key={y} className={clsx('absolute left-3 h-[6px] rounded-full', k === 0 ? 'bg-accent/70' : 'bg-ink/12')} style={{ top: y, width: k === 0 ? 40 : k % 3 === 0 ? 60 : 92 }} />
           ))}
@@ -55,7 +55,7 @@ export function Reading() {
         <Mascot pose="analyze" size={120} className="absolute -bottom-3 right-0" />
       </div>
       <AnimatePresence mode="wait">
-        <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="font-display text-[20px] font-bold">
+        <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="font-display text-[20px] font-medium">
           {lines[i]}
         </motion.p>
       </AnimatePresence>
@@ -107,15 +107,15 @@ export function ImportPanel({ onDraft, onManual, onReading }: { onDraft: (d: CvD
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) uploadCv(f); }}
-        className={clsx('relative overflow-hidden rounded-[22px] px-6 py-9 transition-colors', drag ? 'bg-accent text-on-accent' : 'bg-butter text-butter-ink')}
+        className={clsx('relative overflow-hidden rounded-[12px] px-6 py-9 transition-colors', drag ? 'bg-ink text-bg' : 'bg-raised text-ink')}
       >
         <svg aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 opacity-40" viewBox="0 0 100 100"><path d="M20 10h44l16 16v64H20z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M64 10v16h16" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M32 46h36M32 56h36M32 66h24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-        <p className="relative font-display text-[26px] font-extrabold leading-tight">{drag ? t('onboarding.dropActive') : t('onboarding.dropTitle')}</p>
+        <p className="relative font-display text-[28px] font-medium leading-tight">{drag ? t('onboarding.dropActive') : t('onboarding.dropTitle')}</p>
         <p className="relative mt-1 text-[14px] opacity-80">{t('onboarding.dropBody')}</p>
         <Button className="relative mt-6" variant="ink" icon={<Icon name="upload" size={17} />} onClick={() => file.current?.click()}>{t('onboarding.browse')}</Button>
         <input ref={file} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" aria-label={t('onboarding.dropTitle')} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCv(f); e.target.value = ''; }} />
       </div>
-      {error && <p role="alert" className="mt-3 rounded-xl bg-coral/20 px-4 py-3 text-[14px] font-medium text-coral-ink">{error}</p>}
+      {error && <p role="alert" className="mt-3 border-l-2 border-danger py-2 pl-4 text-[14px] font-medium text-danger">{error}</p>}
 
       <p className="eyebrow mb-1 mt-8">{t('onboarding.otherWays')}</p>
       <ul className="border-t border-ink/15">
@@ -129,7 +129,7 @@ export function ImportPanel({ onDraft, onManual, onReading }: { onDraft: (d: CvD
             <button onClick={() => (k === 'manual' ? onManual?.() : setMode(k))} className="flex min-h-[60px] w-full items-center gap-3 px-1 py-3 text-left transition hover:bg-ink/[0.04]">
               <Icon name={icon} size={19} className="shrink-0 text-muted" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold leading-tight">{label}</span>
+                <span className="block text-[16px] font-semibold leading-tight">{label}</span>
                 <span className="block text-[13px] text-muted">{hint}</span>
               </span>
               <Icon name="chevron" size={17} className="text-muted" />
@@ -140,7 +140,7 @@ export function ImportPanel({ onDraft, onManual, onReading }: { onDraft: (d: CvD
 
       <Sheet open={mode === 'linkedin'} onClose={() => setMode(null)} title={t('onboarding.linkedin')}>
         <p className="text-[14px] text-muted">{t('onboarding.linkedinBody')}</p>
-        <p className="mt-3 rounded-[14px] bg-raised p-3.5 text-[13px] leading-relaxed text-ink">{t('onboarding.linkedinHow')}</p>
+        <p className="mt-3 rounded-[12px] bg-raised p-3.5 text-[13px] leading-relaxed text-ink">{t('onboarding.linkedinHow')}</p>
         <Button className="mt-4" variant="secondary" icon={<Icon name="upload" size={16} />} onClick={() => liFiles.current?.click()}>{t('onboarding.linkedinFiles')}</Button>
         <input
           ref={liFiles}
@@ -250,8 +250,8 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
       <div className="mb-6 grid grid-cols-3 border-y border-ink/15 text-center">
         {[[d.experiences.length, t('onboarding.cntExp')], [d.education.length, t('onboarding.cntEdu')], [d.skills.length, t('onboarding.cntSkills')]].map(([n, l], i) => (
           <div key={i} className={clsx('py-4', i > 0 && 'border-l border-ink/10')}>
-            <p className="font-display text-[30px] font-extrabold leading-none tabular">{n}</p>
-            <p className="mt-1 text-[12.5px] text-muted">{l}</p>
+            <p className="font-display text-[28px] font-medium leading-none tabular">{n}</p>
+            <p className="mt-1 text-[13px] text-muted">{l}</p>
           </div>
         ))}
       </div>
@@ -259,7 +259,7 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
 
       {/* Contact */}
       <section className="mb-6">
-        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.contact')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-medium">{t('profile.contact')}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label={t('profile.firstName')} value={d.profile.firstName || ''} onChange={(e) => setProfile({ firstName: e.target.value })} />
           <Input label={t('profile.lastName')} value={d.profile.lastName || ''} onChange={(e) => setProfile({ lastName: e.target.value })} />
@@ -273,18 +273,18 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
 
       {/* Experiences */}
       <section className="mb-6">
-        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.experiences')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-medium">{t('profile.experiences')}</h3>
         <ul className="space-y-2">
           {d.experiences.map((e, i) => (
-            <li key={e.id || i} className="flex items-start gap-3 rounded-[16px] bg-surface p-4 shadow-[0_1px_0_rgb(var(--ink)/0.05)] ring-1 ring-line/70">
+            <li key={e.id || i} className="flex items-start gap-3 rounded-[12px] bg-surface p-4 ring-1 ring-line/70">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold leading-snug">{e.title || '—'} <span className="font-medium text-muted">· {e.company || '—'}</span></p>
-                <p className="mt-0.5 text-[12.5px] text-muted tabular">{e.start || '?'} → {e.current ? t('profile.present') : e.end || '?'}{e.location ? ` · ${e.location}` : ''}</p>
+                <p className="mt-0.5 text-[13px] text-muted tabular">{e.start || '?'} → {e.current ? t('profile.present') : e.end || '?'}{e.location ? ` · ${e.location}` : ''}</p>
                 {e.achievements.length > 0 && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink/75">{e.achievements[0]}</p>}
                 {(!e.title || !e.company || !e.start) && <Badge tone="coral" className="mt-2">{t('common.edit')}</Badge>}
               </div>
-              <button aria-label={t('common.edit')} onClick={() => setOpen(i)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"><Icon name="edit" size={18} /></button>
-              <button aria-label={t('common.remove')} onClick={() => set({ experiences: d.experiences.filter((_, k2) => k2 !== i) })} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink"><Icon name="x" size={18} /></button>
+              <button aria-label={t('common.edit')} onClick={() => setOpen(i)} className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] hover:bg-ink/5"><Icon name="edit" size={18} /></button>
+              <button aria-label={t('common.remove')} onClick={() => set({ experiences: d.experiences.filter((_, k2) => k2 !== i) })} className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] text-muted hover:bg-ink/5 hover:text-ink"><Icon name="x" size={18} /></button>
             </li>
           ))}
         </ul>
@@ -293,16 +293,16 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
 
       {/* Education */}
       <section className="mb-6">
-        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.education')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-medium">{t('profile.education')}</h3>
         <ul className="space-y-2">
           {d.education.map((e, i) => (
-            <li key={e.id || i} className="flex items-center gap-3 rounded-xl2 bg-surface p-4 ring-1 ring-line/70">
+            <li key={e.id || i} className="flex items-center gap-3 rounded-[12px] bg-surface p-4 ring-1 ring-line/70">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{[e.degree, e.field].filter(Boolean).join(', ') || e.school}</p>
-                <p className="text-[12.5px] text-muted">{e.school} {e.end ? `· ${e.end}` : ''}</p>
+                <p className="text-[13px] text-muted">{e.school} {e.end ? `· ${e.end}` : ''}</p>
               </div>
-              <button aria-label={t('common.edit')} onClick={() => setOpenEdu(i)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"><Icon name="edit" size={18} /></button>
-              <button aria-label={t('common.remove')} onClick={() => set({ education: d.education.filter((_, k2) => k2 !== i) })} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5"><Icon name="x" size={18} /></button>
+              <button aria-label={t('common.edit')} onClick={() => setOpenEdu(i)} className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] hover:bg-ink/5"><Icon name="edit" size={18} /></button>
+              <button aria-label={t('common.remove')} onClick={() => set({ education: d.education.filter((_, k2) => k2 !== i) })} className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] text-muted hover:bg-ink/5"><Icon name="x" size={18} /></button>
             </li>
           ))}
         </ul>
@@ -310,16 +310,16 @@ export function DraftReview({ draft: initial, passport, onSaved, onCancel, compa
       </section>
 
       <section className="mb-6">
-        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.skills')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-medium">{t('profile.skills')}</h3>
         <SkillsEditor value={d.skills} onChange={(skills) => set({ skills })} />
       </section>
       <section className="mb-6">
-        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-extrabold">{t('profile.languages')}</h3>
+        <h3 className="mb-3 border-b border-ink/10 pb-2 font-display text-[18px] font-medium">{t('profile.languages')}</h3>
         <LanguagesEditor value={d.languages} onChange={(languages) => set({ languages })} />
       </section>
 
       {hasExisting && (
-        <section className="mb-4 rounded-[16px] bg-raised p-4">
+        <section className="mb-4 rounded-[12px] bg-raised p-4">
           <p className="mb-2 text-[14px] font-semibold">{t('profile.mergeMode')}</p>
           <div className="flex flex-wrap gap-2">
             {(['merge', 'replace'] as const).map((m) => (

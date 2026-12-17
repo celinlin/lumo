@@ -1,13 +1,13 @@
 {
   "name": "Lumo",
   "short_name": "Lumo",
-  "description": "Tu choisis les offres. Lumo postule.",
+  "description": "Ton avenir. À ta façon.",
   "start_url": "./app/discover",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F8F3E9",
-  "theme_color": "#F8F3E9",
+  "background_color": "#F5F4EE",
+  "theme_color": "#F5F4EE",
   "lang": "fr",
   "categories": [
     "business",

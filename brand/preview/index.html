@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumo platform preview</title>
+<meta name="claude:search" content="Preview interactive de la plateforme Lumo, application de découverte et de matching professionnel : landing page noire avec carrousel 3D d'offres en coverflow, app étudiant avec swipe d'offres et invitations, espace entreprise avec talents, matching expliqué et pipeline. Style suisse, noir, blanc cassé et vermillon. Données fictives. Aussi : prototype, maquette produit, démo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--v:#F34225;--n:#141414;--o:#F5F4EE;--w:#fff;--g1:#E9E8E1;--g2:#DCDBD4;--g4:#97968F;--g5:#6F6E68;--g6:#55544F;--g7:#3A3A37;--g8:#262624;
+--bg:light-dark(var(--o),var(--n));--ink:light-dark(var(--n),var(--o));--ink2:light-dark(var(--g6),var(--g4));--line:light-dark(var(--g2),var(--g7));--surf:light-dark(var(--w),var(--g8));--ok:light-dark(#1E6B45,#5CC28C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"cv11";overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--v);outline-offset:3px}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.03em;line-height:1}
+p{margin:0}
+.pad{padding-inline:max(5vw,16px)}
+.wrap{max-width:1312px;margin:0 auto}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--n);color:var(--o);border-bottom:1px solid var(--g7)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap}
+.top svg{height:22px;width:auto;flex:none}
+.views{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
+.views a{color:var(--o);text-decoration:none;font-size:15px;font-weight:500;padding:10px 14px;border-radius:999px;white-space:nowrap;opacity:.7}
+.views a[aria-current=page]{background:var(--o);color:var(--n);opacity:1}
+.demo{font-size:12px;color:var(--g4);width:100%;padding-bottom:8px}
+@media(min-width:900px){.demo{width:auto;padding:0;order:3}}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;border:0;font-weight:500;font-size:16px;text-decoration:none}
+.btn.v{background:var(--v);color:var(--n)}
+.btn.o{background:transparent;border:1px solid currentColor}
+.btn.s{min-height:40px;padding:0 16px;font-size:15px}
+.dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--v);vertical-align:.1em}
+/* hero */
+.hero{background:var(--n);color:var(--o);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;padding-block:clamp(28px,4vw,56px) 0;align-items:end}
+.hero h1{font-size:clamp(48px,7.5vw,112px);letter-spacing:-.045em;line-height:.92}
+.hero .sub{font-size:clamp(17px,1.6vw,20px);color:var(--g2);max-width:38ch;margin-bottom:28px}
+.base{font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--g4);margin-top:28px}
+@media(max-width:800px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+/* coverflow */
+.flow{position:relative;height:clamp(400px,42vw,500px);perspective:1400px;touch-action:pan-y;user-select:none;cursor:grab;outline:none}
+.flow:active{cursor:grabbing}
+.card{position:absolute;left:50%;top:50%;width:clamp(230px,26vw,320px);aspect-ratio:4/5;margin:0;border-radius:12px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;transform-style:preserve-3d;will-change:transform;border:0;text-align:left;overflow:hidden}
+.card .sec{font-size:13px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.card h3{font-size:clamp(24px,2.4vw,32px);line-height:1;letter-spacing:-.03em}
+.card .co{font-size:15px;font-weight:600;margin-top:10px}
+.card .meta{font-size:13px;opacity:.75;margin-top:4px}
+.card svg{position:absolute;right:-16%;top:9%;width:96%;height:auto;pointer-events:none}.card>div{position:relative}.card>div:last-child{background:inherit;margin:0 -22px -22px;padding:16px 22px 22px}.card h3{text-wrap:balance}
+.c-n{background:var(--n);color:var(--o);box-shadow:0 0 0 1px var(--g7)}
+.c-v{background:var(--v);color:var(--n)}
+.c-o{background:var(--o);color:var(--n)}
+.c-w{background:var(--w);color:var(--n)}
+.c-g{background:var(--g8);color:var(--o)}
+.flowhd{text-align:center;padding-top:clamp(24px,3vw,40px)}.flowhd h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.035em;line-height:1}.flowhd p{color:var(--g4);font-size:14px;margin-top:12px}
+.ctrl{display:flex;justify-content:center;align-items:center;gap:12px;padding:16px 0 48px;flex-wrap:wrap}
+.ctrl button{width:48px;height:48px;border-radius:50%;border:1px solid var(--g7);background:transparent;color:var(--o);font-size:18px}
+.ctrl .lbl{font-size:13px;color:var(--g4);min-width:16ch;text-align:center}
+/* story */
+.band{padding-block:clamp(48px,8vw,112px)}
+.story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.story>div{padding:28px 24px 0 0}
+.story b{display:block;font-size:13px;font-weight:600;letter-spacing:.04em;margin-bottom:14px}
+.story h3{font-size:clamp(24px,2.6vw,36px);margin-bottom:12px}
+.story p{color:var(--ink2);max-width:34ch}
+@media(max-width:800px){.story{grid-template-columns:minmax(0,1fr)}.story>div{padding-bottom:24px;border-bottom:1px solid var(--line)}}
+.h2{font-size:clamp(36px,5.6vw,80px);letter-spacing:-.04em;line-height:.95;max-width:14ch;margin-bottom:48px}
+.entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.entries a{display:flex;flex-direction:column;justify-content:space-between;gap:48px;min-height:260px;padding:28px;border-radius:12px;text-decoration:none}
+.entries h3{font-size:clamp(28px,3.4vw,48px)}
+@media(max-width:700px){.entries{grid-template-columns:minmax(0,1fr)}}
+/* student */
+.stu{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:start;padding-block:clamp(32px,5vw,72px)}
+@media(max-width:900px){.stu{grid-template-columns:minmax(0,1fr)}}
+.phone{position:relative;width:min(100%,390px);margin:0 auto;background:var(--o);color:var(--n);border-radius:40px;border:10px solid var(--n);box-shadow:0 0 0 1px var(--g7);overflow:hidden;display:flex;flex-direction:column;height:780px;max-height:calc(100dvh - 90px);min-height:640px}
+.ph-top{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 8px}
+.ph-top svg{height:18px;width:auto}
+.ph-top span{font-size:13px;color:var(--g6)}
+.ph-h{padding:4px 20px 12px}
+.ph-h h2{font-size:28px;letter-spacing:-.03em}
+.ph-h p{font-size:14px;color:var(--g6);margin-top:4px}
+.deck{position:relative;flex:1;margin:0 16px;min-height:0}
+.sc{position:absolute;inset:0;background:var(--w);border-radius:12px;box-shadow:0 0 0 1px var(--g2);display:flex;flex-direction:column;overflow:hidden;touch-action:none;will-change:transform}
+.sc .hd{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.sc .hd .poster{border-radius:8px;height:120px;position:relative;overflow:hidden;padding:12px;display:flex;align-items:flex-end;font-size:12px;font-weight:500}
+.sc .hd .poster svg{position:absolute;right:-8px;top:-8px;height:150%;width:auto}
+.sc h3{font-size:22px;letter-spacing:-.02em;line-height:1.1;font-weight:600;margin-top:6px}
+.sc .co{font-size:14px;font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.facts span{border:1px solid var(--g2);border-radius:4px;padding:2px 8px}
+.why{padding:0 18px 14px;font-size:14px;overflow:auto}
+.why h4{margin:6px 0 6px;font-size:13px;font-weight:600}
+.why ul{margin:0;padding:0;list-style:none}
+.why li{padding:6px 0 6px 18px;border-top:1px solid var(--g1);position:relative}
+.why li::before{content:"";position:absolute;left:2px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--n)}
+.why li.chk::before{background:none;border:1.5px solid var(--g5);width:6px;height:6px}
+.lvl{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.dims{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;color:var(--g6);margin:8px 0 4px;align-items:center}
+.dims i{display:block;height:4px;background:var(--g1);border-radius:2px;overflow:hidden}
+.dims i b{display:block;height:100%;background:var(--n)}
+.stamp{position:absolute;top:22px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none}
+.stamp.yes{right:18px;background:var(--v);color:var(--n)}.stamp.no{left:18px;background:var(--n);color:var(--o)}
+.acts{display:flex;justify-content:center;gap:14px;padding:14px 0 10px}
+.acts button{width:52px;height:52px;border-radius:50%;border:1px solid var(--g2);background:var(--w);font-size:18px;display:grid;place-items:center}
+.acts .yes{background:var(--v);border-color:var(--v);width:60px;height:60px}
+.acts svg{width:22px;height:22px}
+.tabbar{display:flex;justify-content:space-around;border-top:1px solid var(--g2);padding:8px 0 14px;font-size:11px;color:var(--g6)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar span.on{color:var(--n);font-weight:600}
+.tabbar i{width:6px;height:6px;border-radius:50%;background:transparent}.tabbar .on i{background:var(--v)}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--n);color:var(--o);border-radius:8px;padding:10px 14px;font-size:13px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:5}
+.toast.on{opacity:1;transform:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--g6);font-size:15px}
+.side h2{font-size:clamp(32px,4.4vw,60px);letter-spacing:-.04em;line-height:.95;margin-bottom:16px}
+.side>p{color:var(--ink2);max-width:46ch;margin-bottom:28px}
+.panel{border-top:1px solid var(--line);padding:20px 0}
+.panel h3{font-size:20px;font-weight:600;letter-spacing:-.01em;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.panel h3 small{font-size:13px;font-weight:400;color:var(--ink2)}
+.sel{list-style:none;margin:0;padding:0}
+.sel li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sel li span:last-child{color:var(--ink2);font-size:13px;white-space:nowrap}
+.inv{border-radius:12px;background:var(--n);color:var(--o);padding:22px;box-shadow:0 0 0 1px var(--g7)}
+.inv .k{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:500;color:var(--g4)}
+.inv h4{font-size:24px;font-weight:500;letter-spacing:-.02em;margin:10px 0 6px;line-height:1.1}
+.inv p{font-size:14px;color:var(--g2);margin-bottom:10px}
+.inv dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:12px 0 16px}
+.inv dt{color:var(--g4)}.inv dd{margin:0}
+.inv .row{display:flex;flex-wrap:wrap;gap:8px}
+.inv .btn.o{color:var(--o)}
+.note{font-size:13px;color:var(--ink2)}
+/* business */
+.biz{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100dvh - 60px)}
+.biz aside{background:var(--n);color:var(--o);padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.biz aside a{color:var(--g2);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px}
+.biz aside a.on{background:var(--g8);color:var(--o)}
+.biz aside .who{margin-top:auto;font-size:13px;color:var(--g4);padding:12px}
+.biz main{padding:clamp(20px,3vw,40px);background:var(--bg)}
+@media(max-width:900px){.biz{grid-template-columns:minmax(0,1fr)}.biz aside{flex-direction:row;overflow-x:auto;padding:8px}.biz aside .who{display:none}}
+.bh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:28px}
+.bh h2{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.03em}
+.bh p{color:var(--ink2);font-size:15px;margin-top:8px}
+.kpis{display:flex;gap:32px;flex-wrap:wrap}
+.kpis div{font-size:13px;color:var(--ink2)}.kpis b{display:block;font-size:28px;font-weight:500;color:var(--ink);font-feature-settings:"tnum";letter-spacing:-.02em}
+.bgrid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:24px;align-items:start}
+@media(max-width:1100px){.bgrid{grid-template-columns:minmax(0,1fr)}}
+.tbl{background:var(--surf);border-radius:8px;box-shadow:0 0 0 1px var(--line);overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;font-weight:500;color:var(--ink2)}
+tr[aria-selected=true] td{background:light-dark(#FBF6F4,#2E2A28)}
+tbody tr{cursor:pointer}
+td .nm{font-weight:600}td .sm{font-size:13px;color:var(--ink2)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink)}
+.pill.l3 i{background:var(--v);border-color:var(--v)}.pill.l2 i{background:var(--ink)}
+.st{font-size:13px;white-space:nowrap}
+.st.inv{color:var(--ink);font-weight:600;background:none;padding:0;box-shadow:none}
+.detail{background:var(--surf);border-radius:8px;box-shadow:0 0 0 1px var(--line);padding:22px;position:sticky;top:84px}
+.detail h3{font-size:24px;letter-spacing:-.02em}
+.detail .sm{font-size:14px;color:var(--ink2);margin:4px 0 16px}
+.detail h4{font-size:13px;font-weight:600;margin:16px 0 8px}
+.detail ul{list-style:none;margin:0;padding:0;font-size:14px}
+.detail li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:8px}
+.detail .dims{color:var(--ink2)}.detail .dims i{background:var(--line)}.detail .dims i b{background:var(--ink)}
+.detail .btn{width:100%;justify-content:center;margin-top:18px}
+.detail .btn[disabled]{background:var(--line);color:var(--ink2);cursor:not-allowed}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
+@media(max-width:800px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pipe>div{border-top:2px solid var(--ink);padding-top:10px;min-height:120px}
+.pipe h4{font-size:13px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between}
+.pipe .pc{background:var(--surf);box-shadow:0 0 0 1px var(--line);border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.pipe .pc small{display:block;color:var(--ink2);font-size:12px}
+.pipe .new{box-shadow:0 0 0 2px var(--v)}
+footer{background:var(--n);color:var(--g4);font-size:13px;padding-block:28px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top pad"><div class="wrap">
+  <a href="#accueil" aria-label="lumo., accueil"><svg viewBox="0 -52 552 153"><path fill="#F5F4EE" d="M428.00 50.00C428.00 78.17 405.17 101.00 377.00 101.00C348.83 101.00 326.00 78.17 326.00 50.00C326.00 21.83 348.83 -1.00 377.00 -1.00C405.17 -1.00 428.00 21.83 428.00 50.00ZM224.00 42.00C224.00 30.95 215.05 22.00 204.00 22.00C192.95 22.00 184.00 30.95 184.00 42.00L184.00 100.00L162.00 100.00L162.00 0.00L184.00 0.00L184.00 5.06C189.95 1.83 196.76 0.00 204.00 0.00C216.28 0.00 227.32 5.27 235.00 13.66C242.68 5.27 253.72 0.00 266.00 0.00C289.20 0.00 308.00 18.80 308.00 42.00L308.00 100.00L286.00 100.00L286.00 42.00C286.00 30.95 277.05 22.00 266.00 22.00C254.95 22.00 246.00 30.95 246.00 42.00L246.00 100.00L224.00 100.00ZM122.00 0.00L144.00 0.00L144.00 100.00L122.00 100.00L122.00 90.48C113.52 96.48 103.17 100.00 92.00 100.00C63.28 100.00 40.00 76.72 40.00 48.00L40.00 0.00L62.00 0.00L62.00 48.00C62.00 64.57 75.43 78.00 92.00 78.00C108.57 78.00 122.00 64.57 122.00 48.00ZM0.00 -52.00L22.00 -52.00L22.00 100.00L0.00 100.00ZM405.00 50.00C405.00 34.54 392.46 22.00 377.00 22.00C361.54 22.00 349.00 34.54 349.00 50.00C349.00 65.46 361.54 78.00 377.00 78.00C392.46 78.00 405.00 65.46 405.00 50.00Z"/><path fill="#F34225" d="M552.00 50.00C552.00 78.17 529.17 101.00 501.00 101.00C472.83 101.00 450.00 78.17 450.00 50.00C450.00 21.83 472.83 -1.00 501.00 -1.00C529.17 -1.00 552.00 21.83 552.00 50.00Z"/></svg></a>
+  <span class="demo">Preview · données fictives · logo C non validé</span>
+  <nav class="views" aria-label="Espaces"><a href="#accueil">Accueil</a><a href="#etudiants">App étudiant</a><a href="#entreprises">Espace entreprise</a></nav>
+</div></header>
+
+<!-- ============ LANDING ============ -->
+<div id="v-accueil" data-view>
+<section class="hero">
+  <div class="wrap pad">
+    <h1>Ton avenir.<br>À ta façon.</h1>
+    <div><p class="sub">Stages, alternances, premiers emplois : toutes les offres au même endroit, triées pour toi et expliquées. Tu choisis, Lumo t'aide à candidater.</p>
+      <a class="btn v" href="#etudiants">Découvrir mes offres <span aria-hidden="true">→</span></a>
+      <p class="base">DISCOVER. CONNECT. GROW.</p></div>
+  </div>
+  <div class="flowhd pad"><h2>Les offres qui bougent, en ce moment.</h2><p>Glisse, clique, ou laisse défiler. Offres fictives pour la preview.</p></div>
+  <div class="flow" id="flow" tabindex="0" role="region" aria-roledescription="carrousel" aria-label="Offres en mouvement. Flèches gauche et droite pour naviguer, Entrée pour ouvrir."></div>
+  <div class="ctrl pad"><button id="fPrev" aria-label="Offre précédente">←</button><button id="fPlay" aria-label="Mettre en pause">❙❙</button><button id="fNext" aria-label="Offre suivante">→</button><span class="lbl" id="fLbl" aria-live="polite"></span></div>
+</section>
+<section class="band pad"><div class="wrap">
+  <h2 class="h2">Moins de recherche. Plus de possibilités.</h2>
+  <div class="story">
+    <div><b>DISCOVER</b><h3>Toutes les offres, à la source.</h3><p>Sites carrières officiels et sources autorisées, actualisés, dédoublonnés. Et des métiers auxquels tu n'avais pas pensé.</p></div>
+    <div><b>CONNECT</b><h3>Un matching qui s'explique.</h3><p>Chaque offre dit pourquoi elle te correspond et ce qui reste à vérifier. Et les entreprises peuvent venir à toi.</p></div>
+    <div><b>GROW</b><h3>Tu valides, rien ne part sans toi.</h3><p>Un CV adapté, une lettre, des réponses : tu relis, tu coches, tu suis chaque candidature.</p></div>
+  </div>
+</div></section>
+<section class="band pad" style="padding-top:0"><div class="wrap entries">
+  <a href="#etudiants" style="background:var(--v);color:var(--n)"><span>Étudiants et jeunes talents</span><h3>Tu choisis<br>les offres. →</h3></a>
+  <a href="#entreprises" style="background:var(--n);color:var(--o);box-shadow:0 0 0 1px var(--g7)"><span>Entreprises</span><h3>Moins de candidatures au hasard. →</h3></a>
+</div></section>
+</div>
+
+<!-- ============ STUDENT ============ -->
+<div id="v-etudiants" data-view hidden>
+<section class="pad"><div class="wrap stu">
+  <div class="phone" aria-label="App étudiant (aperçu)">
+    <div class="ph-top"><svg viewBox="0 -52 552 153" aria-label="lumo."><path fill="#141414" d="M428.00 50.00C428.00 78.17 405.17 101.00 377.00 101.00C348.83 101.00 326.00 78.17 326.00 50.00C326.00 21.83 348.83 -1.00 377.00 -1.00C405.17 -1.00 428.00 21.83 428.00 50.00ZM224.00 42.00C224.00 30.95 215.05 22.00 204.00 22.00C192.95 22.00 184.00 30.95 184.00 42.00L184.00 100.00L162.00 100.00L162.00 0.00L184.00 0.00L184.00 5.06C189.95 1.83 196.76 0.00 204.00 0.00C216.28 0.00 227.32 5.27 235.00 13.66C242.68 5.27 253.72 0.00 266.00 0.00C289.20 0.00 308.00 18.80 308.00 42.00L308.00 100.00L286.00 100.00L286.00 42.00C286.00 30.95 277.05 22.00 266.00 22.00C254.95 22.00 246.00 30.95 246.00 42.00L246.00 100.00L224.00 100.00ZM122.00 0.00L144.00 0.00L144.00 100.00L122.00 100.00L122.00 90.48C113.52 96.48 103.17 100.00 92.00 100.00C63.28 100.00 40.00 76.72 40.00 48.00L40.00 0.00L62.00 0.00L62.00 48.00C62.00 64.57 75.43 78.00 92.00 78.00C108.57 78.00 122.00 64.57 122.00 48.00ZM0.00 -52.00L22.00 -52.00L22.00 100.00L0.00 100.00ZM405.00 50.00C405.00 34.54 392.46 22.00 377.00 22.00C361.54 22.00 349.00 34.54 349.00 50.00C349.00 65.46 361.54 78.00 377.00 78.00C392.46 78.00 405.00 65.46 405.00 50.00Z"/><path fill="#F34225" d="M552.00 50.00C552.00 78.17 529.17 101.00 501.00 101.00C472.83 101.00 450.00 78.17 450.00 50.00C450.00 21.83 472.83 -1.00 501.00 -1.00C529.17 -1.00 552.00 21.83 552.00 50.00Z"/></svg><span>Inès · M1 Marketing</span></div>
+    <div class="ph-h"><h2>Sélection du jour</h2><p id="deckCount"></p></div>
+    <div class="deck" id="deck"><div class="empty" id="deckEmpty" hidden><div><span class="dot" style="font-size:40px"></span><p style="margin-top:12px">C'est tout pour aujourd'hui.<br>Ta prochaine sélection arrive demain matin.</p></div></div></div>
+    <div class="acts">
+      <button id="aUndo" aria-label="Annuler le dernier choix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button id="aNo" aria-label="Passer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button id="aYes" class="yes" aria-label="Sélectionner"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button id="aFav" aria-label="Sauvegarder en favori"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/></svg></button>
+    </div>
+    <div class="tabbar"><span class="on"><i></i>Découvrir</span><span><i></i>Candidatures</span><span><i></i>Parcours</span><span><i></i>Profil</span></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <div class="side">
+    <h2>Swipe à droite.<br>Rien ne part.</h2>
+    <p>Droite : tu sélectionnes. Gauche : tu passes. Rond : tu sauvegardes. La sélection prépare un dossier que tu relis et autorises case par case, jamais avant. Glisse la carte, utilise les boutons ou les flèches du clavier.</p>
+    <div id="invSlot"></div>
+    <div class="panel"><h3>Ta sélection <small id="selN"></small></h3><ul class="sel" id="sel"></ul></div>
+    <div class="panel"><h3>Favoris <small id="favN"></small></h3><ul class="sel" id="fav"></ul></div>
+    <p class="note">Aperçu : aucune candidature n'est préparée ni envoyée depuis cette page.</p>
+  </div>
+</div></section>
+</div>
+
+<!-- ============ BUSINESS ============ -->
+<div id="v-entreprises" data-view hidden>
+<div class="biz">
+  <aside><a class="on" href="#entreprises">Talents</a><a href="#entreprises">Offres</a><a href="#entreprises">Invitations</a><a href="#entreprises">Pipeline</a><a href="#entreprises">Analytics</a><span class="who">Maison Orée · espace recrutement</span></aside>
+  <main>
+    <div class="bh"><div><h2>Chargé·e d'études marketing</h2><p>Alternance · Lyon ou hybride · septembre 2027 · talents ayant rendu leur profil visible</p></div>
+      <div class="kpis"><div><b id="kVis">5</b>profils visibles</div><div><b id="kInv">0</b>invitations envoyées</div><div><b id="kLeft">3</b>restantes cette semaine</div></div></div>
+    <div class="bgrid">
+      <div>
+        <div class="tbl"><table><thead><tr><th>Talent</th><th>Correspondance</th><th>Critères obligatoires</th><th>Statut</th></tr></thead><tbody id="tb"></tbody></table></div>
+        <div class="pipe" id="pipe"></div>
+      </div>
+      <div class="detail" id="det"></div>
+    </div>
+    <p class="note" style="margin-top:24px">Profils, écoles et entreprise fictifs. Le niveau de correspondance n'est pas une probabilité de recrutement ; il aide à décider, il ne décide pas.</p>
+  </main>
+</div>
+</div>
+
+<footer class="pad"><div class="wrap">lumo. · Preview de plateforme v0.1 · toutes les offres, entreprises et personnes sont fictives · simulation, aucune action réelle</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* graphic grammar, drawn per card */
+const G={
+ arcs:c=>`<svg viewBox="0 0 200 200"><path d="M10 190V110A70 70 0 0 1 150 110V40" fill="none" stroke="${c}" stroke-width="30"/><circle cx="150" cy="30" r="30" fill="var(--v)"/></svg>`,
+ meet:c=>`<svg viewBox="0 0 200 200"><circle cx="70" cy="100" r="48" fill="none" stroke="${c}" stroke-width="22"/><circle cx="160" cy="100" r="58" fill="var(--v)"/></svg>`,
+ lines:c=>`<svg viewBox="0 0 200 200"><g stroke="${c}" stroke-width="6"><line x1="0" y1="60" x2="200" y2="60"/><line x1="0" y1="100" x2="200" y2="100"/><line x1="0" y1="140" x2="200" y2="140"/></g><circle cx="150" cy="100" r="22" fill="var(--v)"/></svg>`,
+ ring:c=>`<svg viewBox="0 0 200 200"><circle cx="110" cy="100" r="70" fill="none" stroke="${c}" stroke-width="22"/></svg>`,
+ arrow:c=>`<svg viewBox="0 0 200 200"><path d="M10 100H180M140 60l40 40-40 40" fill="none" stroke="${c}" stroke-width="18"/></svg>`,
+ disc:c=>`<svg viewBox="0 0 200 200"><circle cx="110" cy="100" r="80" fill="${c}"/></svg>`};
+const J=[
+ {id:1,s:'Tech · Design',r:'Product designer junior',co:'Studio Halde',ci:'Paris',ct:'CDI',sal:'38–42 k€',d:'2 j',k:'n',g:'meet',gc:'#F5F4EE',lv:3,dm:[.9,.6,.7,.8,.7],why:['Tes projets d\'UX en Figma correspondent aux missions','Paris et CDI sont dans tes préférences'],chk:['Portfolio demandé : à ajouter']},
+ {id:2,s:'Marketing',r:'Chargé·e d\'études marketing',co:'Maison Orée',ci:'Lyon',ct:'Alternance',sal:'Grille alternance',d:'1 j',k:'v',g:'ring',gc:'#141414',lv:3,dm:[.9,.8,.9,.9,.8],why:['Études quantitatives et Excel : demandés et dans ton profil','Alternance à Lyon, ta recherche principale','Ton mémoire sur la consommation responsable rejoint le secteur'],chk:[]},
+ {id:3,s:'Ingénierie',r:'Ingénieur·e structure',co:'Atelier Pont-Neuf',ci:'Nantes',ct:'Stage 6 mois',sal:'1 300 €/mois',d:'4 j',k:'o',g:'arcs',gc:'#141414',lv:1,dm:[.4,.3,.3,.6,.4],why:['Un métier voisin de ton intérêt pour les projets urbains'],chk:['Formation d\'ingénieur demandée : critère à vérifier']},
+ {id:4,s:'Finance',r:'Analyste financier·ère',co:'Banque Lisière',ci:'Paris',ct:'Stage',sal:'1 600 €/mois',d:'3 j',k:'g',g:'lines',gc:'#97968F',lv:2,dm:[.7,.5,.6,.6,.5],why:['Analyse de données et Excel avancé','Stage de fin d\'études, conforme à ton calendrier'],chk:['Modélisation financière : compétence non renseignée']},
+ {id:5,s:'Conseil',r:'Consultant·e junior stratégie',co:'Cabinet Méridien',ci:'Paris',ct:'CDI',sal:'Non communiqué',d:'5 j',k:'w',g:'arrow',gc:'#141414',lv:2,dm:[.7,.6,.7,.5,.8],why:['Ton objectif « conseil » est déclaré dans ton profil','Études de marché : expérience transférable'],chk:['Salaire non communiqué']},
+ {id:6,s:'Data',r:'Data analyst',co:'Rails & Co',ci:'Lille',ct:'Alternance',sal:'Grille alternance',d:'1 j',k:'n',g:'disc',gc:'#F34225',lv:2,dm:[.8,.5,.6,.5,.6],why:['SQL et Python cités dans ton CV','Alternance, ton type de contrat'],chk:['Lille : hors de ta zone, à confirmer']},
+ {id:7,s:'Événementiel',r:'Chef·fe de projet événementiel',co:'Grand Hall',ci:'Marseille',ct:'CDD 8 mois',sal:'2 100 €/mois',d:'6 j',k:'o',g:'meet',gc:'#141414',lv:1,dm:[.5,.6,.3,.3,.4],why:['Ton expérience au BDE en organisation d\'événements'],chk:['Marseille hors de ta zone']},
+ {id:8,s:'Tech',r:'Développeur·se front-end',co:'Kiosque',ci:'Bordeaux',ct:'Stage',sal:'1 200 €/mois',d:'2 j',k:'v',g:'lines',gc:'#141414',lv:1,dm:[.3,.3,.4,.6,.3],why:['Un métier à découvrir : tu as cité HTML/CSS'],chk:['JavaScript demandé : non renseigné']}];
+const LV=['','À explorer','Bonne correspondance','Très bonne correspondance'];
+const dimN=['Compétences','Expériences','Formation','Préférences','Objectifs'];
+const dims=d=>`<div class="dims">${d.map((x,i)=>`<span>${dimN[i]}</span><i><b style="width:${x*100}%"></b></i>`).join('')}</div>`;
+const pill=l=>`<span class="pill l${l}"><i></i>${LV[l]}</span>`;
+
+/* ---------- views ---------- */
+function route(){const v=(location.hash||'#accueil').slice(1);const id=['accueil','etudiants','entreprises'].includes(v)?v:'accueil';
+ $$('[data-view]').forEach(e=>e.hidden=e.id!=='v-'+id);$$('.views a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+id));
+ $$('.views a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));window.scrollTo(0,0);fPaused=fUser||id!=='accueil'}
+addEventListener('hashchange',route);
+
+/* ---------- coverflow ---------- */
+const flow=$('#flow');let pos=0,tgt=0,fUser=false,fPaused=false,drag=null,last=0;
+flow.innerHTML=J.map((j,i)=>`<button class="card c-${j.k}" data-i="${i}" tabindex="-1" aria-label="${esc(j.r)}, ${esc(j.co)}"><div class="sec"><span>${esc(j.s)}</span><span>${esc(j.ci)}</span></div>${G[j.g](j.gc)}<div><h3>${esc(j.r)}</h3><p class="co">${esc(j.co)}</p><p class="meta">${esc(j.ct)} · ${esc(j.sal)} · il y a ${esc(j.d)}</p></div></button>`).join('');
+const cards=$$('.card');const N=J.length;
+function layout(){const w=flow.clientWidth,sp=Math.min(w*.2,240);
+ cards.forEach((c,i)=>{let o=((i-pos)%N+N)%N;if(o>N/2)o-=N;const a=Math.abs(o);
+  c.style.transform=`translate(-50%,-50%) translateX(${o*sp}px) translateZ(${-a*110}px) rotateY(${Math.max(-50,Math.min(50,-o*30))}deg)`;
+  c.style.zIndex=100-Math.round(a*10);c.style.opacity=a>3.2?0:1;c.style.filter=a>.5?`brightness(${1-a*.12})`:'none'});
+ const ci=((Math.round(pos)%N)+N)%N;$('#fLbl').textContent=`${ci+1} / ${N} · ${J[ci].co}`}
+let pt=0;function tick(t){const dt=Math.min(64,t-(pt||t));pt=t;
+ if(!fPaused&&!drag&&!RM&&t>last&&document.visibilityState==='visible')tgt+=dt/3400;
+ if(!drag){pos+=(tgt-pos)*(RM?1:.11);if(Math.abs(tgt-pos)<.0005)pos=tgt}
+ layout();requestAnimationFrame(tick)}
+flow.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:pos,t:e.timeStamp,vx:0,lx:e.clientX,lt:e.timeStamp,moved:false};flow.setPointerCapture(e.pointerId)});
+flow.addEventListener('pointermove',e=>{if(!drag)return;const sp=Math.min(flow.clientWidth*.2,240);const dx=e.clientX-drag.x;if(Math.abs(dx)>5)drag.moved=true;
+ pos=drag.p-dx/sp;const dt=e.timeStamp-drag.lt||16;drag.vx=(e.clientX-drag.lx)/dt;drag.lx=e.clientX;drag.lt=e.timeStamp});
+flow.addEventListener('pointerup',e=>{if(!drag)return;const sp=Math.min(flow.clientWidth*.2,240);
+ if(drag.moved){tgt=Math.round(pos-drag.vx*220/sp);last=performance.now()+2000}
+ else{const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.card');if(c){const i=+c.dataset.i;let o=((i-pos)%N+N)%N;if(o>N/2)o-=N;if(Math.abs(o)<.5)openJob(i);else tgt=Math.round(pos+o)}}
+ drag=null});
+flow.addEventListener('pointerenter',()=>{fPaused=true});flow.addEventListener('pointerleave',()=>{fPaused=fUser||location.hash.slice(1)&&location.hash!=='#accueil'});
+flow.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){tgt=Math.round(tgt)+1;e.preventDefault()}if(e.key==='ArrowLeft'){tgt=Math.round(tgt)-1;e.preventDefault()}
+ if(e.key==='Enter'||e.key===' '){openJob(((Math.round(pos)%N)+N)%N);e.preventDefault()}});
+flow.addEventListener('focus',()=>fPaused=true);flow.addEventListener('blur',()=>fPaused=fUser);
+$('#fPrev').onclick=()=>{tgt=Math.round(tgt)-1;last=performance.now()+1500};$('#fNext').onclick=()=>{tgt=Math.round(tgt)+1;last=performance.now()+1500};
+$('#fPlay').onclick=e=>{fUser=!fUser;fPaused=fUser;e.currentTarget.textContent=fUser?'▶':'❙❙';e.currentTarget.setAttribute('aria-label',fUser?'Reprendre':'Mettre en pause')};
+function openJob(i){location.hash='#etudiants';const k=deck.indexOf(J[i].id);if(k>0){deck.splice(k,1);deck.unshift(J[i].id);renderDeck()}}
+
+/* ---------- shared state ---------- */
+const S={deck:J.map(j=>j.id),sel:[],fav:[],hist:[],inv:null,talents:null};
+let deck=S.deck;
+
+/* ---------- swipe deck ---------- */
+const deckEl=$('#deck');
+function cardHTML(j){return `<div class="hd"><div class="poster c-${j.k}">${G[j.g](j.gc)}<span>${esc(j.s)}</span></div>
+ <p class="co">${esc(j.co)}</p><h3>${esc(j.r)}</h3>
+ <div class="facts"><span>${esc(j.ci)}</span><span>${esc(j.ct)}</span><span>${esc(j.sal)}</span><span>il y a ${esc(j.d)}</span></div></div>
+ <div class="why"><div class="lvl">${pill(j.lv)}</div>${dims(j.dm)}<h4>Pourquoi cette offre</h4><ul>${j.why.map(w=>`<li>${esc(w)}</li>`).join('')}${j.chk.map(w=>`<li class="chk">${esc(w)}</li>`).join('')}</ul></div>
+ <span class="stamp yes">Sélectionnée</span><span class="stamp no">Passée</span>`}
+function renderDeck(){$$('.sc').forEach(e=>e.remove());const top=deck.slice(0,2).reverse();
+ top.forEach((id,k)=>{const j=J.find(x=>x.id===id);const el=document.createElement('article');el.className='sc';el.innerHTML=cardHTML(j);el.dataset.id=id;
+  const back=k===0&&top.length>1;el.style.transform=back?'scale(.95) translateY(10px)':'none';if(back)el.setAttribute('aria-hidden','true');deckEl.appendChild(el)});
+ $('#deckEmpty').hidden=deck.length>0;$('#deckCount').textContent=deck.length?`${deck.length} offre${deck.length>1?'s':''} pour toi aujourd'hui`:'Sélection terminée';
+ const t=deckEl.lastElementChild;if(t&&t.classList.contains('sc'))bindCard(t);renderLists()}
+function bindCard(el){let d=null;
+ el.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,t:e.timeStamp};el.setPointerCapture(e.pointerId);el.style.transition='none'});
+ el.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;el.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/18}deg)`;
+  el.querySelector('.yes').style.opacity=Math.max(0,dx/100);el.querySelector('.no').style.opacity=Math.max(0,-dx/100)});
+ el.addEventListener('pointerup',e=>{if(!d)return;const dx=e.clientX-d.x,v=dx/(e.timeStamp-d.t||1);d=null;
+  if(dx>110||v>.6)fling(el,1);else if(dx<-110||v<-.6)fling(el,-1);else{el.style.transition='transform .35s cubic-bezier(.2,.8,.2,1)';el.style.transform='none';el.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}})}
+function fling(el,dir){const id=+el.dataset.id;el.style.transition=RM?'none':'transform .35s cubic-bezier(.4,0,.2,1)';el.style.transform=`translate(${dir*140}%,0) rotate(${dir*18}deg)`;
+ setTimeout(()=>decide(id,dir>0?'sel':'pass'),RM?0:300)}
+function decide(id,what){deck=deck.filter(x=>x!==id);S.hist.push({id,what});const j=J.find(x=>x.id===id);
+ if(what==='sel'&&!S.sel.includes(id)){S.sel.push(id);toast(`${j.r} ajoutée à ta sélection. Rien n'est envoyé.`)}
+ if(what==='fav'&&!S.fav.includes(id)){S.fav.push(id);toast('Sauvegardée dans tes favoris.')}
+ if(what==='pass')toast('Passée. Tu peux annuler.');renderDeck()}
+function top(){const t=deckEl.lastElementChild;return t&&t.classList.contains('sc')?t:null}
+$('#aYes').onclick=()=>{const t=top();t&&fling(t,1)};$('#aNo').onclick=()=>{const t=top();t&&fling(t,-1)};
+$('#aFav').onclick=()=>{const t=top();t&&decide(+t.dataset.id,'fav')};
+$('#aUndo').onclick=()=>{const h=S.hist.pop();if(!h)return toast('Rien à annuler.');S.sel=S.sel.filter(x=>x!==h.id);S.fav=S.fav.filter(x=>x!==h.id);deck.unshift(h.id);toast('Choix annulé.');renderDeck()};
+addEventListener('keydown',e=>{if(location.hash!=='#etudiants'||e.target.closest('input,textarea'))return;
+ if(e.key==='ArrowRight')$('#aYes').click();if(e.key==='ArrowLeft')$('#aNo').click();if(e.key==='Backspace')$('#aUndo').click()});
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function renderLists(){const li=ids=>ids.map(id=>{const j=J.find(x=>x.id===id);return `<li><span>${esc(j.r)} · ${esc(j.co)}</span><span>${esc(j.ct)}</span></li>`}).join('')||'<li><span style="color:var(--ink2)">Vide pour l\'instant</span><span></span></li>';
+ $('#sel').innerHTML=li(S.sel);$('#fav').innerHTML=li(S.fav);$('#selN').textContent=S.sel.length?`${S.sel.length} · prêtes à préparer`:'';$('#favN').textContent=S.fav.length||'';renderInv()}
+
+/* ---------- invitation (business → student) ---------- */
+function renderInv(){const slot=$('#invSlot');const t=S.talents.find(x=>x.me);
+ if(!t.status||t.status==='Visible'){slot.innerHTML=`<div class="panel"><h3>Invitations <small>aucune pour l'instant</small></h3><p class="note">Quand une entreprise t'invite, tu vois qui, pour quel poste, pourquoi et quelles données elle a consultées. <a href="#entreprises" style="color:var(--ink)">Essayer côté entreprise →</a></p></div>`;return}
+ const st=t.status;
+ slot.innerHTML=`<div class="inv" style="margin-bottom:20px"><span class="k"><span class="dot"></span>Invitation · Maison Orée</span>
+ <h4>Maison Orée aimerait échanger avec toi.</h4><p>Pour le poste de chargé·e d'études marketing en alternance, à Lyon. Ce n'est pas une promesse d'embauche : c'est une marque d'intérêt.</p>
+ <dl><dt>Pourquoi toi</dt><dd>Études quantitatives, Excel, mémoire sur la consommation responsable</dd><dt>Données vues</dt><dd>Formation, compétences, préférences de contrat et de lieu. Pas ton nom complet ni tes coordonnées.</dd><dt>Ensuite</dt><dd>Si tu acceptes, l'entreprise voit ton profil complet et peut te proposer un échange.</dd></dl>
+ ${st==='Invitée'?`<div class="row"><button class="btn v s" id="iA">Accepter l'intérêt</button><button class="btn o s" id="iS">Sauvegarder</button><button class="btn o s" id="iR">Refuser</button></div>`:`<p style="color:var(--o);margin:0"><span class="dot"></span> ${st==='Intérêt accepté'?'Tu as accepté. Maison Orée voit maintenant ton profil.':st==='Refusée'?'Tu as refusé. L\'entreprise est prévenue, sans détail.':'Sauvegardée. Tu peux répondre plus tard.'}</p>`}</div>`;
+ const set=v=>()=>{t.status=v;renderInv();renderBiz()};
+ if(st==='Invitée'){$('#iA').onclick=set('Intérêt accepté');$('#iR').onclick=set('Refusée');$('#iS').onclick=set('Sauvegardée')}}
+
+/* ---------- business ---------- */
+S.talents=[
+ {n:'Inès B.',sch:'École de commerce · M1 Marketing',lv:3,dm:[.9,.8,.9,.9,.8],ok:[1,1,1],me:true,status:'Visible',why:['Études quantitatives et Excel avancé','Mémoire : consommation responsable','Disponible en alternance dès septembre'],chk:['Anglais professionnel : déclaré, non évalué']},
+ {n:'Hugo M.',sch:'Université · L3 Sociologie',lv:3,dm:[.8,.7,.7,.9,.8],ok:[1,1,1],status:'Visible',why:['Enquêtes terrain et traitement statistique','Parcours atypique : compétences transférables'],chk:['Outils d\'études (SPSS…) à confirmer']},
+ {n:'Sarah K.',sch:'IUT · BUT TC',lv:2,dm:[.7,.6,.6,.8,.6],ok:[1,1,1],status:'Visible',why:['Études de marché en projet tutoré'],chk:['Expérience en entreprise courte']},
+ {n:'Noah T.',sch:'École d\'ingénieurs · M1',lv:2,dm:[.8,.5,.5,.6,.5],ok:[1,0,1],status:'Visible',why:['Data et Python'],chk:['Préfère Paris : critère lieu non rempli']},
+ {n:'Lina R.',sch:'Université · M1 Économie',lv:1,dm:[.5,.4,.6,.7,.4],ok:[1,1,0],status:'Visible',why:['Économétrie'],chk:['Disponible en janvier : critère date non rempli']}];
+let selT=0;const LIMIT=3;const OKN=['Alternance','Lyon ou hybride','Sept. 2027'];
+function renderBiz(){const inv=S.talents.filter(t=>t.status!=='Visible').length;
+ $('#kInv').textContent=inv;$('#kLeft').textContent=LIMIT-inv;
+ $('#tb').innerHTML=S.talents.map((t,i)=>`<tr data-i="${i}" tabindex="0" aria-selected="${i===selT}"><td><div class="nm">${esc(t.n)}</div><div class="sm">${esc(t.sch)}</div></td><td>${pill(t.lv)}</td><td class="sm">${t.ok.every(Boolean)?'<span style="color:var(--ok)">Tous remplis</span>':'1 non rempli'}</td><td class="st">${esc(t.status)}</td></tr>`).join('');
+ $$('#tb tr').forEach(r=>{const go=()=>{selT=+r.dataset.i;renderBiz()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter')go()}});
+ const t=S.talents[selT];const elig=t.lv===3&&t.ok.every(Boolean);const can=elig&&t.status==='Visible'&&inv<LIMIT;
+ $('#det').innerHTML=`<h3>${esc(t.n)}</h3><p class="sm">${esc(t.sch)} · profil rendu visible par ${t.me?'elle':'la personne'}</p>${pill(t.lv)}${dims(t.dm)}
+ <h4>Critères obligatoires · traités à part du score</h4><ul>${OKN.map((o,i)=>`<li><span style="color:${t.ok[i]?'var(--ok)':'var(--ink2)'}">${t.ok[i]?'✓':'—'}</span>${o}${t.ok[i]?'':' : non rempli'}</li>`).join('')}</ul>
+ <h4>Points de correspondance</h4><ul>${t.why.map(w=>`<li>· ${esc(w)}</li>`).join('')}</ul><h4>À vérifier</h4><ul>${t.chk.map(w=>`<li>· ${esc(w)}</li>`).join('')}</ul>
+ <button class="btn v" id="invB" ${can?'':'disabled'}>${t.status!=='Visible'?'Invitation envoyée':!elig?'Invitation indisponible':inv>=LIMIT?'Limite hebdomadaire atteinte':'Inviter à échanger'}</button>
+ <p class="note" style="margin-top:10px">${!elig?'Les invitations sont réservées aux très bonnes correspondances qui remplissent tous les critères obligatoires (seuil configurable).':'3 invitations par semaine et par offre, pour éviter les envois de masse.'}${t.me&&t.status==='Invitée'?' <a href="#etudiants" style="color:var(--ink)">Voir côté étudiante →</a>':''}</p>`;
+ const b=$('#invB');if(can)b.onclick=()=>{t.status='Invitée';renderBiz();renderInv()};
+ const cols=[['Invitée','Invitées'],['Sauvegardée','En attente'],['Intérêt accepté','Intérêt accepté'],['Refusée','Refusées']];
+ $('#pipe').innerHTML=cols.map(([k,l])=>{const xs=S.talents.filter(t=>t.status===k);return `<div><h4>${l}<span>${xs.length}</span></h4>${xs.map(t=>`<div class="pc ${k==='Intérêt accepté'?'new':''}">${esc(t.n)}<small>${esc(t.sch)}</small></div>`).join('')}</div>`}).join('')}
+
+renderDeck();renderBiz();route();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

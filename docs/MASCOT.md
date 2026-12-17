@@ -1,8 +1,13 @@
 # Lumo — la pieuvre en feutrine
 
-Lumo is the octopus that does the job search with you. It is a needle-felted plush: a tangerine wool mantle with a soft
-drooping tip (« la mèche »), eight short arms with round curled tips, glossy black bead eyes, and a golden glow
-around it (the aura).
+Lumo is the octopus that does the job search with you. It is a needle-felted plush: a **vermillon (#F34225)** wool
+mantle with a soft drooping tip (« la mèche »), eight short arms with round curled tips and glossy black bead eyes.
+
+> **Nouvelle identité (décembre 2026, D-016).** Le poulpe en feutrine est conservé à la demande de la fondatrice et
+> recoloré pour la DA Swiss : feutre tangerine → vermillon #F34225, accessoires jaunes (loupe, étoile, tasse) → noir
+> #141414, plus d'aura dorée (pas de dégradé). Recoloration : `python3 scripts/brand/recolor-octo.py <src> <dst>` sur
+> les rendus d'origine (historique git). Deux pistes vectorielles plates (« évolution » et « point ») restent des
+> propositions : `src/components/mascot/draw.ts`, planches dans `brand/mascot/` et `brand/visuels/09-*`.
 
 ## One character, three outputs
 

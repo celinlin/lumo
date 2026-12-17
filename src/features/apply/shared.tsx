@@ -63,7 +63,7 @@ export function Destination({ a, className }: { a: ApplicationSummary & SummaryE
   const icon = a.channel === 'assisted' ? 'external' : 'send';
   const label = a.destinationInfo ? destinationText(t, a) : a.channel === 'sandbox' ? t('apply.dest_sandbox') : a.channel === 'auto' ? t('apply.dest_auto') : a.channelLabel || t('apply.dest_assisted');
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', a.channel === 'assisted' ? 'text-muted' : 'text-ink/80', className)}>
+    <span className={clsx('inline-flex items-center gap-1.5 text-[13px] font-medium', a.channel === 'assisted' ? 'text-muted' : 'text-ink/80', className)}>
       <Icon name={icon} size={13} strokeWidth={2} />
       {label}
     </span>
@@ -84,7 +84,7 @@ const STATUS_DOT: Record<string, string> = {
 export function StatusLabel({ status, className }: { status: string; className?: string }) {
   const t = useT();
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-semibold', STATUS_STYLE[status] || 'text-muted', className)}>
+    <span className={clsx('inline-flex items-center gap-1.5 text-[13px] font-semibold', STATUS_STYLE[status] || 'text-muted', className)}>
       <span className={clsx('h-2 w-2 shrink-0 rounded-full', STATUS_DOT[status] || 'bg-ink/20')} aria-hidden />
       {t(`apply.st_${status}`)}
     </span>
@@ -98,7 +98,7 @@ export function MascotSays({ pose, children, size = 76, className }: { pose: Pos
   return (
     <div className={clsx('flex items-end gap-3', className)}>
       <Mascot pose={pose} size={size} className="-mb-1 shrink-0" />
-      <p className="relative mb-3 rounded-[18px] rounded-bl-[4px] bg-surface px-4 py-2.5 text-[14.5px] font-medium leading-snug shadow-card ring-1 ring-line/80">{children}</p>
+      <p className="relative mb-3 rounded-[12px] rounded-bl-[4px] bg-surface px-4 py-2.5 text-[14px] font-medium leading-snug shadow-card ring-1 ring-line/80">{children}</p>
     </div>
   );
 }
@@ -113,7 +113,7 @@ export function QualityList({ q }: { q: QualityReport }) {
           </span>
           <span className="min-w-0 text-[14px]">
             <span className="font-medium">{c.label}</span>
-            {c.detail && <span className="block text-[12.5px] text-muted">{c.detail}</span>}
+            {c.detail && <span className="block text-[13px] text-muted">{c.detail}</span>}
           </span>
         </li>
       ))}
@@ -121,7 +121,7 @@ export function QualityList({ q }: { q: QualityReport }) {
   );
 }
 
-const KIND_MARK: Record<Change['kind'], string> = { added: 'bg-butter', rephrased: 'bg-accent', moved: 'bg-sky', removed: 'bg-clay' };
+const KIND_MARK: Record<Change['kind'], string> = { added: 'bg-success', rephrased: 'bg-accent', moved: 'bg-ink/40', removed: 'bg-ink/20 ring-1 ring-ink/40' };
 
 /** The agent's changes, one per line, each acceptable or refusable. Before/after shown as a simple diff. */
 export function ChangeList({ changes, onDecide, onBulk, busy, readOnly }: { changes: Change[]; onDecide: (id: string, status: Change['status']) => void; onBulk?: (s: Change['status']) => void; busy?: boolean; readOnly?: boolean }) {
@@ -134,7 +134,7 @@ export function ChangeList({ changes, onDecide, onBulk, busy, readOnly }: { chan
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ink" onClick={() => onBulk('accepted')} disabled={busy || !pending} icon={<Icon name="check" size={15} />}>{t('apply.acceptAll')}</Button>
           <Button size="sm" variant="ghost" onClick={() => onBulk('rejected')} disabled={busy}>{t('apply.rejectAll')}</Button>
-          <span className="ml-auto text-[12.5px] text-muted">{pending ? t('apply.pendingChanges', { n: pending }) : t('apply.allDecided')}</span>
+          <span className="ml-auto text-[13px] text-muted">{pending ? t('apply.pendingChanges', { n: pending }) : t('apply.allDecided')}</span>
         </div>
       )}
       <ol className="divide-y divide-line/70 border-y border-line/70">
@@ -145,7 +145,7 @@ export function ChangeList({ changes, onDecide, onBulk, busy, readOnly }: { chan
               <div className="flex items-start gap-3">
                 <span className={clsx('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', KIND_MARK[c.kind])} aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t(`apply.kind_${c.kind}`)} · {c.section}</p>
+                  <p className="text-[12px] font-semibold tracking-[0.005em] text-muted">{t(`apply.kind_${c.kind}`)} · {c.section}</p>
                   <p className="mt-1 text-[14px] leading-relaxed">{c.reason}</p>
                   {(c.before || c.after) && (
                     <div className="mt-2.5 space-y-1.5 text-[13px] leading-relaxed">
@@ -161,7 +161,7 @@ export function ChangeList({ changes, onDecide, onBulk, busy, readOnly }: { chan
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide(c.id, 'rejected')}>{t('apply.reject')}</Button>
                         </>
                       ) : (
-                        <span className="flex items-center gap-2 text-[12.5px] font-semibold text-muted">
+                        <span className="flex items-center gap-2 text-[13px] font-semibold text-muted">
                           {c.status === 'accepted' ? t('apply.accepted') : t('apply.rejected')}
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide(c.id, 'pending')} icon={<Icon name="undo" size={14} />}>{t('apply.undo')}</Button>
                         </span>

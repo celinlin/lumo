@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Logo } from '../components/brand/Logo';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import clsx from 'clsx';
@@ -26,24 +27,22 @@ function strength(pw: string) {
 function SidePanel() {
   const { t } = useI18n();
   return (
-    <aside className="relative hidden overflow-hidden bg-plum text-on-plum lg:flex lg:flex-col lg:justify-between lg:p-12">
-      <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2 font-wordmark text-[28px] leading-none text-on-plum">
-        <AgentMark state="idle" size={32} label="" />
-        {BRAND.name.toUpperCase()}
+    <aside className="relative hidden overflow-hidden bg-noir text-blanc-casse dark:bg-grey-800 lg:flex lg:flex-col lg:justify-between lg:p-16">
+      <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2 text-blanc-casse">
+        <Logo height={26} />
       </Link>
-      <div className="relative mx-auto my-8 grid place-items-center" aria-hidden>
-        <div className="absolute h-[300px] w-[300px] rounded-full bg-bg/[0.07]" />
+      <div className="relative my-8" aria-hidden>
         <Mascot pose="wave" size={240} />
       </div>
       <div className="relative z-10">
-        <h2 className="font-display text-[46px] font-extrabold leading-[0.98] tracking-[-0.005em]">
-          {t('auth.sideTitleA')}<br /><span className="font-serif font-medium italic text-butter">{t('auth.sideTitleB')}</span>
+        <h2 className="t-h1">
+          {t('auth.sideTitleA')}<br /><span className="text-grey-400">{t('auth.sideTitleB')}</span>
         </h2>
-        <p className="mt-4 max-w-sm text-[15.5px] leading-relaxed opacity-80">{t('auth.sideBody')}</p>
-        <ul className="mt-8 space-y-0 border-t border-on-plum/15">
+        <p className="t-body mt-5 max-w-sm text-grey-400">{t('auth.sideBody')}</p>
+        <ul className="mt-10 space-y-0 border-t border-grey-700">
           {[1, 2, 3].map((n) => (
-            <li key={n} className="flex items-center gap-4 border-b border-on-plum/15 py-3 text-[14.5px] font-semibold">
-              <span className="font-display text-[13px] font-extrabold tabular text-butter">{String(n).padStart(2, '0')}</span>
+            <li key={n} className="flex items-center gap-4 border-b border-grey-700 py-3.5 text-[15px] font-medium">
+              <span className="text-[13px] font-medium tabular text-grey-400">{String(n).padStart(2, '0')}</span>
               {t(`auth.side${n}`)}
             </li>
           ))}
@@ -58,10 +57,10 @@ function ProviderButton({ label, enabled, icon }: { label: string; enabled: bool
   return (
     <button
       type="button" disabled={!enabled} aria-disabled={!enabled} title={enabled ? undefined : t('auth.soon')}
-      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink/20 bg-surface text-[14.5px] font-semibold transition hover:border-ink/45 disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[4px] border border-line-strong bg-surface text-[15px] font-medium transition hover:border-ink disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon} {label}
-      {!enabled && <span className="rounded-full bg-ink/[0.07] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">{t('auth.soonShort')}</span>}
+      {!enabled && <span className="rounded-[4px] bg-ink/[0.07] px-2 py-0.5 text-[12px] font-semibold tracking-[0.005em] text-muted">{t('auth.soonShort')}</span>}
     </button>
   );
 }
@@ -143,18 +142,18 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       <main className="flex flex-col px-4 pb-10 pt-5 sm:px-8 lg:px-16 lg:pt-10">
         <div className="flex items-center justify-between lg:justify-end">
           <Link to="/" className="lg:hidden"><Wordmark /></Link>
-          <Link to="/" className="hidden items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink lg:inline-flex"><Icon name="arrowLeft" size={16} /> {t('auth.back')}</Link>
+          <Link to="/" className="hidden items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink lg:inline-flex"><Icon name="arrowLeft" size={16} /> {t('auth.back')}</Link>
         </div>
         <motion.div key={mode} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }} className="mx-auto my-auto w-full max-w-[420px] py-10">
           <div className="mb-5 lg:hidden"><Mascot pose="wave" size={92} /></div>
           <h1 className="display-xl text-[42px] sm:text-[52px]">{isSignup ? t('auth.signupTitle') : t('auth.loginTitle')}</h1>
-          <p className="mt-3 text-[15.5px] text-muted">{isSignup ? t('auth.signupSub') : t('auth.loginSub')}</p>
+          <p className="mt-3 text-[16px] text-muted">{isSignup ? t('auth.signupSub') : t('auth.loginSub')}</p>
 
           <div className="mt-8 grid gap-2.5 sm:grid-cols-2">
             <ProviderButton label="Google" enabled={!!providers?.google.enabled} icon={GoogleIcon} />
             <ProviderButton label="Apple" enabled={!!providers?.apple.enabled} icon={AppleIcon} />
           </div>
-          <div className="my-6 flex items-center gap-3 text-[12px] font-semibold uppercase tracking-widest text-muted">
+          <div className="my-6 flex items-center gap-3 text-[12px] font-semibold tracking-[0.005em] text-muted">
             <span className="h-px flex-1 bg-ink/15" />{t('auth.or')}<span className="h-px flex-1 bg-ink/15" />
           </div>
 
@@ -164,40 +163,40 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             <div>
               <div className="flex items-center justify-between">
                 <label htmlFor="pw" className="label">{t('auth.password')}</label>
-                <button type="button" onClick={() => setShowPw(!showPw)} className="relative mb-1.5 text-[12.5px] font-semibold text-accent-ink after:absolute after:-inset-x-2 after:-inset-y-3" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
+                <button type="button" onClick={() => setShowPw(!showPw)} className="relative mb-1.5 text-[13px] font-semibold text-accent-ink after:absolute after:-inset-x-2 after:-inset-y-3" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
               </div>
               <input id="pw" className="field" type={showPw ? 'text' : 'password'} autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={isSignup ? 8 : 1} aria-describedby={isSignup ? 'pw-hint' : undefined} />
               {isSignup && (
                 <div id="pw-hint" className="mt-2">
                   <div className="flex gap-1" aria-hidden>
-                    {[0, 1, 2].map((k) => <span key={k} className={clsx('h-1 flex-1 rounded-full transition-colors', password && k <= st ? (st === 0 ? 'bg-clay' : st === 1 ? 'bg-ochre' : 'bg-forest') : 'bg-ink/10')} />)}
+                    {[0, 1, 2].map((k) => <span key={k} className={clsx('h-1 flex-1 transition-colors', password && k <= st ? (st === 0 ? 'bg-danger' : st === 1 ? 'bg-warning' : 'bg-success') : 'bg-ink/10')} />)}
                   </div>
-                  <p className="mt-1.5 text-[12.5px] text-muted">{st === 0 ? t('auth.pwWeak') : st === 1 ? t('auth.pwOk') : t('auth.pwStrong')}</p>
+                  <p className="mt-1.5 text-[13px] text-muted">{st === 0 ? t('auth.pwWeak') : st === 1 ? t('auth.pwOk') : t('auth.pwStrong')}</p>
                 </div>
               )}
             </div>
             {isSignup && (
-              <label className="flex min-h-[56px] cursor-pointer items-start gap-2 rounded-[14px] border border-line bg-surface py-1.5 pl-1.5 pr-3.5">
+              <label className="flex min-h-[56px] cursor-pointer items-start gap-2 rounded-[12px] border border-line bg-surface py-1.5 pl-1.5 pr-3.5">
                 {/* 44×44 hit area around a 24px box */}
                 <span className="grid h-11 w-11 shrink-0 place-items-center">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 cursor-pointer accent-[rgb(var(--accent))]" required aria-describedby="consent-note" />
                 </span>
                 <span className="pt-2.5 text-[14px] leading-snug">
                   {t('auth.consent')}
-                  <span id="consent-note" className="mt-1 block text-[12.5px] text-muted">{t('auth.consentNote')}</span>
+                  <span id="consent-note" className="mt-1 block text-[13px] text-muted">{t('auth.consentNote')}</span>
                 </span>
               </label>
             )}
-            {error && <p role="alert" className="rounded-[12px] border border-clay-ink/25 bg-clay/20 px-3.5 py-2.5 text-[13.5px] font-medium text-clay-ink">{error}</p>}
+            {error && <p role="alert" className="border-l-2 border-danger py-1.5 pl-3.5 text-[14px] font-medium text-danger">{error}</p>}
             <Button type="submit" size="lg" full loading={loading === 'form'} disabled={!!loading || !email || !password || (isSignup && (!name || password.length < 8))}>
               {isSignup ? t('auth.submitSignup') : t('auth.submitLogin')}
             </Button>
           </form>
 
           {providers?.demo && (
-            <div className="mt-5 rounded-[16px] border border-dashed border-ink/25 p-4">
+            <div className="mt-5 rounded-[12px] border border-dashed border-ink/25 p-4">
               <Button variant="lime" full onClick={demo} loading={loading === 'demo'} disabled={!!loading}>{t('auth.demo')}</Button>
-              <p className="mt-2.5 text-center text-[12.5px] leading-snug text-muted">{t('auth.demoNote')}</p>
+              <p className="mt-2.5 text-center text-[13px] leading-snug text-muted">{t('auth.demoNote')}</p>
             </div>
           )}
 

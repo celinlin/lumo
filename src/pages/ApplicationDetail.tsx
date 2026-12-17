@@ -92,15 +92,15 @@ export default function ApplicationDetail() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 md:pt-8 lg:px-10">
-      <Link to="/app/apply" className="mb-6 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={16} />{t('apply.back')}</Link>
+      <Link to="/app/apply" className="mb-6 inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={16} />{t('apply.back')}</Link>
 
       {/* ── Header: what, where, how it goes out ── */}
       <header className="grid gap-5 border-b-2 border-ink pb-6 md:grid-cols-[1fr_auto] md:items-end">
         <div className="flex items-start gap-4">
-          <CompanyLogo name={company} url={a.job.company.logoUrl} size={52} className="mt-1 rounded-[16px]" />
+          <CompanyLogo name={company} url={a.job.company.logoUrl} size={52} className="mt-1 rounded-[12px]" />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{company}{a.job.isDemo ? ` · ${t('apply.demoOffer')}` : ''}</p>
-            <h1 className="mt-1 font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.005em] md:text-[44px]">{a.job.title}</h1>
+            <p className="text-[12px] font-semibold tracking-[0.005em] text-muted">{company}{a.job.isDemo ? ` · ${t('apply.demoOffer')}` : ''}</p>
+            <h1 className="mt-1 font-display text-[28px] font-medium leading-[1.02] tracking-[-0.005em] md:text-[44px]">{a.job.title}</h1>
             <p className="mt-2 text-[14px] text-muted">
               {[a.job.location, a.job.publishedAt ? t('apply.published', { when: relTime(a.job.publishedAt, locale) }) : null, a.fit?.tier.label || null].filter(Boolean).join(' · ')}
             </p>
@@ -113,11 +113,11 @@ export default function ApplicationDetail() {
       </header>
 
       {a.authorization.active && !hashMismatch && ['authorized', 'sending'].includes(a.status) && (
-        <p className="mt-5 flex items-center gap-3 rounded-[16px] bg-forest/10 px-4 py-3 text-[14px] font-medium text-forest"><Icon name="shield" size={18} />{t('apply.authorizedBanner')}</p>
+        <p className="mt-5 flex items-center gap-3 rounded-[12px] bg-forest/10 px-4 py-3 text-[14px] font-medium text-forest"><Icon name="shield" size={18} />{t('apply.authorizedBanner')}</p>
       )}
-      {hashMismatch && <p className="mt-5 flex items-center gap-3 rounded-[16px] bg-accent-tint px-4 py-3 text-[14px] font-medium text-accent-ink"><Icon name="info" size={18} />{t('apply.hashMismatch')}</p>}
+      {hashMismatch && <p className="mt-5 flex items-center gap-3 rounded-[12px] bg-accent-tint px-4 py-3 text-[14px] font-medium text-accent-ink"><Icon name="info" size={18} />{t('apply.hashMismatch')}</p>}
       {!hashMismatch && a.status === 'pending_review' && a.authorization.lastAuthorized?.revoked && a.authorization.lastAuthorized.hash !== a.dossierHash && (
-        <p className="mt-5 flex items-center gap-3 rounded-[16px] bg-accent-tint px-4 py-3 text-[14px] font-medium text-accent-ink"><Icon name="info" size={18} />{t('apply.lastAuthorizedRevoked')}</p>
+        <p className="mt-5 flex items-center gap-3 rounded-[12px] bg-accent-tint px-4 py-3 text-[14px] font-medium text-accent-ink"><Icon name="info" size={18} />{t('apply.lastAuthorizedRevoked')}</p>
       )}
 
       {/* ── Tabs ── */}
@@ -126,8 +126,8 @@ export default function ApplicationDetail() {
           <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={clsx('relative flex h-11 shrink-0 items-center gap-1.5 px-3 text-[14px] font-semibold transition-colors', tab === x.k ? 'text-ink' : 'text-muted hover:text-ink')}>
             {x.label}
             {x.dot && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
-            {x.n ? <span className="rounded-full bg-accent-tint px-1.5 text-[11px] font-bold text-accent-ink tabular">{x.n}</span> : null}
-            {tab === x.k && <motion.span layoutId="detail-tab" className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-accent" />}
+            {x.n ? <span className="rounded-full bg-accent-tint px-1.5 text-[12px] font-semibold text-accent-ink tabular">{x.n}</span> : null}
+            {tab === x.k && <motion.span layoutId="detail-tab" className="absolute inset-x-2 -bottom-px h-[2px] bg-accent" />}
           </button>
         ))}
       </nav>
@@ -135,10 +135,10 @@ export default function ApplicationDetail() {
 
       <motion.div key={tab} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="py-7">
         {a.status === 'preparing' ? (
-          <div className="flex flex-col items-center py-10 text-center">
+          <div className="flex flex-col items-start py-10 text-left">
             <Mascot pose="write" size={170} />
-            <h2 className="mt-4 font-display text-[26px] font-extrabold tracking-tight">{t('apply.preparingTitle')}</h2>
-            <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">{t('apply.preparingBody', { company })}</p>
+            <h2 className="mt-4 font-display text-[28px] font-medium tracking-tight">{t('apply.preparingTitle')}</h2>
+            <p className="mt-2 max-w-md text-[16px] leading-relaxed text-muted">{t('apply.preparingBody', { company })}</p>
           </div>
         ) : tab === 'overview' ? (
           <Overview a={a} busy={busy} run={run} goTo={setTab} />
@@ -201,7 +201,7 @@ function ActionBar({ a, busy, run, onAuthorize }: { a: AppDetail; busy: boolean;
   } else if (a.status === 'authorized') {
     content = (
       <>
-        <span className="hidden flex-1 text-[13.5px] font-medium text-muted sm:block">{t('apply.authorizedShort')}</span>
+        <span className="hidden flex-1 text-[14px] font-medium text-muted sm:block">{t('apply.authorizedShort')}</span>
         <Button className="flex-1 sm:flex-none" variant="secondary" loading={busy} onClick={() => run(() => api.post(`/api/applications/${a.id}/revoke`), t('apply.revoked'))}>{t('apply.revoke')}</Button>
       </>
     );
@@ -261,18 +261,18 @@ function ActionBar({ a, busy, run, onAuthorize }: { a: AppDetail; busy: boolean;
   if (!content && extra.length <= 1) return null;
   return (
     <>
-      <div className="mx-auto flex max-w-3xl items-center gap-2 rounded-full border border-line/80 bg-surface/95 p-2 pl-3 shadow-lift backdrop-blur-xl">
+      <div className="mx-auto flex max-w-3xl items-center gap-2 rounded-[4px] border border-line-strong bg-surface p-2 pl-3">
         <Menu label={t('apply.more')} items={extra} />
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">{content}</div>
       </div>
       <Modal open={!!interviewId} onClose={() => setInterviewId(null)} title={t('apply.interviewCreated')} footer={<><Button variant="secondary" onClick={() => setInterviewId(null)}>{t('common.close')}</Button><Button onClick={() => nav(`/app/interviews/${interviewId}`)}>{t('apply.prepareInterview')}</Button></>}>
-        <div className="flex items-center gap-4"><Mascot pose="celebrate" size={96} /><p className="text-[14.5px] text-muted">{cleanCompany(a.job.company.name)} · {a.job.title}</p></div>
+        <div className="flex items-center gap-4"><Mascot pose="celebrate" size={96} /><p className="text-[14px] text-muted">{cleanCompany(a.job.company.name)} · {a.job.title}</p></div>
       </Modal>
       <Modal open={confirmRetry} onClose={() => setConfirmRetry(false)} title={t('apply.retryConfirmTitle')} footer={<><Button variant="secondary" onClick={() => setConfirmRetry(false)}>{t('common.cancel')}</Button><Button onClick={async () => { setConfirmRetry(false); await run(() => api.post(`/api/applications/${a.id}/retry`, { confirmNotReceived: true }), t('apply.retried')); }}>{t('apply.retryConfirmCta')}</Button></>}>
-        <p className="text-[14.5px] leading-relaxed text-muted">{t('apply.retryConfirmBody')}</p>
+        <p className="text-[14px] leading-relaxed text-muted">{t('apply.retryConfirmBody')}</p>
       </Modal>
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('apply.removeTitle')} footer={<><Button variant="secondary" onClick={() => setConfirmDelete(false)}>{t('common.cancel')}</Button><Button variant="danger" onClick={async () => { setConfirmDelete(false); await run(() => api.del(`/api/applications/${a.id}`), t('apply.removed')); nav('/app/apply'); }}>{t('apply.remove')}</Button></>}>
-        <p className="text-[14.5px] text-muted">{t('apply.removeBody', { company: cleanCompany(a.job.company.name) })}</p>
+        <p className="text-[14px] text-muted">{t('apply.removeBody', { company: cleanCompany(a.job.company.name) })}</p>
       </Modal>
     </>
   );
@@ -293,7 +293,7 @@ function Overview({ a, busy, run, goTo }: { a: AppDetail; busy: boolean; run: Ru
         )}
 
         <section>
-          <h2 className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.whatIChanged')}</h2>
+          <h2 className="font-display text-[20px] font-medium tracking-tight">{t('apply.whatIChanged')}</h2>
           {a.summary && <p className="mt-2 text-[16px] leading-snug">{a.summary}</p>}
           {kept.length ? (
             <>
@@ -302,7 +302,7 @@ function Overview({ a, busy, run, goTo }: { a: AppDetail; busy: boolean; run: Ru
                   <li key={c.id} className="py-3 text-[14px] leading-relaxed"><span className="font-semibold">{c.section}</span> — {c.reason}</li>
                 ))}
               </ul>
-              <button onClick={() => goTo('cv')} className="mt-3 text-[13.5px] font-semibold text-accent-ink hover:underline">{plural(t, kept.length, 'apply.seeChangesOne', 'apply.seeChangesMany')} →</button>
+              <button onClick={() => goTo('cv')} className="mt-3 text-[14px] font-semibold text-accent-ink hover:underline">{plural(t, kept.length, 'apply.seeChangesOne', 'apply.seeChangesMany')} →</button>
             </>
           ) : (
             <p className="mt-2 text-[14px] text-muted">{t('apply.noChanges')}</p>
@@ -311,26 +311,26 @@ function Overview({ a, busy, run, goTo }: { a: AppDetail; busy: boolean; run: Ru
 
         {a.match && (
           <section>
-            <h2 className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.whyThis')}</h2>
-            <p className="mt-2 text-[15px] leading-relaxed">{a.match.explanation}</p>
+            <h2 className="font-display text-[20px] font-medium tracking-tight">{t('apply.whyThis')}</h2>
+            <p className="mt-2 text-[16px] leading-relaxed">{a.match.explanation}</p>
             {(a.match.strengths.length > 0 || a.match.gaps.length > 0) && (
               <div className="mt-4 grid gap-5 sm:grid-cols-2">
                 {a.match.strengths.length > 0 && (
-                  <div><p className="eyebrow mb-2">{t('apply.strengths')}</p><ul className="space-y-1.5 text-[13.5px]">{a.match.strengths.map((s) => <li key={s} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-forest" />{s}</li>)}</ul></div>
+                  <div><p className="eyebrow mb-2">{t('apply.strengths')}</p><ul className="space-y-1.5 text-[14px]">{a.match.strengths.map((s) => <li key={s} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-forest" />{s}</li>)}</ul></div>
                 )}
                 {a.match.gaps.length > 0 && (
-                  <div><p className="eyebrow mb-2">{t('apply.gaps')}</p><ul className="space-y-1.5 text-[13.5px]">{a.match.gaps.map((s) => <li key={s} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />{s}</li>)}</ul></div>
+                  <div><p className="eyebrow mb-2">{t('apply.gaps')}</p><ul className="space-y-1.5 text-[14px]">{a.match.gaps.map((s) => <li key={s} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink/30" />{s}</li>)}</ul></div>
                 )}
               </div>
             )}
             <button onClick={() => setShowDetail((v) => !v)} aria-expanded={showDetail} className="mt-4 text-[13px] font-semibold text-muted hover:text-ink">{showDetail ? t('apply.hideDetail') : t('apply.showDetail')}</button>
             {showDetail && (
-              <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-[13.5px]">
+              <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-[14px]">
                 {a.match.breakdown.map((b) => (
                   <div key={b.key} className="grid grid-cols-[120px_88px_1fr] items-baseline gap-3 py-2">
                     <dt className="font-medium">{b.label}</dt>
                     {/* qualitative, never a fake-precise number */}
-                    <dd className="text-[12.5px] font-semibold">{t(b.score >= 0.75 ? 'apply.critStrong' : b.score >= 0.45 ? 'apply.critPartial' : 'apply.critCheck')}</dd>
+                    <dd className="text-[13px] font-semibold">{t(b.score >= 0.75 ? 'apply.critStrong' : b.score >= 0.45 ? 'apply.critPartial' : 'apply.critCheck')}</dd>
                     <dd className="truncate text-muted">{b.note}</dd>
                   </div>
                 ))}
@@ -342,16 +342,16 @@ function Overview({ a, busy, run, goTo }: { a: AppDetail; busy: boolean; run: Ru
       </div>
 
       <aside className="space-y-8">
-        <section className="rounded-[22px] bg-raised/70 p-5">
+        <section className="rounded-[12px] bg-raised/70 p-5">
           <p className="eyebrow mb-2">{t('apply.destination')}</p>
           <Destination a={a} className="!text-[14px]" />
           <p className="mt-1 truncate text-[13px] text-muted">→ {destination(a.officialUrl)}</p>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-ink/80">{a.channel === 'assisted' ? a.channelReason : t(`apply.channelHelp_${a.channel}`)}</p>
-          <a href={a.officialUrl} target="_blank" rel="noopener noreferrer" className="link mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold">{t('apply.officialLink')} <Icon name="external" size={14} /></a>
+          <p className="mt-3 text-[14px] leading-relaxed text-ink/80">{a.channel === 'assisted' ? a.channelReason : t(`apply.channelHelp_${a.channel}`)}</p>
+          <a href={a.officialUrl} target="_blank" rel="noopener noreferrer" className="link mt-3 inline-flex items-center gap-1 text-[14px] font-semibold">{t('apply.officialLink')} <Icon name="external" size={14} /></a>
         </section>
         {a.quality && (
           <section>
-            <h2 className="mb-1 flex items-center gap-2 font-display text-[18px] font-extrabold tracking-tight">
+            <h2 className="mb-1 flex items-center gap-2 font-display text-[18px] font-medium tracking-tight">
               {t('apply.quality')}
               <span className={clsx('text-[13px] font-semibold', a.quality.ok ? 'text-forest' : 'text-accent-ink')}>{a.quality.ok ? t('apply.qcOk') : t('apply.qcWarn')}</span>
             </h2>
@@ -369,14 +369,14 @@ function MissingForm({ a, busy, run }: { a: AppDetail; busy: boolean; run: RunFn
   const [remember, setRemember] = useState<Record<string, boolean>>(() => Object.fromEntries(a.missing.map((m) => [m.key, true])));
   const filled = a.missing.filter((m) => vals[m.key]?.trim());
   return (
-    <section className="rounded-[22px] bg-accent-tint/70 p-5 md:p-6">
+    <section className="rounded-[12px] bg-accent-tint/70 p-5 md:p-6">
       <MascotSays pose="wait" size={64}>{plural(t, a.missing.length, 'apply.missingTitleOne', 'apply.missingTitle')}</MascotSays>
       <div className="mt-4 space-y-4">
         {a.missing.map((m) => (
           <div key={m.key}>
             <label htmlFor={`m-${m.key}`} className="label">{needText(t, m).replace(/^./, (c) => c.toUpperCase())}</label>
             <textarea id={`m-${m.key}`} rows={2} className="field resize-y" placeholder={t('apply.answerPlaceholder')} value={vals[m.key] || ''} onChange={(e) => setVals((v) => ({ ...v, [m.key]: e.target.value }))} />
-            <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
+            <label className="mt-2 flex items-center gap-2 text-[13px] text-muted">
               <Toggle checked={!!remember[m.key]} onChange={(v) => setRemember((r) => ({ ...r, [m.key]: v }))} label={t('apply.remember')} />
               {t('apply.remember')}
             </label>
@@ -405,7 +405,7 @@ function CvTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; run: R
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-extrabold tracking-tight">{t('apply.cvTitle')}</h2>
+          <h2 className="font-display text-[22px] font-medium tracking-tight">{t('apply.cvTitle')}</h2>
           <p className="mt-1 max-w-xl text-[14px] text-muted">{t('apply.cvIntro')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -414,22 +414,22 @@ function CvTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; run: R
         </div>
       </div>
 
-      {a.summary && <p className="max-w-3xl text-[15px] leading-snug">{a.summary}</p>}
+      {a.summary && <p className="max-w-3xl text-[16px] leading-snug">{a.summary}</p>}
       {mode === 'changes' && (
-        <div className="mx-auto max-w-3xl rounded-[18px] bg-surface p-4 ring-1 ring-line/80 sm:p-5">
+        <div className="mx-auto max-w-3xl rounded-[12px] bg-surface p-4 ring-1 ring-line/80 sm:p-5">
           <CvDiff before={before} after={a.cv.resolved} onSave={editable ? (next) => run(() => api.put(`/api/applications/${a.id}/cv`, { content: next }), t('apply.cvSaved')) : undefined} />
         </div>
       )}
       <div className={clsx('grid gap-6', mode === 'both' && 'md:grid-cols-2', mode === 'changes' && 'hidden')}>
         {(mode === 'before' || mode === 'both') && (
           <figure className="min-w-0">
-            <figcaption className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.beforeCaption')}</figcaption>
+            <figcaption className="mb-2 text-[12px] font-semibold tracking-[0.005em] text-muted">{t('apply.beforeCaption')}</figcaption>
             <CvPreview content={before} settings={doc.settings} label={t('apply.beforeCaption')} />
           </figure>
         )}
         {(mode === 'after' || mode === 'both') && (
           <figure className="min-w-0">
-            <figcaption className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
+            <figcaption className="mb-2 flex items-center gap-2 text-[12px] font-semibold tracking-[0.005em] text-accent-ink">
               {t('apply.afterCaption')}<span className="inline-block h-2.5 w-4 rounded-sm bg-[#FBE3CF]" aria-hidden /><span className="normal-case tracking-normal text-muted">{t('apply.highlightLegend')}</span>
             </figcaption>
             <CvPreview content={a.cv.resolved} settings={doc.settings} highlight={hl} label={t('apply.afterCaption')} />
@@ -438,7 +438,7 @@ function CvTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; run: R
       </div>
 
       <section className="mx-auto max-w-3xl">
-        <h3 className="mb-3 font-display text-[18px] font-extrabold tracking-tight">{plural(t, changes.length, 'apply.changesTitleOne', 'apply.changesTitle')}</h3>
+        <h3 className="mb-3 font-display text-[18px] font-medium tracking-tight">{plural(t, changes.length, 'apply.changesTitleOne', 'apply.changesTitle')}</h3>
         <ChangeList
           changes={changes}
           busy={busy}
@@ -446,7 +446,7 @@ function CvTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; run: R
           onDecide={(changeId, status) => run(() => api.post(`/api/applications/${a.id}/changes`, { changeId, status }))}
           onBulk={(status) => run(() => api.post(`/api/applications/${a.id}/changes/bulk`, { status }))}
         />
-        <p className="mt-3 text-[12.5px] text-muted">{t('apply.masterSafe')}</p>
+        <p className="mt-3 text-[13px] text-muted">{t('apply.masterSafe')}</p>
       </section>
     </div>
   );
@@ -475,8 +475,8 @@ function LetterTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; ru
       <div>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-[22px] font-extrabold tracking-tight">{t('apply.letterTitle')}</h2>
-            <p className="mt-0.5 font-serif text-[15px] italic text-muted">{t('apply.letterFor', { company })}</p>
+            <h2 className="font-display text-[22px] font-medium tracking-tight">{t('apply.letterTitle')}</h2>
+            <p className="mt-0.5 font-serif text-[16px] italic text-muted">{t('apply.letterFor', { company })}</p>
           </div>
           <Segmented size="sm" label={t('apply.letterTitle')} value={mode} onChange={setMode} options={[{ value: 'edit', label: t('common.edit') }, { value: 'preview', label: t('apply.preview') }]} />
         </div>
@@ -484,7 +484,7 @@ function LetterTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; ru
           <>
             <Textarea aria-label={t('apply.letterTitle')} value={text} onChange={(e) => setText(e.target.value)} readOnly={!editable} className="[&_textarea]:min-h-[460px] [&_textarea]:bg-[#FFFDF8] [&_textarea]:font-[450] [&_textarea]:leading-[1.75]" />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className={clsx('text-[12.5px] tabular', words < 180 || words > 300 ? 'text-accent-ink' : 'text-muted')}>{t('apply.words', { n: words })}</span>
+              <span className={clsx('text-[13px] tabular', words < 180 || words > 300 ? 'text-accent-ink' : 'text-muted')}>{t('apply.words', { n: words })}</span>
               {editable && (
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => run(() => api.del(`/api/applications/${a.id}/letter`))} disabled={busy}>{t('apply.letterRemove')}</Button>
@@ -492,7 +492,7 @@ function LetterTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; ru
                 </div>
               )}
             </div>
-            {editable && <p className="mt-2 text-[12.5px] text-muted">{t('apply.letterLearns')}</p>}
+            {editable && <p className="mt-2 text-[13px] text-muted">{t('apply.letterLearns')}</p>}
           </>
         ) : (
           <LetterPreview text={text} name={a.cv?.resolved.header.name || ''} contact={[a.cv?.resolved.header.email, a.cv?.resolved.header.phone].filter(Boolean).join(' · ')} />
@@ -502,7 +502,7 @@ function LetterTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; ru
         {a.research?.missions?.length ? (
           <section>
             <p className="eyebrow mb-2">{t('apply.letterUses')}</p>
-            <ul className="space-y-2 text-[13.5px] leading-relaxed">{a.research.missions.slice(0, 2).map((m, i) => <li key={i} className="border-l-2 border-accent pl-3">{m}</li>)}</ul>
+            <ul className="space-y-2 text-[14px] leading-relaxed">{a.research.missions.slice(0, 2).map((m, i) => <li key={i} className="border-l-2 border-accent pl-3">{m}</li>)}</ul>
           </section>
         ) : null}
         {a.research?.facts?.length ? (
@@ -532,24 +532,24 @@ function AnswersTab({ a, busy, run, editable }: { a: AppDetail; busy: boolean; r
   const dirty = a.answers.filter((x) => (x.answer || '') !== (vals[x.key] || '') || remember[x.key]);
   return (
     <div className="max-w-3xl">
-      <h2 className="font-display text-[22px] font-extrabold tracking-tight">{t('apply.answersTitle')}</h2>
+      <h2 className="font-display text-[22px] font-medium tracking-tight">{t('apply.answersTitle')}</h2>
       <p className="mb-5 mt-1 text-[14px] text-muted">{t('apply.answersIntro')}</p>
       {a.answers.some((x) => x.source === 'consent' && classifyCheckbox(x.question).legal) && (
-        <p className="mb-5 border-l-2 border-cherry pl-3 text-[13.5px]">{t('apply.legalIntro')}</p>
+        <p className="mb-5 border-l-2 border-cherry pl-3 text-[14px]">{t('apply.legalIntro')}</p>
       )}
       <ul className="divide-y divide-line/70 border-y border-line/70">
         {a.answers.map((x) => (
           <li key={x.key} className="py-5">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <label htmlFor={`ans-${x.key}`} className="text-[15px] font-semibold">{x.question}{x.required && <span className="text-accent-ink"> *</span>}</label>
+              <label htmlFor={`ans-${x.key}`} className="text-[16px] font-semibold">{x.question}{x.required && <span className="text-accent-ink"> *</span>}</label>
               <span className="flex items-center gap-2 text-[12px] font-medium text-muted">
-                {x.source === 'consent' && classifyCheckbox(x.question).legal && <span className="rounded-full bg-cherry/15 px-2 py-0.5 font-semibold text-cherry">{t('apply.legalBadge')}</span>}
+                {x.source === 'consent' && classifyCheckbox(x.question).legal && <span className="rounded-[4px] bg-cherry/15 px-2 py-0.5 font-semibold text-cherry">{t('apply.legalBadge')}</span>}
                 {t(`apply.source_${x.source}`)}
               </span>
             </div>
             <textarea id={`ans-${x.key}`} rows={x.key.startsWith('why') || x.key === 'relevant_experience' ? 4 : 2} readOnly={!editable} className={clsx('field resize-y', x.required && !vals[x.key] && '!border-accent')} placeholder={t('apply.answerPlaceholder')} value={vals[x.key] || ''} onChange={(e) => setVals((v) => ({ ...v, [x.key]: e.target.value }))} />
             {editable && (
-              <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
+              <label className="mt-2 flex items-center gap-2 text-[13px] text-muted">
                 <Toggle checked={!!remember[x.key]} onChange={(v) => setRemember((r) => ({ ...r, [x.key]: v }))} label={t('apply.remember')} />
                 {t('apply.remember')}
               </label>
@@ -581,34 +581,34 @@ function CompanyTab({ a }: { a: AppDetail }) {
   return (
     <div className="grid gap-10 [&>*]:min-w-0 lg:grid-cols-2">
       <section>
-        <h2 className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.companyVerified')}</h2>
+        <h2 className="font-display text-[20px] font-medium tracking-tight">{t('apply.companyVerified')}</h2>
         <p className="mb-4 text-[13px] text-muted">{t('apply.companyVerifiedIntro')}</p>
         {r.facts.length ? (
           <ul className="space-y-5">
             {r.facts.map((f, i) => (
               <li key={i} className="border-l-2 border-ink pl-4">
-                <p className="font-serif text-[19px] leading-snug">« {f.text} »</p>
+                <p className="font-serif text-[20px] leading-snug">« {f.text} »</p>
                 <p className="mt-1 text-[12px] text-muted">{f.url && /^https?:/.test(f.url) ? <a className="link" href={f.url} target="_blank" rel="noopener noreferrer">{f.source}</a> : f.source}</p>
               </li>
             ))}
           </ul>
         ) : <p className="text-[14px] text-muted">{t('apply.noFacts')}</p>}
       </section>
-      <section className="rounded-[22px] bg-raised/70 p-5 md:p-6">
+      <section className="rounded-[12px] bg-raised/70 p-5 md:p-6">
         <div className="mb-4 flex items-center gap-3">
           <Mascot pose="analyze" size={52} />
           <div>
-            <h2 className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.companyInterpretation')}</h2>
-            <p className="text-[12.5px] text-muted">{t('apply.companyInterpretationIntro')}</p>
+            <h2 className="font-display text-[20px] font-medium tracking-tight">{t('apply.companyInterpretation')}</h2>
+            <p className="text-[13px] text-muted">{t('apply.companyInterpretationIntro')}</p>
           </div>
         </div>
-        <p className="mb-5 text-[14.5px] leading-relaxed">{r.summary}</p>
+        <p className="mb-5 text-[14px] leading-relaxed">{r.summary}</p>
         <div className="space-y-5">
           <List title={t('apply.missions')} items={r.missions} />
           <List title={t('apply.mustHaves')} items={r.mustHaves} />
           <List title={t('apply.niceToHaves')} items={r.niceToHaves} />
           {r.vocabulary.length > 0 && (
-            <div><p className="eyebrow mb-2">{t('apply.vocabulary')}</p><p className="text-[13.5px] text-ink/80">{r.vocabulary.join(' · ')}</p></div>
+            <div><p className="eyebrow mb-2">{t('apply.vocabulary')}</p><p className="text-[14px] text-ink/80">{r.vocabulary.join(' · ')}</p></div>
           )}
         </div>
       </section>
@@ -622,7 +622,7 @@ function Timeline({ a }: { a: AppDetail }) {
   const evs = [...a.events].reverse();
   return (
     <div className="max-w-2xl">
-      <h2 className="mb-5 font-display text-[22px] font-extrabold tracking-tight">{t('apply.timelineTitle')}</h2>
+      <h2 className="mb-5 font-display text-[22px] font-medium tracking-tight">{t('apply.timelineTitle')}</h2>
       <ol className="relative space-y-5 border-l-2 border-line pl-6">
         {evs.map((e) => (
           <li key={e.id} className="relative">
@@ -647,8 +647,8 @@ function SentTab({ a }: { a: AppDetail }) {
         <div className="mb-5 flex items-center gap-3">
           <Mascot pose="send" size={64} />
           <div>
-            <h2 className="font-display text-[22px] font-extrabold tracking-tight">{t('apply.sentTitle')}</h2>
-            {s.reference && <p className="text-[13.5px] text-muted">{t('apply.reference')} <span className="font-mono font-semibold text-ink">{s.reference}</span></p>}
+            <h2 className="font-display text-[22px] font-medium tracking-tight">{t('apply.sentTitle')}</h2>
+            {s.reference && <p className="text-[14px] text-muted">{t('apply.reference')} <span className=" font-semibold text-ink">{s.reference}</span></p>}
           </div>
         </div>
         <dl className="grid grid-cols-[100px_1fr] gap-x-4 gap-y-3 border-y border-line/70 py-4 text-[14px]">
@@ -661,25 +661,25 @@ function SentTab({ a }: { a: AppDetail }) {
           {s.letterUrl && <a href={s.letterUrl} target="_blank" rel="noopener noreferrer" className="chip"><Icon name="file" size={15} />{t('apply.sentLetter')}</a>}
         </div>
         {s.manifest.personalData?.length > 0 && (
-          <div className="mt-6"><p className="eyebrow mb-2">{t('apply.personalData')}</p><p className="text-[13.5px]">{s.manifest.personalData.join(', ')}</p></div>
+          <div className="mt-6"><p className="eyebrow mb-2">{t('apply.personalData')}</p><p className="text-[14px]">{s.manifest.personalData.join(', ')}</p></div>
         )}
         {(s.manifest.agreed?.length ?? 0) > 0 && (
           <div className="mt-6">
             <p className="eyebrow mb-2">{t('apply.agreedTitle')}</p>
-            <ul className="space-y-1.5 text-[13.5px]">{s.manifest.agreed!.map((x, i) => <li key={i}>{x.label}{x.legal && <span className="font-semibold text-cherry"> {t('apply.legalMark')}</span>}</li>)}</ul>
+            <ul className="space-y-1.5 text-[14px]">{s.manifest.agreed!.map((x, i) => <li key={i}>{x.label}{x.legal && <span className="font-semibold text-cherry"> {t('apply.legalMark')}</span>}</li>)}</ul>
           </div>
         )}
         {s.manifest.answers?.length > 0 && (
           <div className="mt-6">
             <p className="eyebrow mb-2">{t('apply.sentAnswers')}</p>
-            <dl className="space-y-3 text-[13.5px]">{s.manifest.answers.map((x, i) => <div key={i}><dt className="font-semibold">{x.question}</dt><dd className="mt-0.5 whitespace-pre-line text-ink/80">{x.answer}</dd></div>)}</dl>
+            <dl className="space-y-3 text-[14px]">{s.manifest.answers.map((x, i) => <div key={i}><dt className="font-semibold">{x.question}</dt><dd className="mt-0.5 whitespace-pre-line text-ink/80">{x.answer}</dd></div>)}</dl>
           </div>
         )}
       </section>
       {s.proofUrl && (
         <section>
           <p className="eyebrow mb-2">{t('apply.proof')}</p>
-          <a href={s.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[18px] ring-1 ring-line"><img src={s.proofUrl} alt={t('apply.proof')} className="max-h-[560px] w-full object-cover object-top" /></a>
+          <a href={s.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[12px] ring-1 ring-line"><img src={s.proofUrl} alt={t('apply.proof')} className="max-h-[560px] w-full object-cover object-top" /></a>
           <p className="mt-2 text-[12px] text-muted">{t('apply.proofNote')}</p>
         </section>
       )}

@@ -24,9 +24,9 @@ export function LumoSays({ pose = 'idle', size = 84, children, className, tone =
           transition={{ duration: 0.25 }}
           aria-live="polite"
           className={clsx(
-            'relative mb-3 max-w-[30ch] rounded-[18px] px-4 py-3 text-[15px] font-medium leading-snug',
+            'relative mb-3 max-w-[30ch] rounded-[12px] px-4 py-3 text-[16px] font-medium leading-snug',
             tone === 'paper' ? 'border border-line bg-surface text-ink' : 'bg-on-cherry/10 text-on-cherry ring-1 ring-on-cherry/15',
-            align === 'center' ? 'mb-0 mt-1' : 'rounded-bl-[6px]',
+            align === 'center' ? 'mb-0 mt-1' : 'rounded-bl-[4px]',
           )}
         >
           {children}
@@ -47,7 +47,7 @@ export function SectionHead({ n, title, action, id, kicker }: { n?: string; titl
             {kicker}
           </p>
         )}
-        <h2 id={id} className="t-h2">{title}</h2>
+        <h2 id={id} className="t-h3">{title}</h2>
       </div>
       {action}
     </div>
@@ -57,7 +57,7 @@ export function SectionHead({ n, title, action, id, kicker }: { n?: string; titl
 /** Quiet text action used in section headers ("Modifier", "Ajouter"). */
 export function TextAction({ icon = 'edit', children, onClick }: { icon?: string; children: ReactNode; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold text-accent-ink transition-colors hover:bg-accent-tint">
+    <button onClick={onClick} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[4px] px-3 text-[14px] font-semibold text-accent-ink transition-colors hover:bg-accent-tint">
       <Icon name={icon} size={15} /> {children}
     </button>
   );

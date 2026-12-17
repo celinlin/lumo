@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Logo } from './brand/Logo';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
@@ -9,6 +10,7 @@ import { prefetchProps, prefetchRoute } from '@/lib/prefetch';
 import { Icon } from './Icon';
 import { AgentMark } from './Agent';
 import { BRAND } from '@shared/brand';
+import { Kicker } from './ui';
 
 /**
  * Exactly four spaces: Découvrir · Candidatures · Lumo · Profil.
@@ -27,7 +29,8 @@ const NAV: { to: string; key: string; icon: string; count?: CountKey; match: str
 function Count({ n, className }: { n?: number; className?: string }) {
   if (!n) return null;
   return (
-    <span className={clsx('grid h-[18px] min-w-[18px] place-items-center rounded-[6px] bg-accent px-1 font-mono text-[10.5px] leading-none text-on-accent tabular', className)} aria-hidden>
+    // A count is a point with a number in it: vermillon disc, noir figure (4.93:1).
+    <span className={clsx('grid h-[18px] min-w-[18px] place-items-center rounded-full bg-vermillon px-1 text-[12px] font-medium leading-none text-noir tabular', className)} aria-hidden>
       {n > 99 ? '99+' : n}
     </span>
   );
@@ -36,9 +39,9 @@ function Count({ n, className }: { n?: number; className?: string }) {
 /** The wordmark + Lumo's mark. Brand name always comes from shared/brand.ts. */
 export function Wordmark({ className, mark = true }: { className?: string; mark?: boolean }) {
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 font-wordmark text-[26px] leading-none tracking-[-0.01em] text-ink', className)}>
+    <span className={clsx('inline-flex items-center gap-2 text-ink', className)}>
       {mark && <AgentMark state="idle" size={30} label="" />}
-      <span className="-mt-0.5">{BRAND.name.toUpperCase()}</span>
+      <Logo height={22} />
     </span>
   );
 }
@@ -89,14 +92,14 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[10px] focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">{t('common.skipToContent')}</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[4px] focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">{t('common.skipToContent')}</a>
 
       {/* ── Desktop sidebar ── */}
       <aside className={clsx('fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-bg transition-[width] duration-280 ease-out md:flex', collapsed ? 'w-[76px]' : 'w-[220px]')}>
         <div className={clsx('flex h-[68px] items-center', collapsed ? 'justify-center' : 'justify-between pl-5 pr-2')}>
           <Link to="/app/lumo" aria-label={BRAND.name}>{collapsed ? <AgentMark state="idle" size={32} label="" /> : <Wordmark className="text-[24px]" />}</Link>
           {!collapsed && (
-            <button onClick={toggle} aria-label={t('common.collapse')} className="grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-ink/[0.06] hover:text-ink">
+            <button onClick={toggle} aria-label={t('common.collapse')} className="grid h-10 w-10 place-items-center rounded-[4px] text-muted hover:bg-ink/[0.06] hover:text-ink">
               <Icon name="sidebar" size={17} />
             </button>
           )}
@@ -113,9 +116,10 @@ export function AppShell() {
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={collapsed ? label(n) : undefined}
                 title={collapsed ? t(`common.${n.key}`) : undefined}
-                className={clsx('group relative flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] transition-colors duration-120', isActive ? 'bg-raised/70 font-semibold text-ink' : 'font-medium text-ink/65 hover:bg-ink/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
+                className={clsx('group relative flex h-11 items-center gap-3 rounded-[4px] px-3 text-[16px] font-medium transition-colors duration-120', isActive ? 'bg-raised text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
               >
-                {isActive && <motion.span layoutId="nav-tick" className="absolute -left-3 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-paprika" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+                {/* Active selection = the point (charter § 6). */}
+                {isActive && <motion.span layoutId="nav-tick" className={clsx('absolute h-1.5 w-1.5 rounded-full bg-vermillon', collapsed ? 'left-1.5 top-1/2 -mt-[3px]' : 'right-3 top-1/2 -mt-[3px]', n.count && counts[n.count] && !collapsed && 'hidden')} transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
                 <Icon name={n.icon} size={20} strokeWidth={isActive ? 2 : 1.7} />
                 {!collapsed && <span className="flex-1">{t(`common.${n.key}`)}</span>}
                 {n.count && <Count n={counts[n.count]} className={clsx(collapsed && 'absolute right-1.5 top-1')} />}
@@ -124,7 +128,7 @@ export function AppShell() {
           })}
           {isAdmin && (
             <NavLink to="/app/admin" title={collapsed ? t('common.admin') : undefined}
-              className={({ isActive }) => clsx('mt-6 flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors', isActive ? 'bg-raised/70 text-ink' : 'text-muted hover:text-ink', collapsed && 'justify-center px-0')}>
+              className={({ isActive }) => clsx('mt-6 flex h-10 items-center gap-3 rounded-[4px] px-3 text-[13px] font-medium transition-colors', isActive ? 'bg-raised text-ink' : 'text-muted hover:text-ink', collapsed && 'justify-center px-0')}>
               <Icon name="settings" size={17} />{!collapsed && t('common.admin')}
             </NavLink>
           )}
@@ -132,15 +136,15 @@ export function AppShell() {
 
         <div className="border-t border-line p-3">
           {collapsed ? (
-            <button onClick={toggle} aria-label={t('common.expand')} className="mx-auto grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-ink/[0.06] hover:text-ink">
+            <button onClick={toggle} aria-label={t('common.expand')} className="mx-auto grid h-10 w-10 place-items-center rounded-[4px] text-muted hover:bg-ink/[0.06] hover:text-ink">
               <Icon name="sidebar" size={17} />
             </button>
           ) : (
-            <Link to="/app/lumo" className="flex items-center gap-2.5 rounded-[12px] p-2 transition-colors hover:bg-ink/[0.04]">
+            <Link to="/app/lumo" className="flex items-center gap-2.5 rounded-[4px] p-2 transition-colors hover:bg-ink/[0.04]">
               <AgentMark state={agentState} size={32} label="" />
               <span className="min-w-0">
-                <span className="block font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{BRAND.agentName}</span>
-                <span className="block truncate text-[13.5px] font-medium">{agentText}</span>
+                <span className="block text-[12px] font-medium tracking-[0.005em] text-muted">{BRAND.agentName}</span>
+                <span className="block truncate text-[14px] font-medium leading-snug">{agentText}</span>
               </span>
             </Link>
           )}
@@ -157,7 +161,8 @@ export function AppShell() {
       </header>
 
       {me?.demoMode && (
-        <p className={clsx('border-y border-butter/60 bg-butter/35 px-4 py-1.5 text-center text-[12.5px] text-ink md:border-t-0', collapsed ? 'md:pl-[76px]' : 'md:pl-[220px]')}>
+        <p className={clsx('flex items-center gap-2 border-b border-line bg-raised px-5 py-2 text-[13px] text-ink md:px-8', collapsed ? 'md:ml-[76px]' : 'md:ml-[220px]')}>
+          <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--info))" strokeWidth="2" strokeLinecap="round" className="shrink-0"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5v.01" /></svg>
           {t('common.demoBanner')}
         </p>
       )}
@@ -169,15 +174,15 @@ export function AppShell() {
         </motion.div>
       </main>
 
-      {/* ── Mobile bottom bar — thumb zone, 4 items, solid oat (no glass) ── */}
+      {/* ── Mobile bottom bar — thumb zone, 4 items, solid ground (no glass), the point above the active item ── */}
       <nav aria-label={t('common.menu')} className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg md:hidden">
         <div className="mx-auto grid h-16 max-w-md grid-cols-4 px-2">
           {NAV.map((n) => {
             const isActive = activeKey === n.key;
             return (
               <NavLink key={n.to} to={n.to} {...prefetchProps(n.to)} aria-current={isActive ? 'page' : undefined} aria-label={label(n)}
-                className={clsx('relative flex flex-col items-center justify-center gap-1 text-[11.5px] transition-colors duration-120', isActive ? 'font-semibold text-ink' : 'font-medium text-ink/55')}>
-                {isActive && <motion.span layoutId="tab-tick" className="absolute top-0 h-[3px] w-8 rounded-b-full bg-paprika" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+                className={clsx('relative flex flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors duration-120', isActive ? 'text-ink' : 'text-muted')}>
+                {isActive && <motion.span layoutId="tab-tick" className="absolute top-1.5 h-1.5 w-1.5 rounded-full bg-vermillon" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
                 <span className="relative">
                   <Icon name={n.icon} size={23} strokeWidth={isActive ? 2 : 1.7} />
                   {n.count && <Count n={counts[n.count]} className="absolute -right-3 -top-1.5 ring-2 ring-bg" />}
@@ -195,12 +200,12 @@ export function AppShell() {
 /** Standard page frame: editorial header + content. */
 export function Page({ title, eyebrow, actions, children, wide, intro }: { title: ReactNode; eyebrow?: string; actions?: ReactNode; children: ReactNode; wide?: boolean; intro?: ReactNode }) {
   return (
-    <div className={clsx('mx-auto w-full px-4 pt-4 sm:px-6 md:pt-12 lg:px-12', wide ? 'max-w-7xl' : 'max-w-5xl')}>
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4 md:mb-10">
+    <div className={clsx('mx-auto w-full px-5 pt-4 md:px-8 md:pt-12 xl:px-16', wide ? 'max-w-[1440px]' : 'max-w-[1120px]')}>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-12">
         <div className="min-w-0">
-          {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
+          {eyebrow && <Kicker className="mb-3">{eyebrow}</Kicker>}
           <h1 className="t-h1">{title}</h1>
-          {intro && <div className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-muted">{intro}</div>}
+          {intro && <div className="t-body-l mt-4 max-w-2xl text-muted">{intro}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

@@ -46,7 +46,7 @@ export function ImportSheet({ open, onClose, onImported }: { open: boolean; onCl
       footer={<Button full loading={busy} disabled={!canSubmit} onClick={submit} icon={<Icon name="plus" size={18} />}>{t('discover.importGo')}</Button>}
     >
       <form className="space-y-5 pt-1" onSubmit={(e) => { e.preventDefault(); if (canSubmit) submit(); }}>
-        <p className="text-[15px] leading-relaxed text-muted">{t('discover.importIntro')}</p>
+        <p className="text-[16px] leading-relaxed text-muted">{t('discover.importIntro')}</p>
         <Input label={t('discover.importUrl')} type="url" inputMode="url" placeholder={t('discover.importUrlPh')} value={url} onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
         {err && <p role="alert" className="border-l-[3px] border-cherry py-1 pl-3 text-[14px] text-danger">{err}</p>}
         {!showText ? (
@@ -60,7 +60,7 @@ export function ImportSheet({ open, onClose, onImported }: { open: boolean; onCl
             </div>
           </div>
         )}
-        <p className="text-[12.5px] text-muted">{t('discover.importNote')}</p>
+        <p className="text-[13px] text-muted">{t('discover.importNote')}</p>
         <button type="submit" hidden />
       </form>
     </Sheet>

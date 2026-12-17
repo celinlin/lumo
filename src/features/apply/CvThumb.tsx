@@ -17,7 +17,7 @@ export function CvThumb({ content, settings, width = 64, className, label }: { c
     <div
       role="img"
       aria-label={label}
-      className={clsx('relative shrink-0 overflow-hidden rounded-[3px] bg-white shadow-[0_1px_0_rgb(var(--ink)/.08),0_10px_18px_-12px_rgb(var(--ink)/.45)] ring-1 ring-ink/10', className)}
+      className={clsx('relative shrink-0 overflow-hidden rounded-[3px] bg-white ring-1 ring-ink/10', className)}
       style={{ width, height: A4_H * scale }}
     >
       <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: A4_W, height: A4_H, transform: `scale(${scale})` }} aria-hidden>

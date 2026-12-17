@@ -1,0 +1,14 @@
+/* Lumo — color foundation (Sprint 1). Generated from brand/tokens/color.json by hand; full token pipeline arrives with the design system (Sprint 2). */
+:root {
+  --lumo-vermillon: #F34225; --lumo-noir: #141414; --lumo-blanc-casse: #F5F4EE; --lumo-blanc: #FFFFFF;
+  --lumo-gris-100: #E9E8E1; --lumo-gris-200: #DCDBD4; --lumo-gris-300: #C2C1BA; --lumo-gris-400: #97968F;
+  --lumo-gris-500: #6F6E68; --lumo-gris-600: #55544F; --lumo-gris-700: #3A3A37; --lumo-gris-800: #262624;
+  --bg: var(--lumo-blanc-casse); --surface: var(--lumo-blanc); --ink: var(--lumo-noir); --ink-2: var(--lumo-gris-600);
+  --ink-3: var(--lumo-gris-500); --line: var(--lumo-gris-200); --accent: var(--lumo-vermillon); --on-accent: var(--lumo-noir);
+  --success: #1E6B45; --error: #B0182F; --warning: #8A5300; --info: #2356A8;
+}
+[data-theme="dark"] {
+  --bg: var(--lumo-noir); --surface: var(--lumo-gris-800); --ink: var(--lumo-blanc-casse); --ink-2: var(--lumo-gris-400);
+  --ink-3: var(--lumo-gris-400); --line: var(--lumo-gris-700);
+  --success: #5CC28C; --error: #FF7A8A; --warning: #F2B53C; --info: #8DB4FF;
+}

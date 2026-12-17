@@ -45,15 +45,15 @@ export default function InterviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 md:pt-10 lg:px-10">
-      <Link to="/app/lumo" className="inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('interview.back')}</Link>
+      <Link to="/app/lumo" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('interview.back')}</Link>
       <header className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4 border-b border-line pb-6 md:pb-8">
         <div className="min-w-0">
           <p className="eyebrow mb-3 flex items-center gap-2">{t('interview.eyebrow')} {data.applicationStatus !== 'interview' && <StatusBadge status={data.applicationStatus} />}</p>
           <div className="flex items-center gap-4">
             <CompanyLogo name={clean(data.company)} url={data.logoUrl} size={52} />
             <div className="min-w-0">
-              <h1 className="font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.005em] md:text-[46px]">{clean(data.company)}</h1>
-              <p className="mt-1 text-[15px] text-muted">{data.title}</p>
+              <h1 className="font-display text-[28px] font-medium leading-[1.02] tracking-[-0.005em] md:text-[46px]">{clean(data.company)}</h1>
+              <p className="mt-1 text-[16px] text-muted">{data.title}</p>
             </div>
           </div>
         </div>
@@ -65,19 +65,19 @@ export default function InterviewPage() {
             <>
               {/* Questions */}
               <section aria-labelledby="q-h">
-                <h2 id="q-h" className="font-display text-[24px] font-extrabold tracking-tight">{t('interview.questions')}</h2>
+                <h2 id="q-h" className="font-display text-[24px] font-medium tracking-tight">{t('interview.questions')}</h2>
                 <p className="mt-1 text-[14px] text-muted">{t('interview.questionsHint')}</p>
                 <ol className="mt-4 divide-y divide-line border-y border-line">{p.questions.map((q, i) => <QuestionItem key={q.id} n={i + 1} q={q} onPractice={practise} />)}</ol>
               </section>
 
-              <div className="grid gap-px overflow-hidden rounded-[22px] bg-line md:grid-cols-2">
+              <div className="grid gap-px overflow-hidden rounded-[12px] bg-line md:grid-cols-2">
                 <section className="bg-butter p-6 text-butter-ink" aria-labelledby="st-h">
-                  <h2 id="st-h" className="font-display text-[20px] font-extrabold tracking-tight">{t('interview.strengths')}</h2>
-                  <ul className="mt-3 space-y-2.5 text-[14.5px] leading-snug">{p.strengths.length ? p.strengths.map((s, i) => <li key={i} className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0" />{s}</li>) : <li>—</li>}</ul>
+                  <h2 id="st-h" className="font-display text-[20px] font-medium tracking-tight">{t('interview.strengths')}</h2>
+                  <ul className="mt-3 space-y-2.5 text-[14px] leading-snug">{p.strengths.length ? p.strengths.map((s, i) => <li key={i} className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0" />{s}</li>) : <li>—</li>}</ul>
                 </section>
                 <section className="bg-surface p-6" aria-labelledby="ask-h">
-                  <h2 id="ask-h" className="font-display text-[20px] font-extrabold tracking-tight">{t('interview.ask')}</h2>
-                  <ol className="mt-3 space-y-2.5 text-[14.5px] leading-snug">{p.ask.map((s, i) => <li key={i} className="flex gap-3"><span className="font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink">{String(i + 1).padStart(2, '0')}</span>{s}</li>)}</ol>
+                  <h2 id="ask-h" className="font-display text-[20px] font-medium tracking-tight">{t('interview.ask')}</h2>
+                  <ol className="mt-3 space-y-2.5 text-[14px] leading-snug">{p.ask.map((s, i) => <li key={i} className="flex gap-3"><span className=" text-[12px] tracking-[0.005em] text-accent-ink">{String(i + 1).padStart(2, '0')}</span>{s}</li>)}</ol>
                 </section>
               </div>
 
@@ -98,10 +98,10 @@ export default function InterviewPage() {
             <>
               <section aria-labelledby="co-h">
                 <h2 id="co-h" className="eyebrow border-b border-line pb-2">{t('interview.company')}</h2>
-                {p.company.summary ? <p className="mt-2 text-[14px] leading-relaxed">{p.company.summary}</p> : <p className="mt-2 text-[13.5px] text-muted">{t('interview.noFacts')}</p>}
+                {p.company.summary ? <p className="mt-2 text-[14px] leading-relaxed">{p.company.summary}</p> : <p className="mt-2 text-[14px] text-muted">{t('interview.noFacts')}</p>}
                 {p.company.facts.length > 0 && (
                   <ul className="mt-3 space-y-2">{p.company.facts.slice(0, 4).map((f, i) => (
-                    <li key={i} className="text-[13.5px] leading-snug"><p>{f.text}</p><p className="text-[11.5px] text-muted">{t('common.source')} : {f.url ? <a href={f.url} target="_blank" rel="noreferrer" className="link">{f.source}</a> : f.source}</p></li>
+                    <li key={i} className="text-[14px] leading-snug"><p>{f.text}</p><p className="text-[12px] text-muted">{t('common.source')} : {f.url ? <a href={f.url} target="_blank" rel="noreferrer" className="link">{f.source}</a> : f.source}</p></li>
                   ))}</ul>
                 )}
                 <p className="eyebrow mt-4">{t('interview.news')}</p>
@@ -110,14 +110,14 @@ export default function InterviewPage() {
               <section aria-labelledby="role-h">
                 <h2 id="role-h" className="eyebrow border-b border-line pb-2">{t('interview.role')}</h2>
                 <p className="mt-1 text-[13px] text-muted">{p.role.location}{p.role.contract ? ` · ${CONTRACT_LABEL[p.role.contract]?.[locale] || p.role.contract}` : ''}</p>
-                {p.role.missions.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-4 text-[13.5px] leading-snug">{p.role.missions.slice(0, 5).map((m, i) => <li key={i}>{m}</li>)}</ul>}
+                {p.role.missions.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-4 text-[14px] leading-snug">{p.role.missions.slice(0, 5).map((m, i) => <li key={i}>{m}</li>)}</ul>}
                 {p.role.skills.length > 0 && <p className="mt-3 text-[13px] text-muted">{p.role.skills.join(' · ')}</p>}
               </section>
               <section aria-labelledby="sent-h">
                 <h2 id="sent-h" className="eyebrow border-b border-line pb-2">{t('interview.sent')}</h2>
-                {!p.sent ? <p className="mt-2 text-[13.5px] text-muted">{t('interview.notSent')}</p> : (
+                {!p.sent ? <p className="mt-2 text-[14px] text-muted">{t('interview.notSent')}</p> : (
                   <>
-                    <p className="mt-1 text-[12.5px] text-muted">{p.sent.declared ? t('interview.sentDeclared') : t('interview.sentHonest')}{p.sent.at ? ` · ${fmtDate(p.sent.at, locale, { day: 'numeric', month: 'long' })}` : ''}</p>
+                    <p className="mt-1 text-[13px] text-muted">{p.sent.declared ? t('interview.sentDeclared') : t('interview.sentHonest')}{p.sent.at ? ` · ${fmtDate(p.sent.at, locale, { day: 'numeric', month: 'long' })}` : ''}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {p.sent.cvUrl && <a href={p.sent.cvUrl} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" icon={<Icon name="file" size={14} />}>{t('interview.viewCv')}</Button></a>}
                       {p.sent.letterUrl && <a href={p.sent.letterUrl} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" icon={<Icon name="file" size={14} />}>{t('interview.viewLetter')}</Button></a>}
@@ -146,10 +146,10 @@ function QuestionItem({ q, n, onPractice }: { q: Q; n: number; onPractice: (q: s
   return (
     <li>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-4 py-4 text-left">
-        <span className="w-7 shrink-0 pt-0.5 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">{String(n).padStart(2, '0')}</span>
+        <span className="w-7 shrink-0 pt-0.5 text-[12px] tracking-[0.005em] text-accent-ink tabular">{String(n).padStart(2, '0')}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15.5px] font-semibold leading-snug">{q.question}</span>
-          <span className="mt-1 block text-[12px] font-medium uppercase tracking-[0.1em] text-muted">{t(`interview.k_${q.kind}`)}</span>
+          <span className="block text-[16px] font-semibold leading-snug">{q.question}</span>
+          <span className="mt-1 block text-[12px] font-medium tracking-[0.005em] text-muted">{t(`interview.k_${q.kind}`)}</span>
         </span>
         <Icon name="chevronDown" size={18} className={clsx('mt-0.5 shrink-0 text-muted transition', open && 'rotate-180')} />
       </button>
@@ -159,13 +159,13 @@ function QuestionItem({ q, n, onPractice }: { q: Q; n: number; onPractice: (q: s
           {q.kind !== 'motivation' && (q.star ? (
             <div className="mt-3 border-l-2 border-ochre pl-4">
               <p className="eyebrow">{t('interview.star')}</p>
-              <dl className="mt-2 grid gap-2 text-[13.5px] sm:grid-cols-[90px_1fr]">
-                <dt className="font-bold">{t('interview.starS')}</dt><dd>{q.star.s}</dd>
-                <dt className="font-bold">{t('interview.starT')}</dt><dd className="italic text-muted">{q.star.t}</dd>
-                <dt className="font-bold">{t('interview.starA')}</dt><dd>{q.star.a}</dd>
-                <dt className="font-bold">{t('interview.starR')}</dt><dd className="italic text-muted">{q.star.r}</dd>
+              <dl className="mt-2 grid gap-2 text-[14px] sm:grid-cols-[90px_1fr]">
+                <dt className="font-semibold">{t('interview.starS')}</dt><dd>{q.star.s}</dd>
+                <dt className="font-semibold">{t('interview.starT')}</dt><dd className="italic text-muted">{q.star.t}</dd>
+                <dt className="font-semibold">{t('interview.starA')}</dt><dd>{q.star.a}</dd>
+                <dt className="font-semibold">{t('interview.starR')}</dt><dd className="italic text-muted">{q.star.r}</dd>
               </dl>
-              <p className="mt-2 text-[11.5px] text-muted">{t('interview.starFrom', { x: q.star.from })}</p>
+              <p className="mt-2 text-[12px] text-muted">{t('interview.starFrom', { x: q.star.from })}</p>
             </div>
           ) : <p className="mt-2 text-[13px] text-muted">{t('interview.noStar')}</p>)}
           <Button size="sm" variant="secondary" className="mt-3" icon={<Icon name="mic" size={14} />} onClick={() => onPractice(q.question)}>{t('interview.practiceThis')}</Button>
@@ -258,9 +258,9 @@ function PracticePanel({ interviewId, initialQ, questions, history, onNew }: { i
     }
   };
   return (
-    <section className="rounded-[16px] border border-line bg-surface p-5 md:p-7" aria-labelledby="pr-h">
-      <h2 id="pr-h" className="font-display text-[24px] font-extrabold tracking-tight">{t('interview.practice')}</h2>
-      <p className="mt-1 text-[13.5px] text-muted">{t('interview.practiceHint')}</p>
+    <section className="rounded-[12px] border border-line bg-surface p-5 md:p-7" aria-labelledby="pr-h">
+      <h2 id="pr-h" className="font-display text-[24px] font-medium tracking-tight">{t('interview.practice')}</h2>
+      <p className="mt-1 text-[14px] text-muted">{t('interview.practiceHint')}</p>
       <label className="label mt-4" htmlFor="pq">{t('interview.question')}</label>
       <select id="pq" className="field text-[14px]" value={q} onChange={(e) => { setQ(e.target.value); setLast(null); }}>
         {questions.map((qq) => <option key={qq.id} value={qq.question}>{qq.question}</option>)}
@@ -271,15 +271,15 @@ function PracticePanel({ interviewId, initialQ, questions, history, onNew }: { i
         {SR ? (
           <Button variant={listening ? 'danger' : 'secondary'} onClick={dictate} icon={<Icon name="mic" size={15} />} aria-pressed={listening}>{listening ? t('interview.stopDictate') : t('interview.dictate')}</Button>
         ) : (
-          <span className="text-[12.5px] text-muted" title={t('interview.voiceSoonHint')}>{t('interview.voiceSoon')}</span>
+          <span className="text-[13px] text-muted" title={t('interview.voiceSoonHint')}>{t('interview.voiceSoon')}</span>
         )}
       </div>
       {last && <Feedback p={last} />}
       {history.length > 0 && (
         <details className="mt-5">
-          <summary className="cursor-pointer text-[13.5px] font-semibold">{t('interview.history')} ({history.length})</summary>
+          <summary className="cursor-pointer text-[14px] font-semibold">{t('interview.history')} ({history.length})</summary>
           <ul className="mt-2 space-y-2">{[...history].reverse().slice(0, 8).map((h, i) => (
-            <li key={i} className="flex items-center gap-3 border-b border-line py-2.5 text-[13px]"><span className="font-display text-lg font-extrabold tabular">{h.score}</span><span className="min-w-0 flex-1 truncate">{h.question}</span><span className="text-muted">{fmtDate(h.at, locale)}</span></li>
+            <li key={i} className="flex items-center gap-3 border-b border-line py-2.5 text-[13px]"><span className="font-display text-lg font-medium tabular">{h.score}</span><span className="min-w-0 flex-1 truncate">{h.question}</span><span className="text-muted">{fmtDate(h.at, locale)}</span></li>
           ))}</ul>
         </details>
       )}
@@ -293,18 +293,18 @@ function Feedback({ p }: { p: Practice }) {
     <div className="mt-6 border-t border-line pt-5" aria-live="polite">
       <div className="flex items-center gap-3">
         <p className="eyebrow">{t('interview.feedback')}</p>
-        <span className="ml-auto font-display text-xl font-extrabold tabular">{p.score}/100</span>
+        <span className="ml-auto font-display text-xl font-medium tabular">{p.score}/100</span>
       </div>
       <ProgressBar value={p.score} className="mt-2" tone={p.score >= 80 ? 'forest' : 'lime'} label={t('interview.feedback')} />
       <ul className="mt-3 space-y-2">
         {p.checks.map((c) => (
-          <li key={c.key} className="flex gap-2.5 text-[13.5px]">
+          <li key={c.key} className="flex gap-2.5 text-[14px]">
             <span className={clsx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full', c.ok ? 'bg-forest/15 text-forest' : 'bg-accent-tint text-accent-ink')}><Icon name={c.ok ? 'check' : 'info'} size={12} strokeWidth={2.4} /></span>
             <span><span className="font-semibold">{c.label}</span> — <span className="text-muted">{c.tip}</span></span>
           </li>
         ))}
       </ul>
-      {p.coach && <p className="mt-3 whitespace-pre-line border-t border-line/70 pt-3 text-[13.5px] leading-relaxed">{p.coach}</p>}
+      {p.coach && <p className="mt-3 whitespace-pre-line border-t border-line/70 pt-3 text-[14px] leading-relaxed">{p.coach}</p>}
     </div>
   );
 }

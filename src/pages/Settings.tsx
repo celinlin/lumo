@@ -33,14 +33,14 @@ export default function Settings() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 md:pt-10 lg:px-10">
-      <Link to="/app/profile" className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={16} /> {t('settings.backProfile')}</Link>
+      <Link to="/app/profile" className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={16} /> {t('settings.backProfile')}</Link>
       <h1 className="t-h1">{t('settings.titleA')} <span className="text-accent-ink">{t('settings.titleB')}</span></h1>
 
       {/* Mobile: horizontal section switcher */}
       <nav aria-label={t('settings.title')} className="sticky top-0 z-20 -mx-4 mt-5 border-b border-line bg-bg sm:-mx-6 lg:hidden">
         <div className="flex gap-1.5 overflow-x-auto px-4 py-2.5 scrollbar-none">
           {SECTIONS.map((s) => (
-            <button key={s} onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('min-h-[40px] shrink-0 rounded-[10px] px-3.5 py-2 text-[13.5px] font-semibold transition-colors', active === s ? 'bg-ink text-bg' : 'text-muted')}>
+            <button key={s} onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('min-h-[40px] shrink-0 rounded-[4px] px-3.5 py-2 text-[14px] font-semibold transition-colors', active === s ? 'bg-ink text-bg' : 'text-muted')}>
               {t(`settings.nav.${s}`)}
             </button>
           ))}
@@ -52,8 +52,8 @@ export default function Settings() {
           <ul className="sticky top-8 space-y-1">
             {SECTIONS.map((s) => (
               <li key={s}>
-                <button onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('flex w-full items-center gap-3 border-l-2 py-2 pl-4 text-left text-[14.5px] font-semibold transition-colors', active === s ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
-                  <span className="font-display text-[11px] tabular text-accent-ink/80">{String(SECTIONS.indexOf(s) + 1).padStart(2, '0')}</span>{t(`settings.nav.${s}`)}
+                <button onClick={() => jump(s)} aria-current={active === s ? 'true' : undefined} className={clsx('flex w-full items-center gap-3 border-l-2 py-2 pl-4 text-left text-[14px] font-semibold transition-colors', active === s ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}>
+                  <span className="font-display text-[12px] tabular text-accent-ink/80">{String(SECTIONS.indexOf(s) + 1).padStart(2, '0')}</span>{t(`settings.nav.${s}`)}
                 </button>
               </li>
             ))}

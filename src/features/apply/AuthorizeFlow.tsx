@@ -56,17 +56,17 @@ export function AuthorizeSheet({ open, onClose, items, onDone }: { open: boolean
           </div>
         }
       >
-        <p className="mb-4 text-[14.5px] leading-relaxed text-muted">{t('apply.confirmIntro')}</p>
+        <p className="mb-4 text-[14px] leading-relaxed text-muted">{t('apply.confirmIntro')}</p>
         <ol className="divide-y divide-line/70 border-y border-line/70">
           {items.map((a, i) => (
             <li key={a.id} className="flex items-start gap-3 py-4">
-              <span className="w-5 shrink-0 pt-2.5 font-display text-[13px] font-bold tabular text-muted">{i + 1}</span>
+              <span className="w-5 shrink-0 pt-2.5 font-display text-[13px] font-medium tabular text-muted">{i + 1}</span>
               <CompanyLogo name={cleanCompany(a.job.company.name)} url={a.job.company.logoUrl} size={40} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-[16px] font-bold leading-tight">{cleanCompany(a.job.company.name)}</p>
-                <p className="truncate text-[13.5px] text-muted">{a.job.title}</p>
+                <p className="truncate font-display text-[16px] font-medium leading-tight">{cleanCompany(a.job.company.name)}</p>
+                <p className="truncate text-[14px] text-muted">{a.job.title}</p>
                 {a.summary && <p className="mt-2 text-[13px] leading-snug text-ink/90">{a.summary}</p>}
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink/80">
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink/80">
                   {t('apply.confirmDocs', { v: a.cvVersion ?? '1' })}
                   {a.hasLetter || a.letterVersionId ? ` · ${t('apply.confirmLetter')}` : ` · ${t('apply.confirmNoLetter')}`}
                   {a.answersCount != null ? ` · ${t('apply.confirmAnswers', { n: a.answersCount })}` : ''}
@@ -105,7 +105,7 @@ export function SendMoment({ n }: { n: number | null }) {
           <motion.div className="relative flex flex-col items-center text-center text-on-plum" initial={reduce ? false : { y: 24, scale: 0.94 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>
             <Mascot pose="send" size={180} sticker />
             <p className="mt-4 font-wordmark text-[40px] leading-none">{t('apply.momentTitle')}</p>
-            <p className="mt-3 max-w-xs text-[15.5px] leading-relaxed opacity-85">{n === 1 ? t('apply.momentBodyOne') : t('apply.momentBody', { n })}</p>
+            <p className="mt-3 max-w-xs text-[16px] leading-relaxed opacity-85">{n === 1 ? t('apply.momentBodyOne') : t('apply.momentBody', { n })}</p>
           </motion.div>
         </motion.div>
       )}

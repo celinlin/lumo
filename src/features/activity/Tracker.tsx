@@ -68,7 +68,7 @@ export function Tracker() {
       </div>
 
       {error && !data ? <ErrorState onRetry={() => reload()} /> : loading && !data ? <Loading /> : items.length === 0 ? (
-        filtered ? <p className="card p-6 text-[14.5px] text-muted">{t('activity.trackerNoMatch')}</p> : (
+        filtered ? <p className="card p-6 text-[14px] text-muted">{t('activity.trackerNoMatch')}</p> : (
           <EmptyState title={t('activity.trackerEmpty')} body={t('activity.trackerEmptyBody')} action={<Link to="/app/discover"><Button>{t('common.discover')}</Button></Link>} />
         )
       ) : (
@@ -103,7 +103,7 @@ function ListView({ items, onEdit }: { items: TrackerItem[]; onEdit: (i: Tracker
         <li key={a.id} className="flex flex-wrap items-center gap-3 p-4 sm:flex-nowrap">
           <CompanyLogo name={a.job.company.name} url={a.job.company.logoUrl} size={44} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-bold">{a.job.title}</p>
+            <p className="truncate text-[16px] font-semibold">{a.job.title}</p>
             <p className="truncate text-[13px] text-muted">{clean(a.job.company.name)} · {a.submittedAt ? t('activity.sentOn', { d: fmtDate(a.submittedAt, locale) }) : t('activity.createdOn', { d: fmtDate(a.createdAt, locale) })}</p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -111,7 +111,7 @@ function ListView({ items, onEdit }: { items: TrackerItem[]; onEdit: (i: Tracker
             {a.match && <span className="hidden sm:block"><MatchRing score={a.match.score} size={38} /></span>}
             <div className="ml-auto flex gap-1 sm:ml-2">
               <Button variant="secondary" size="sm" onClick={() => onEdit(a)}>{t('activity.updateStatus')}</Button>
-              <Link to={a.interview ? `/app/interviews/${a.interview.id}` : `/app/apply/${a.id}`} aria-label={`${t('activity.openDetail')} ${a.job.title}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-ink/5"><Icon name="chevron" size={18} /></Link>
+              <Link to={a.interview ? `/app/interviews/${a.interview.id}` : `/app/apply/${a.id}`} aria-label={`${t('activity.openDetail')} ${a.job.title}`} className="grid h-9 w-9 place-items-center rounded-[4px] hover:bg-ink/5"><Icon name="chevron" size={18} /></Link>
             </div>
           </div>
         </li>
@@ -127,15 +127,15 @@ function KanbanView({ items, onEdit }: { items: TrackerItem[]; onEdit: (i: Track
     <div className="-mx-4 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10" role="region" aria-label={t('activity.viewKanban')} tabIndex={0}>
       <div className="flex w-max gap-3">
         {cols.map(({ g, items: col }) => (
-          <section key={g} className="w-[260px] shrink-0 rounded-xl2 bg-raised/60 p-3" aria-label={t(`activity.group_${g}`)}>
-            <h3 className="mb-3 flex items-center justify-between px-1 text-[13px] font-bold">{t(`activity.group_${g}`)}<span className="text-muted tabular">{col.length}</span></h3>
+          <section key={g} className="w-[260px] shrink-0 rounded-[12px] bg-raised/60 p-3" aria-label={t(`activity.group_${g}`)}>
+            <h3 className="mb-3 flex items-center justify-between px-1 text-[13px] font-semibold">{t(`activity.group_${g}`)}<span className="text-muted tabular">{col.length}</span></h3>
             <ul className="space-y-2">
               {col.map((a) => (
-                <li key={a.id} className="rounded-xl bg-surface p-3 shadow-sm ring-1 ring-line/60">
+                <li key={a.id} className="rounded-xl bg-surface p-3 ring-1 ring-line/60">
                   <div className="flex items-start gap-2.5">
                     <CompanyLogo name={a.job.company.name} url={a.job.company.logoUrl} size={30} />
                     <div className="min-w-0">
-                      <Link to={`/app/apply/${a.id}`} className="block truncate text-[13.5px] font-bold hover:underline">{a.job.title}</Link>
+                      <Link to={`/app/apply/${a.id}`} className="block truncate text-[14px] font-semibold hover:underline">{a.job.title}</Link>
                       <p className="truncate text-[12px] text-muted">{clean(a.job.company.name)}</p>
                     </div>
                   </div>
@@ -164,13 +164,13 @@ function TimelineView({ items }: { items: TrackerItem[] }) {
     <ol className="relative ml-3 border-l-2 border-line/80 pl-6">
       {events.map((e) => (
         <li key={e.id} className="relative pb-6">
-          <span className={clsx('absolute -left-[33px] top-1 grid h-4 w-4 place-items-center rounded-full ring-4 ring-bg', e.to === 'sent_confirmed' || e.to === 'offer' ? 'bg-forest' : e.to === 'action_required' || e.to === 'rejected' ? 'bg-coral' : e.to === 'interview' ? 'bg-lime' : 'bg-iris')} />
+          <span className={clsx('absolute -left-[33px] top-1 grid h-4 w-4 place-items-center rounded-full ring-4 ring-bg', e.to === 'sent_confirmed' || e.to === 'offer' ? 'bg-forest' : e.to === 'action_required' ? 'bg-accent' : e.to === 'rejected' ? 'bg-ink/20' : e.to === 'interview' ? 'bg-ink' : 'bg-ink/40')} />
           <p className="text-[12px] text-muted tabular">{toDate(e.at)?.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {t(`activity.by_${e.actor}`)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <Link to={`/app/apply/${e.app.id}`} className="text-[14.5px] font-bold hover:underline">{clean(e.app.job.company.name)} · {e.app.job.title}</Link>
+            <Link to={`/app/apply/${e.app.id}`} className="text-[14px] font-semibold hover:underline">{clean(e.app.job.company.name)} · {e.app.job.title}</Link>
             {e.to && <StatusBadge status={e.to} />}
           </div>
-          <p className="mt-0.5 text-[13.5px] text-muted">{e.message}</p>
+          <p className="mt-0.5 text-[14px] text-muted">{e.message}</p>
         </li>
       ))}
     </ol>
@@ -205,14 +205,14 @@ function StatusSheet({ item, onClose, onDone }: { item: TrackerItem | null; onCl
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <CompanyLogo name={item.job.company.name} url={item.job.company.logoUrl} size={40} />
-            <div className="min-w-0"><p className="truncate font-bold">{item.job.title}</p><p className="text-[13px] text-muted">{clean(item.job.company.name)}</p></div>
+            <div className="min-w-0"><p className="truncate font-semibold">{item.job.title}</p><p className="text-[13px] text-muted">{clean(item.job.company.name)}</p></div>
             <span className="ml-auto"><StatusBadge status={item.status} /></span>
           </div>
-          <p className="text-[13.5px] text-muted">{t('activity.updateHint')}</p>
+          <p className="text-[14px] text-muted">{t('activity.updateHint')}</p>
           <div role="radiogroup" aria-label={t('activity.filterStatus')} className="grid gap-2">
-            {options.length === 0 && <p className="text-[13.5px] text-muted">—</p>}
+            {options.length === 0 && <p className="text-[14px] text-muted">—</p>}
             {options.map((s) => (
-              <button key={s} role="radio" aria-checked={sel === s} onClick={() => setSel(s)} className={clsx('flex items-center justify-between rounded-xl border px-4 py-3 text-left text-[14.5px] font-semibold transition', sel === s ? 'border-iris bg-lavender text-iris-ink' : 'border-line bg-surface hover:border-ink/30')}>
+              <button key={s} role="radio" aria-checked={sel === s} onClick={() => setSel(s)} className={clsx('flex items-center justify-between rounded-xl border px-4 py-3 text-left text-[14px] font-semibold transition', sel === s ? 'border-iris bg-lavender text-iris-ink' : 'border-line bg-surface hover:border-ink/30')}>
                 {t(`activity.status_${s}`)}
                 {sel === s && <Icon name="check" size={18} />}
               </button>

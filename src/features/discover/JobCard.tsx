@@ -23,11 +23,12 @@ export function metaLine(o: Pick<Offer, 'location' | 'contract' | 'remote'>, loc
   return [full ? o.location : shortLocation(o.location), contract, remote].filter(Boolean).join(' · ');
 }
 
-/** Tier → one quiet colour cue (a band, a square). Pistachio = strong, Butter = to check, Paprika tint = elsewhere. */
+/** Tier → one quiet cue on a grey band (charter grammar): a filled point when it fits (success), a warning point when
+ * something is to check, an open circle (« une possibilité encore ouverte ») when it is a stretch. */
 export const TIER_STYLE: Record<TierKey, { band: string; dot: string; text: string }> = {
-  strong: { band: 'bg-pistachio/45', dot: 'bg-success', text: 'text-success' },
-  check: { band: 'bg-butter/45', dot: 'bg-butter-ink', text: 'text-butter-ink' },
-  stretch: { band: 'bg-accent-tint', dot: 'bg-accent', text: 'text-accent-ink' },
+  strong: { band: 'bg-raised', dot: 'bg-success', text: 'text-success' },
+  check: { band: 'bg-raised', dot: 'bg-warning', text: 'text-warning' },
+  stretch: { band: 'bg-raised', dot: 'border-[1.5px] border-ink bg-transparent', text: 'text-ink' },
 };
 
 export function tierLabel(fit: Fit, t: (k: string) => string) {
@@ -40,7 +41,7 @@ export function TierLabel({ fit, className }: { fit: Fit; className?: string }) 
   const s = TIER_STYLE[fit.tier.key] || TIER_STYLE.check;
   return (
     <span className={clsx('inline-flex items-start gap-2 text-[13px] font-semibold leading-snug', className)}>
-      <span aria-hidden className={clsx('mt-[5px] h-2 w-2 shrink-0 rounded-[2px]', s.dot)} />
+      <span aria-hidden className={clsx('mt-[5px] h-2 w-2 shrink-0 rounded-full', s.dot)} />
       <span>{tierLabel(fit, t)}</span>
     </span>
   );
@@ -89,7 +90,7 @@ export function FitLines({ fit, max = 2, gapMax = 1, className }: { fit: Fit; ma
       ))}
       {gaps.map((g, i) => (
         <li key={`g${i}`} className="flex gap-2.5 text-ink/80">
-          <span aria-hidden className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px] border-butter-ink font-mono text-[10px] font-bold text-butter-ink">?</span>
+          <span aria-hidden className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full border border-butter-ink text-[12px] font-semibold text-butter-ink">?</span>
           <span className="line-clamp-2"><span className="sr-only">{t('discover.toCheck')} </span>{g}</span>
         </li>
       ))}
@@ -118,29 +119,29 @@ export function JobCardBody({ offer, density = 'md' }: { offer: Offer; density?:
     <div className="flex h-full flex-col">
       {/* Tier band */}
       <div className={clsx('flex shrink-0 items-center gap-3 px-5 sm:px-6', dense ? 'min-h-[40px] py-2' : 'min-h-[46px] py-2.5', explore ? 'bg-ink text-bg' : s.band)}>
-        {explore && <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.14em] text-butter">{t('discover.exploration')}</span>}
+        {explore && <span className="shrink-0 text-[12px] font-medium tracking-[0.005em] text-bg/70">{t('discover.exploration')}</span>}
         {explore && <span aria-hidden className="h-3.5 w-px bg-bg/30" />}
         <span className={clsx('min-w-0 text-[13px] font-semibold leading-snug', !explore && 'flex items-start gap-2')}>
-          {!explore && <span aria-hidden className={clsx('mt-[5px] h-2 w-2 shrink-0 rounded-[2px]', s.dot)} />}
+          {!explore && <span aria-hidden className={clsx('mt-[5px] h-2 w-2 shrink-0 rounded-full', s.dot)} />}
           <span className="line-clamp-2">{tierLabel(fit, t)}</span>
         </span>
       </div>
 
       <div className={clsx('flex min-h-0 flex-1 flex-col px-5 sm:px-6', dense ? 'pt-3.5' : 'pt-5')}>
         <div className="flex shrink-0 items-center gap-3">
-          <CompanyLogo name={company} url={offer.company.logoUrl} domain={offer.company.domain} size={dense ? 36 : 42} className="!rounded-[10px]" />
+          <CompanyLogo name={company} url={offer.company.logoUrl} domain={offer.company.domain} size={dense ? 36 : 42} className="!rounded-[4px]" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold leading-tight">{company}</p>
-            <p className="mt-0.5 truncate text-[12.5px] text-muted">
+            <p className="truncate text-[16px] font-semibold leading-tight">{company}</p>
+            <p className="mt-0.5 truncate text-[13px] text-muted">
               {offer.publishedAt ? t('discover.published', { when: relTime(offer.publishedAt, locale) }) : t('discover.publishedUnknown')}
             </p>
           </div>
         </div>
 
-        <h3 className={clsx('mt-3 shrink-0 font-display font-bold uppercase leading-[0.98] tracking-[-0.003em] line-clamp-3', dense ? 'text-[23px]' : 'text-[27px] sm:text-[30px]')} style={{ textWrap: 'balance' as any }}>
+        <h3 className={clsx('mt-3 shrink-0 font-display font-medium leading-[0.98] tracking-[-0.003em] line-clamp-3', dense ? 'text-[22px]' : 'text-[28px] sm:text-[28px]')} style={{ textWrap: 'balance' as any }}>
           {offer.title}
         </h3>
-        <p className="mt-2 shrink-0 text-[13.5px] leading-snug text-ink/80 line-clamp-2">
+        <p className="mt-2 shrink-0 text-[14px] leading-snug text-ink/80 line-clamp-2">
           {metaLine(offer, locale)}
           {salary && <><span className="mx-1.5 text-ink/30">·</span><span className="font-semibold text-ink">{salary}</span></>}
         </p>
@@ -151,7 +152,7 @@ export function JobCardBody({ offer, density = 'md' }: { offer: Offer; density?:
             <ol className="space-y-1.5">
               {missions.map((m, i) => (
                 <li key={i} className="flex gap-3 text-[14px] leading-snug">
-                  <span className="shrink-0 pt-[2px] font-mono text-[11.5px] tracking-[0.08em] text-accent-ink tabular">0{i + 1}</span>
+                  <span className="shrink-0 pt-[2px] text-[12px] tracking-[0.005em] text-accent-ink tabular">0{i + 1}</span>
                   <span className="line-clamp-2">{m}</span>
                 </li>
               ))}

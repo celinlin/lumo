@@ -13,7 +13,8 @@ export const POSE_OF: Record<AgentState, Pose> = {
 const MOOD_OF: Record<AgentState, 'dots' | 'happy' | 'closed' | 'wide'> = {
   idle: 'dots', searching: 'dots', preparing: 'dots', waiting: 'dots', sent: 'happy', action: 'wide', interview: 'happy', paused: 'closed',
 };
-const DOT: Partial<Record<AgentState, string>> = { searching: 'bg-sky', preparing: 'bg-butter', waiting: 'bg-accent', action: 'bg-accent', interview: 'bg-butter', sent: 'bg-forest' };
+// The point (charter § 6): « ici, maintenant ». Vermillon while Lumo works or waits for the person, success green once sent.
+const DOT: Partial<Record<AgentState, string>> = { searching: 'bg-vermillon', preparing: 'bg-vermillon', waiting: 'bg-vermillon', action: 'bg-vermillon', interview: 'bg-vermillon', sent: 'bg-success' };
 
 /** Small: head mark + a status dot. Large (≥ 56px): the full pose. */
 export function AgentMark({ state = 'idle', size = 36, className, label }: { state?: AgentState; size?: number; className?: string; label?: string }) {
@@ -31,13 +32,13 @@ export function AgentMark({ state = 'idle', size = 36, className, label }: { sta
   );
 }
 
-/** Compact pill: mark + live status line. */
+/** Compact status: mark + live status line. */
 export function AgentStatus({ state, text, className }: { state: AgentState; text?: string; className?: string }) {
   const t = useT();
   return (
-    <div className={clsx('inline-flex items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-4 ring-1 ring-line', className)} aria-live="polite">
+    <div className={clsx('inline-flex items-center gap-2.5 rounded-[4px] bg-surface py-1.5 pl-1.5 pr-4 ring-1 ring-line', className)} aria-live="polite">
       <AgentMark state={state} size={28} label="" />
-      <span className="text-[13px] font-semibold">{text ?? t(`common.agent${state.charAt(0).toUpperCase()}${state.slice(1)}`)}</span>
+      <span className="text-[13px] font-medium">{text ?? t(`common.agent${state.charAt(0).toUpperCase()}${state.slice(1)}`)}</span>
     </div>
   );
 }

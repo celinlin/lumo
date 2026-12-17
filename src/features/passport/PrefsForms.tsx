@@ -14,7 +14,7 @@ export function FieldRow({ label, hint, children, aside }: { label: string; hint
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <p className="text-[14px] font-semibold">{label}</p>
-          {hint && <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{hint}</p>}
+          {hint && <p className="mt-0.5 text-[13px] leading-snug text-muted">{hint}</p>}
         </div>
         {aside}
       </div>
@@ -54,7 +54,7 @@ export function MandatoryPill({ k, prefs, onChange }: { k: string; prefs: Prefer
       type="button"
       aria-pressed={on}
       onClick={() => onChange({ mandatory: on ? prefs.mandatory.filter((m) => m !== k) : [...prefs.mandatory, k] })}
-      className={clsx('shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors', on ? 'bg-accent text-on-accent' : 'bg-raised text-muted hover:text-ink')}
+      className={clsx('shrink-0 rounded-[4px] px-3 py-1.5 text-[12px] font-semibold transition-colors', on ? 'bg-ink text-bg' : 'bg-raised text-muted hover:text-ink')}
     >
       {on ? t('settings.pref.mandatory') : t('settings.pref.flexible')}
     </button>
@@ -173,7 +173,7 @@ export function StyleCards({ value, onChange }: { value: WritingStyle; onChange:
               {on && <Icon name="check" size={13} strokeWidth={2.8} />}
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-[17px] font-bold leading-tight">{t(`settings.style.${s}`)}</span>
+              <span className="block font-display text-[17px] font-medium leading-tight">{t(`settings.style.${s}`)}</span>
               <span className="mt-1 block font-serif text-[16px] italic leading-snug text-ink/75">{t(`settings.style.${s}.s`)}</span>
             </span>
           </button>
@@ -205,17 +205,17 @@ export function SamplesEditor({ samples, onSaved }: { samples: string[]; onSaved
   return (
     <div>
       <p className="text-[14px] font-semibold">{t('settings.samples')}</p>
-      <p className="mb-3 mt-0.5 text-[12.5px] text-muted">{t('settings.samplesHint')}</p>
+      <p className="mb-3 mt-0.5 text-[13px] text-muted">{t('settings.samplesHint')}</p>
       {samples.length > 0 && (
         <ul className="mb-3 space-y-2">
           {samples.map((s, i) => (
-            <li key={i} className="flex items-start gap-3 rounded-[14px] bg-raised p-3">
+            <li key={i} className="flex items-start gap-3 rounded-[12px] bg-raised p-3">
               <Icon name="file" size={18} className="mt-0.5 shrink-0 text-muted" />
               <p className="line-clamp-2 flex-1 text-[13px] text-ink/80">{s}</p>
               <button
                 aria-label={t('common.remove')}
                 onClick={async () => onSaved(await api.del<WritingPrefs>(`/api/writing/samples/${i}`))}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-[4px] text-muted hover:bg-ink/5 hover:text-ink"
               >
                 <Icon name="x" size={16} />
               </button>
@@ -271,7 +271,7 @@ export function AppPrefsForm({ value: w, onChange, part = 'all' }: { value: Writ
           {(['editorial', 'classic', 'compact'] as const).map((tpl) => (
             <button key={tpl} type="button" aria-pressed={w.cvTemplate === tpl} onClick={() => onChange({ cvTemplate: tpl })} className={clsx('rounded-xl border-2 p-2 text-left transition', w.cvTemplate === tpl ? 'border-accent' : 'border-line/70 hover:border-ink/25')}>
               <TemplateThumb kind={tpl} />
-              <p className="mt-1.5 text-[12.5px] font-semibold">{t(`settings.tpl.${tpl}`)}</p>
+              <p className="mt-1.5 text-[13px] font-semibold">{t(`settings.tpl.${tpl}`)}</p>
             </button>
           ))}
         </div>

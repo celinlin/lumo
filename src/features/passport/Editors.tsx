@@ -130,7 +130,7 @@ export function LanguagesEditor({ value, onChange }: { value: Language[]; onChan
         <div key={l.id || i} className="flex items-end gap-2">
           <Input className="flex-1" label={i === 0 ? t('profile.languageName') : undefined} aria-label={t('profile.languageName')} value={l.name} onChange={(e) => onChange(value.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
           <Input className="w-[42%]" label={i === 0 ? t('profile.level') : undefined} aria-label={t('profile.level')} value={l.level} placeholder="C1" onChange={(e) => onChange(value.map((x, k) => (k === i ? { ...x, level: e.target.value } : x)))} />
-          <button aria-label={t('common.remove')} onClick={() => onChange(value.filter((_, k) => k !== i))} className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
+          <button aria-label={t('common.remove')} onClick={() => onChange(value.filter((_, k) => k !== i))} className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-[4px] text-muted hover:bg-ink/5 hover:text-ink">
             <Icon name="x" size={16} />
           </button>
         </div>

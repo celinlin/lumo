@@ -42,7 +42,7 @@ export function FavoritesView({ version, onOpen, onPrepare, onBack, onRemoved }:
       {loading && !data ? (
         <div className="space-y-5 pt-4">{[0, 1, 2].map((i) => <div key={i} className="space-y-2"><Skeleton className="h-3 w-1/3" /><Skeleton className="h-5 w-2/3" /><Skeleton className="h-3 w-1/2" /></div>)}</div>
       ) : error && !data ? (
-        <p className="py-6 text-[14.5px] text-muted">{t('discover.errorLine')} <button className="link" onClick={() => reload()}>{t('discover.retry')}</button></p>
+        <p className="py-6 text-[14px] text-muted">{t('discover.errorLine')} <button className="link" onClick={() => reload()}>{t('discover.retry')}</button></p>
       ) : items.length === 0 ? (
         <EmptyState pose="rest" title={t('discover.savedEmpty')} body={t('discover.savedEmptyBody')} action={<button className="link text-[14px]" onClick={onBack}>{t('discover.backToDeck')}</button>} />
       ) : (
@@ -55,7 +55,7 @@ export function FavoritesView({ version, onOpen, onPrepare, onBack, onRemoved }:
               trail={
                 <div className="flex items-center gap-1">
                   <RowAction label={t('discover.unsave')} icon="trash" onClick={() => remove(o)} disabled={busy === o.id} />
-                  <button onClick={() => prepare(o)} disabled={busy === o.id} aria-label={t('discover.likeLong')} className="inline-flex h-11 items-center gap-1.5 rounded-[12px] bg-accent px-3.5 text-[13.5px] font-semibold text-on-accent shadow-[0_3px_0_0_rgb(var(--accent-edge))] transition active:translate-y-[2px] active:shadow-[0_1px_0_0_rgb(var(--accent-edge))] disabled:opacity-50">
+                  <button onClick={() => prepare(o)} disabled={busy === o.id} aria-label={t('discover.likeLong')} className="inline-flex h-11 items-center gap-1.5 rounded-[4px] bg-ink px-3.5 text-[14px] font-medium text-bg transition hover:bg-ink/85 active:translate-y-px disabled:opacity-50">
                     <Icon name="file" size={16} />{t('discover.like')}
                   </button>
                 </div>

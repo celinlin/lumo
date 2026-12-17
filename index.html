@@ -3,24 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F8F3E9" />
+    <meta name="theme-color" content="#F5F4EE" />
     <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="description" content="Trouver un emploi ne devrait pas être un deuxième travail. Tu choisis les offres, Lumo s'occupe des candidatures." />
-    <title>Lumo — Tu choisis les offres, Lumo postule</title>
+    <meta name="description" content="Ton avenir. À ta façon. Découvre les offres qui te correspondent et valide des candidatures préparées pour toi." />
+    <title>Lumo · Ton avenir. À ta façon.</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=JetBrains+Mono:wght@400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
     <script>
       try {
         var t = localStorage.getItem('lumo.theme') || 'system';
         var d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = d ? 'dark' : 'light';
-        if (d) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1F1A16');
+        if (d) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141414');
       } catch (e) {}
     </script>
   </head>

@@ -130,9 +130,9 @@ export default function ResumeStudio() {
     <div>
       <div className="flex flex-wrap gap-1" role="tablist">
         {panelTabs.map((x) => (
-          <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={clsx('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition', tab === x.k ? 'bg-ink text-bg' : 'text-muted hover:bg-ink/5 hover:text-ink')}>
+          <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={clsx('flex h-9 shrink-0 items-center gap-1.5 rounded-[4px] px-3.5 text-[13px] font-semibold transition', tab === x.k ? 'bg-ink text-bg' : 'text-muted hover:bg-ink/5 hover:text-ink')}>
             {x.label}
-            {!!x.badge && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10.5px] text-on-accent">{x.badge}</span>}
+            {!!x.badge && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[12px] text-on-accent">{x.badge}</span>}
           </button>
         ))}
       </div>
@@ -141,7 +141,7 @@ export default function ResumeStudio() {
       {tab === 'changes' && (
         <div className="py-4">
           {data.document && content && (
-            <div className="mb-5 rounded-[16px] bg-surface p-4 ring-1 ring-line/80">
+            <div className="mb-5 rounded-[12px] bg-surface p-4 ring-1 ring-line/80">
               <p className="eyebrow mb-1">{t('studio.diffTitle')}</p>
               <CvDiff before={(data.document as any).origin || resolveCv({ ...data.document, changes: [] })} after={content} compact />
             </div>
@@ -164,8 +164,8 @@ export default function ResumeStudio() {
             <Link to="/app/profile" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" size={15} />{t('studio.backToProfile')}</Link>
           )}
           <p className="eyebrow">{t('studio.eyebrow')}</p>
-          <h1 className="mt-1 truncate font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.005em] md:text-[44px]">{isMaster ? t('studio.masterTitle') : data.job ? `${data.job.company} · ${data.job.title}` : data.title}</h1>
-          <p className="mt-1 max-w-2xl text-[13.5px] text-muted">{locked ? t('studio.locked') : isMaster ? t('studio.masterNote') : t('studio.tailoredNote', { company: data.job?.company || '' })}</p>
+          <h1 className="mt-1 truncate font-display text-[28px] font-medium leading-[1.02] tracking-[-0.005em] md:text-[44px]">{isMaster ? t('studio.masterTitle') : data.job ? `${data.job.company} · ${data.job.title}` : data.title}</h1>
+          <p className="mt-1 max-w-2xl text-[14px] text-muted">{locked ? t('studio.locked') : isMaster ? t('studio.masterNote') : t('studio.tailoredNote', { company: data.job?.company || '' })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SaveIndicator s={save} />
@@ -182,17 +182,17 @@ export default function ResumeStudio() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2" aria-live="polite">
               <span className={clsx('inline-flex items-center gap-1.5 text-[13px] font-semibold', overflow ? 'text-accent-ink' : 'text-forest')}><span className={clsx('h-2 w-2 rounded-full', overflow ? 'bg-accent' : 'bg-forest')} />{overflow ? t('studio.overflow', { target }) : t('studio.fits', { target })}</span>
-              <span className="text-[12.5px] text-muted tabular">{t('studio.pages', { n: pages })}</span>
+              <span className="text-[13px] text-muted tabular">{t('studio.pages', { n: pages })}</span>
               <Segmented size="sm" label="target" value={String(target) as '1' | '2'} onChange={(v) => { const n = v === '2' ? 2 : 1; setTarget(n); try { localStorage.setItem('lumo.cvTarget', String(n)); } catch {} }} options={[{ value: '1', label: '1 p.' }, { value: '2', label: '2 p.' }]} />
             </div>
-            <div className="flex items-center gap-1 rounded-full bg-raised p-1">
+            <div className="flex items-center gap-1 rounded-[4px] bg-raised p-1">
               <IconButton label={t('studio.zoomOut')} className="!h-8 !w-8" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}><span className="text-lg leading-none">−</span></IconButton>
-              <button onClick={() => setZoom(1)} className="h-8 min-w-[56px] rounded-full px-2 text-[12px] font-semibold tabular hover:bg-surface">{zoom === 1 ? t('studio.fit') : `${Math.round(zoom * 100)} %`}</button>
+              <button onClick={() => setZoom(1)} className="h-8 min-w-[56px] rounded-[2px] px-2 text-[12px] font-semibold tabular hover:bg-surface">{zoom === 1 ? t('studio.fit') : `${Math.round(zoom * 100)} %`}</button>
               <IconButton label={t('studio.zoomIn')} className="!h-8 !w-8" onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))}><span className="text-lg leading-none">+</span></IconButton>
             </div>
           </div>
-          {overflow && <p className="mb-3 rounded-[14px] bg-accent-tint px-3 py-2 text-[13px] text-accent-ink">{t('studio.overflowHint')}</p>}
-          <div className="rounded-[24px] bg-raised/70 p-3 shadow-[inset_0_1px_0_rgb(var(--ink)/.04)] sm:p-8">
+          {overflow && <p className="mb-3 rounded-[12px] bg-accent-tint px-3 py-2 text-[13px] text-accent-ink">{t('studio.overflowHint')}</p>}
+          <div className="rounded-[12px] bg-raised/70 p-3 sm:p-8">
             <CvPreview content={content} settings={settings} highlight={highlight} zoom={zoom} onMeasure={setHeightPx} label={t('studio.preview')} />
           </div>
         </div>
@@ -205,13 +205,13 @@ export default function ResumeStudio() {
 
       {/* Mobile: floating edit button in the thumb zone → bottom sheet */}
       <div className="sticky bottom-[calc(84px+env(safe-area-inset-bottom))] z-30 mt-4 flex justify-center lg:hidden">
-        <Button size="lg" variant="ink" className="shadow-lift" onClick={() => setPanelOpen(true)} icon={<Icon name="edit" size={18} />}>{t('studio.editPanel')}{pendingChanges ? ` · ${pendingChanges}` : ''}</Button>
+        <Button size="lg" variant="ink" className="" onClick={() => setPanelOpen(true)} icon={<Icon name="edit" size={18} />}>{t('studio.editPanel')}{pendingChanges ? ` · ${pendingChanges}` : ''}</Button>
       </div>
       <Sheet open={panelOpen} onClose={() => setPanelOpen(false)} title={t('studio.editPanel')}>{panel}</Sheet>
 
       <Sheet open={atsOpen} onClose={() => setAtsOpen(false)} title={t('studio.atsTitle')} wide>
-        <p className="mb-3 text-[13.5px] text-muted">{t('studio.atsIntro')}</p>
-        <pre className="whitespace-pre-wrap break-words rounded-[16px] bg-raised p-4 font-mono text-[12.5px] leading-relaxed">{cvToText(content, settings)}</pre>
+        <p className="mb-3 text-[14px] text-muted">{t('studio.atsIntro')}</p>
+        <pre className="whitespace-pre-wrap break-words rounded-[12px] bg-raised p-4 text-[13px] leading-relaxed">{cvToText(content, settings)}</pre>
       </Sheet>
 
       {!isMaster && <CompareSheet open={compareOpen} onClose={() => setCompareOpen(false)} tailored={content} tailoredSettings={settings} />}
@@ -221,7 +221,7 @@ export default function ResumeStudio() {
   function SaveIndicator({ s }: { s: SaveState }) {
     if (s === 'idle') return null;
     return (
-      <span className={clsx('inline-flex items-center gap-1.5 px-2 text-[12.5px] font-semibold', s === 'error' ? 'text-accent-ink' : 'text-muted')} aria-live="polite">
+      <span className={clsx('inline-flex items-center gap-1.5 px-2 text-[13px] font-semibold', s === 'error' ? 'text-accent-ink' : 'text-muted')} aria-live="polite">
         <span className={clsx('h-2 w-2 rounded-full', s === 'saving' ? 'animate-pulse bg-ochre' : s === 'saved' ? 'bg-forest' : 'bg-accent')} />
         {s === 'saving' ? t('studio.saving') : s === 'saved' ? t('studio.saved') : t('studio.saveError')}
         {s === 'error' && <button className="underline" onClick={() => { pending.current = { content: content!, settings: settings! }; flush(); }}>{t('common.retry')}</button>}
@@ -240,14 +240,14 @@ function History({ docId, current, locked, onRestored }: { docId: string; curren
   return (
     <ol className="space-y-2 py-4">
       {data.map((v) => (
-        <li key={v.id} className={clsx('flex items-center gap-3 rounded-xl2 border p-3', v.current ? 'border-ink bg-accent-tint/40' : 'border-line/80')}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised font-display text-[13px] font-bold tabular">v{v.version}</span>
+        <li key={v.id} className={clsx('flex items-center gap-3 rounded-[12px] border p-3', v.current ? 'border-ink bg-accent-tint/40' : 'border-line/80')}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised font-display text-[13px] font-medium tabular">v{v.version}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13.5px] font-semibold">{t(`studio.source_${v.source}`) !== `studio.source_${v.source}` ? t(`studio.source_${v.source}`) : v.source}</span>
+            <span className="block truncate text-[14px] font-semibold">{t(`studio.source_${v.source}`) !== `studio.source_${v.source}` ? t(`studio.source_${v.source}`) : v.source}</span>
             <span className="block truncate text-[12px] text-muted">{fmtDate(v.created_at, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{v.note ? ` · ${v.note}` : ''}</span>
           </span>
           {v.current ? (
-            <span className="text-[12.5px] font-semibold text-accent-ink">{t('studio.current')}</span>
+            <span className="text-[13px] font-semibold text-accent-ink">{t('studio.current')}</span>
           ) : (
             !locked && (
               <Button size="sm" variant="secondary" loading={busy === v.id} onClick={async () => { setBusy(v.id); try { await api.post(`/api/documents/${docId}/versions/${v.id}/restore`); onRestored(); } finally { setBusy(null); } }}>

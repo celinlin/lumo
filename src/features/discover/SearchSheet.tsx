@@ -22,11 +22,11 @@ function ChipRow<T extends string | number>({ label, value, options, onChange }:
   const { t } = useI18n();
   return (
     <div>
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</p>
+      <p className="mb-2 text-[12px] font-semibold tracking-[0.005em] text-muted">{label}</p>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
-        <button className="chip !py-1 text-[12.5px]" aria-pressed={value == null} onClick={() => onChange(undefined)}>{t('discover.any')}</button>
+        <button className="chip !py-1 text-[13px]" aria-pressed={value == null} onClick={() => onChange(undefined)}>{t('discover.any')}</button>
         {options.map((o) => (
-          <button key={String(o.v)} className="chip !py-1 text-[12.5px]" aria-pressed={value === o.v} onClick={() => onChange(value === o.v ? undefined : o.v)}>{o.l}</button>
+          <button key={String(o.v)} className="chip !py-1 text-[13px]" aria-pressed={value === o.v} onClick={() => onChange(value === o.v ? undefined : o.v)}>{o.l}</button>
         ))}
       </div>
     </div>
@@ -107,9 +107,9 @@ export function SearchSheet({ open, onClose, onOpenJob, mode = 'search', initial
               <span className="sr-only">{t('discover.searchLabel')}</span>
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('discover.searchPlaceholder')} className="min-w-0 flex-1 bg-transparent outline-none" type="search" enterKeyHint="search" />
             </label>
-            <button onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters} className={clsx('relative inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-[13.5px] font-semibold transition', showFilters ? 'border-ink bg-ink text-bg' : 'border-line bg-surface hover:border-ink/30')}>
+            <button onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters} className={clsx('relative inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-[14px] font-semibold transition', showFilters ? 'border-ink bg-ink text-bg' : 'border-line bg-surface hover:border-ink/30')}>
               <Icon name="filter" size={16} /><span className="hidden sm:inline">{t('discover.filters')}</span>
-              {activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-[6px] bg-accent px-1 text-[11px] text-on-accent">{activeFilters}</span>}
+              {activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-vermillon px-1 text-[12px] font-medium text-noir">{activeFilters}</span>}
             </button>
           </div>
           {showFilters && (
@@ -121,7 +121,7 @@ export function SearchSheet({ open, onClose, onOpenJob, mode = 'search', initial
               {sources.length > 1 && <ChipRow label={t('discover.filterSource')} value={f.source} options={sources.slice(0, 8).map((s) => ({ v: s.id, l: s.id === 'demo' ? t('discover.demo') : s.id }))} onChange={(v) => setF({ ...f, source: v })} />}
               <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                 <label className="block">
-                  <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('discover.filterLocation')}</span>
+                  <span className="mb-2 block text-[12px] font-semibold tracking-[0.005em] text-muted">{t('discover.filterLocation')}</span>
                   <input className="field !py-2.5" value={f.location} placeholder={t('discover.filterLocationPh')} onChange={(e) => setF({ ...f, location: e.target.value })} />
                 </label>
                 <div className="flex items-center gap-3 pb-2 text-[14px] font-medium">
@@ -136,11 +136,11 @@ export function SearchSheet({ open, onClose, onOpenJob, mode = 'search', initial
       {loading && !items ? (
         <div className="space-y-5 pt-3">{[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2"><Skeleton className="h-3 w-1/3" /><Skeleton className="h-5 w-2/3" /><Skeleton className="h-3 w-1/2" /></div>)}</div>
       ) : error ? (
-        <div className="flex flex-col items-center py-10 text-center"><Mascot pose="blocked" size={110} /><p className="mt-3 font-display text-[18px] font-bold">{t('discover.errorLine')}</p></div>
+        <div className="flex flex-col items-start py-10 text-left"><Mascot pose="blocked" size={110} /><p className="mt-3 font-display text-[18px] font-medium">{t('discover.errorLine')}</p></div>
       ) : items && items.length === 0 ? (
-        <div className="flex flex-col items-center py-10 text-center">
+        <div className="flex flex-col items-start py-10 text-left">
           <Mascot pose={mode === 'saved' ? 'rest' : 'explore'} size={120} />
-          <p className="mt-3 font-display text-[20px] font-bold">{mode === 'saved' ? t('discover.savedEmpty') : t('discover.searchEmpty')}</p>
+          <p className="mt-3 font-display text-[20px] font-medium">{mode === 'saved' ? t('discover.savedEmpty') : t('discover.searchEmpty')}</p>
           <p className="mt-1.5 max-w-xs text-[14px] text-muted">{mode === 'saved' ? t('discover.savedEmptyBody') : t('discover.searchEmptyBody')}</p>
           <div className="mt-5">
             {mode === 'saved' ? <Button size="sm" onClick={onClose}>{t('discover.backToDeck')}</Button> : <Link to="/app/profile" className="link text-[14px] font-semibold">{t('discover.editCriteria')}</Link>}
@@ -148,9 +148,9 @@ export function SearchSheet({ open, onClose, onOpenJob, mode = 'search', initial
         </div>
       ) : items ? (
         <>
-          <p className="pt-2 text-[12.5px] text-muted" aria-live="polite">{mode === 'saved' ? t('discover.savedCount', { n: total }) : t('discover.resultsCount', { n: total, shown: items.length })}</p>
+          <p className="pt-2 text-[13px] text-muted" aria-live="polite">{mode === 'saved' ? t('discover.savedCount', { n: total }) : t('discover.resultsCount', { n: total, shown: items.length })}</p>
           <ul>
-            {items.map((it) => <OfferRow key={it.id} offer={offerFromCard(it)} busy={busy === it.id} onOpen={() => onOpenJob(it.id)} onDecide={(a) => decide(it, a)} trail={it.applicationStatus ? <span className="max-w-[120px] text-right text-[12.5px] font-semibold text-success">{t('discover.alreadyIn')}</span> : undefined} />)}
+            {items.map((it) => <OfferRow key={it.id} offer={offerFromCard(it)} busy={busy === it.id} onOpen={() => onOpenJob(it.id)} onDecide={(a) => decide(it, a)} trail={it.applicationStatus ? <span className="max-w-[120px] text-right text-[13px] font-semibold text-success">{t('discover.alreadyIn')}</span> : undefined} />)}
           </ul>
         </>
       ) : null}

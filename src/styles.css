@@ -3,87 +3,95 @@
 @tailwind utilities;
 
 /* ────────────────────────────────────────────────────────────
-   « Warm Intelligence » tokens — see docs/BRAND.md for the full contrast table.
-   Base palette: Oat Milk #F8F3E9 · Paprika #EC6937 · Espresso #302821 · Butter #EAC76D · Pistachio #BBC4A4 · Cherry #713D45.
-   Rule: cream backgrounds, espresso type, paprika accents. Colour is rare and always means something.
-   WCAG AA (light):
-   · Espresso on Oat → 13.1:1 · muted #6B6158 on Oat → 5.5:1 (on raised #EFE7D7 → 4.9:1)
-   · Paprika #EC6937 is the BRAND colour: illustration, large display (≥ 24px), focus marks. Oat on it is only 2.9:1,
-     white 3.2:1 → never small text on Paprika. Espresso on Paprika → 4.6:1 (allowed for bold labels).
-   · Actions use Paprika Deep #B5451B (oat text → 5.0:1, white → 5.5:1). Paprika as text → #A23C15 (6.0:1).
-   · Cherry #713D45 carries "Lumo needs you" blocks (oat on it → 7.7:1). Butter and Pistachio are surfaces; text on them is espresso.
-   Dark mode is an espresso night (#1F1A16), not an inversion: Paprika itself becomes the action fill (espresso night text → 5.5:1).
-   Legacy token names (iris, plum, lime, sky, coral, lavender, forest…) are kept as aliases so nothing breaks.
+   Lumo brand tokens, from the charte graphique v0.1 (brand/charte/lumo-charte-graphique.pdf, docs/brand/02-identite-visuelle.md).
+   Swiss Design × Lifestyle × Digital Product. Full usage guide: docs/BRAND.md.
+   Brand palette (four colours, no other brand colour): Vermillon #F34225 · Noir #141414 · Blanc cassé #F5F4EE · Blanc #FFFFFF.
+   Functional warm greys: 50 #F5F4EE · 100 #E9E8E1 · 200 #DCDBD4 · 300 #C2C1BA · 400 #97968F · 500 #6F6E68 · 600 #55544F
+   · 700 #3A3A37 · 800 #262624 · 900 #141414.
+   Proportions: light ≈ 60 % · noir ≈ 30 % · vermillon ≤ 10 %, at most one vermillon fill per screen.
+   WCAG 2.1 (measured in the charter):
+   · Noir on blanc cassé 16.72 (AAA) · grey 600 on blanc cassé 6.89 (secondary text) · grey 500 4.64 (captions, minimum).
+   · Noir on vermillon 4.93 (AA): text on a vermillon fill is ALWAYS noir. Blanc on vermillon 3.74: titles ≥ 24 px only.
+   · Vermillon on blanc cassé 3.39: point, icons, selection borders, titles ≥ 24 px. NEVER small text on light.
+     Links on light are noir, underlined with a 2 px vermillon rule.
+   · Semantic colours (text, icon or rule only, always with an icon and a label, never as a large fill).
+     Error is carmine, never vermillon.
+   Dark mode is not an inversion: noir ground, grey 800 surfaces, blanc cassé text, vermillon unchanged (4.93 on noir,
+   usable as text). The landing hero is always noir, whatever the mode.
+   Legacy token names (paprika, cherry, butter, pistachio, iris, plum, lime…) stay as aliases mapped onto this palette.
    ──────────────────────────────────────────────────────────── */
 @layer base {
   :root {
-    /* surfaces */
-    --bg: 248 243 233;          /* Oat Milk */
-    --surface: 252 250 244;     /* paper */
-    --raised: 239 231 215;      /* pressed oat */
-    --line: 226 216 197;        /* hairline */
-    /* type */
-    --ink: 48 40 33;            /* Espresso */
-    --muted: 107 97 88;
     /* brand */
-    --paprika: 236 105 55;      /* #EC6937 — display & illustration only */
-    --accent: 181 69 27;        /* Paprika Deep #B5451B — buttons, selected, progress */
-    --accent-text: 162 60 21;   /* #A23C15 — links, accent words */
-    --on-accent: 248 243 233;
-    --accent-edge: 122 45 15;   /* keycap edge under action buttons */
-    --accent-tint: 246 224 210; /* selected rows, soft highlights */
-    --cherry: 113 61 69;        /* #713D45 */
-    --on-cherry: 248 243 233;
-    --butter: 234 199 109;      /* #EAC76D */
-    --butter-text: 91 68 19;    /* text on butter */
-    --pistachio: 187 196 164;   /* #BBC4A4 */
-    --success: 78 90 53;        /* deep pistachio, text-safe (6.7:1) */
-    --ochre: 196 154 58;        /* progress fills */
-    --danger: 113 61 69;        /* errors speak in cherry, not alarm red */
-    --focus: 181 69 27;
+    --vermillon: 243 66 37;     /* #F34225 */
+    --noir: 20 20 20;           /* #141414 */
+    --blanc-casse: 245 244 238; /* #F5F4EE */
+    --blanc: 255 255 255;       /* #FFFFFF */
+    /* functional greys (warm, from blanc cassé) */
+    --grey-100: 233 232 225; --grey-200: 220 219 212; --grey-300: 194 193 186; --grey-400: 151 150 143;
+    --grey-500: 111 110 104; --grey-600: 85 84 79; --grey-700: 58 58 55; --grey-800: 38 38 36;
+    /* surfaces */
+    --bg: var(--blanc-casse);   /* main ground */
+    --surface: var(--blanc);    /* fields, documents, breathing areas */
+    --raised: var(--grey-100);  /* pressed / selected / disabled ground */
+    --line: var(--grey-200);    /* rules: 200 on light */
+    --line-strong: var(--grey-300);
+    /* type */
+    --ink: var(--noir);
+    --muted: var(--grey-600);   /* secondary text, 6.89:1 */
+    --subtle: var(--grey-500);  /* tertiary text, captions (minimum), 4.64:1 */
+    --disabled: var(--grey-400);
+    /* action */
+    --accent: var(--vermillon); /* primary button, selection, focus, the point */
+    --on-accent: var(--noir);   /* text on vermillon is always noir */
+    --accent-text: var(--noir); /* accent words on light stay noir: vermillon is never small text here */
+    --accent-tint: var(--grey-100); /* selected rows: grey 100 + a vermillon mark, no fifth colour */
+    --accent-edge: var(--noir);
+    /* semantic (interface only) */
+    --success: 30 107 69;       /* #1E6B45 · 5.87 */
+    --danger: 176 24 47;        /* #B0182F · 6.32 (carmine) */
+    --warning: 138 83 0;        /* #8A5300 · 5.74 */
+    --info: 35 86 168;          /* #2356A8 · 6.42 */
+    --focus: var(--vermillon);
     /* legacy aliases (do not use in new code) */
+    --paprika: var(--vermillon); --coral: var(--vermillon);
+    --cherry: var(--noir); --on-cherry: var(--blanc-casse); --plum: var(--cherry); --on-plum: var(--on-cherry);
+    --butter: var(--grey-100); --butter-text: var(--noir); --lime: var(--butter); --lime-ink: var(--butter-text);
+    --pistachio: var(--grey-100); --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
+    --ochre: var(--vermillon);
     --iris: var(--accent); --iris-ink: var(--accent-text); --lavender: var(--accent-tint);
-    --plum: var(--cherry); --on-plum: var(--on-cherry);
-    --lime: var(--butter); --lime-ink: var(--butter-text);
-    --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
-    --coral: 236 105 55; --coral-ink: var(--cherry);
+    --coral-ink: var(--danger);
     --ring: var(--focus);
-    /* motion */
+    /* motion (charter: logo animation 1.4 s cubic-bezier(.2,.8,.2,1); UI durations kept from the previous system) */
     --dur-1: 120ms; --dur-2: 180ms; --dur-3: 280ms; --dur-4: 420ms;
     --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in-out: cubic-bezier(.6, 0, .3, 1);
-    /* shape */
-    --r-control: 14px; --r-sheet: 24px;
+    /* shape: 0 editorial · 4 fields and controls · 12 offer cards · 999 point-shaped things only */
+    --r-field: 4px; --r-card: 12px; --r-control: 4px; --r-sheet: 12px;
     --grain: none;
     color-scheme: light;
   }
   :root[data-theme='dark'] {
-    --bg: 31 26 22;             /* espresso night */
-    --surface: 42 35 30;
-    --raised: 53 44 38;
-    --line: 64 54 47;
-    --ink: 243 236 223;
-    --muted: 189 178 163;
-    --paprika: 236 105 55;
-    --accent: 236 105 55;       /* Paprika itself on the night background */
-    --accent-text: 242 137 94;  /* #F2895E → 7.0:1 */
-    --on-accent: 31 26 22;
-    --accent-edge: 150 58 24;
-    --accent-tint: 74 44 31;
-    --cherry: 113 61 69;
-    --on-cherry: 243 236 223;
-    --butter: 234 199 109;
-    --butter-text: 61 49 39;
-    --pistachio: 187 196 164;
-    --success: 187 196 164;
-    --ochre: 222 182 92;
-    --danger: 242 137 94;
-    --focus: 234 199 109;
-    --iris: var(--accent); --iris-ink: var(--accent-text); --lavender: var(--accent-tint);
-    --plum: var(--cherry); --on-plum: var(--on-cherry);
-    --lime: var(--butter); --lime-ink: var(--butter-text);
-    --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
-    --coral: 236 105 55; --coral-ink: 242 137 94;
-    --ring: var(--focus);
+    --bg: var(--noir);
+    --surface: var(--grey-800);
+    --raised: var(--grey-700);
+    --line: var(--grey-700);    /* rules: 700 on dark */
+    --line-strong: 85 84 79;
+    --ink: var(--blanc-casse);
+    --muted: var(--grey-400);   /* 6.21:1 on noir */
+    --subtle: var(--grey-400);
+    --disabled: var(--grey-600);
+    --accent: var(--vermillon);
+    --on-accent: var(--noir);
+    --accent-text: var(--vermillon); /* 4.93:1 on noir: allowed as text in dark mode */
+    --accent-tint: var(--grey-800);
+    --accent-edge: var(--blanc-casse);
+    --success: 92 194 140;      /* #5CC28C · 8.38 */
+    --danger: 255 122 138;      /* #FF7A8A · 7.37 */
+    --warning: 242 181 60;      /* #F2B53C · 10.04 */
+    --info: 141 180 255;        /* #8DB4FF · 8.86 */
+    --cherry: var(--blanc-casse); --on-cherry: var(--noir);
+    --butter: var(--grey-800); --butter-text: var(--blanc-casse);
+    --pistachio: var(--grey-800);
     color-scheme: dark;
   }
 
@@ -91,70 +99,85 @@
   body {
     @apply bg-bg text-ink font-sans antialiased;
     overflow-x: hidden;
-    font-size: 15.5px;
-    line-height: 1.5;
+    /* Body M: 16 px mobile, 17 px desktop, 1.55, -0.2 % */
+    font-size: 16px;
+    line-height: 1.55;
+    letter-spacing: -0.002em;
+    font-optical-sizing: auto; /* Inter's opsz axis = Inter Display from 32 px */
   }
-  h1, h2, h3, h4 { @apply font-display; letter-spacing: 0; }
-  /* Big titles: Antonio uppercase, tight leading. */
-  h1, h2 { text-transform: uppercase; line-height: 0.95; }
+  @media (min-width: 1280px) { body { font-size: 17px; } }
+  h1, h2, h3, h4 { @apply font-display; text-transform: none; }
+  h1, h2 { font-weight: 500; letter-spacing: -0.02em; line-height: 1.05; }
+  h3, h4 { font-weight: 600; letter-spacing: -0.01em; }
   /* Accent words inside titles keep the title face; only their colour changes. */
   :is(h1, h2, h3, .font-display) :is(.font-serif, .serif-accent) { font-family: inherit; font-style: normal; font-weight: inherit; }
-  /* Jost ships no italic here: never fake-slant it. */
-  .font-serif, .font-serif.italic { font-style: normal; }
-  .font-mono { font-feature-settings: 'zero' 0; }
-  ::selection { background: rgb(var(--butter)); color: rgb(var(--butter-text)); }
-  :focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 2px; border-radius: 10px; }
+  /* No fake bold, no fake italic: only 400, 500 and 600 exist (tailwind.config.js maps bold/extrabold to 600). */
+  .font-serif, .font-serif.italic, .italic { font-style: normal; }
+  ::selection { background: rgb(var(--vermillon)); color: rgb(var(--noir)); }
+  :focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 2px; border-radius: 4px; }
   button { -webkit-tap-highlight-color: transparent; }
-  input, textarea, select { font: inherit; }
+  input, textarea, select { font: inherit; letter-spacing: inherit; }
   [hidden] { display: none !important; }
 }
 
 @layer components {
-  /* ── Type scale ──
-     Antonio = editorial voice (uppercase, tight). Jost = UI and Lumo's spoken sentences. JetBrains Mono = tiny labels. */
-  .t-hero { @apply font-display font-bold uppercase leading-[0.9] tracking-[-0.005em]; font-size: clamp(44px, 9vw, 96px); }
-  .t-h1 { @apply font-display font-bold uppercase leading-[0.95] tracking-[-0.005em]; font-size: clamp(32px, 5.4vw, 56px); }
-  .t-h2 { @apply font-display font-bold uppercase leading-[1] tracking-[0]; font-size: clamp(22px, 2.6vw, 28px); }
-  .t-h3 { @apply font-display font-semibold uppercase leading-[1.1] tracking-[0.01em] text-[18px]; }
-  /* Lumo speaking: a sentence, not a headline. */
-  .t-say { @apply font-sans font-medium leading-[1.18] tracking-[-0.012em]; font-size: clamp(24px, 3.4vw, 38px); text-transform: none; }
-  .t-body { @apply font-sans text-[15.5px] leading-[1.55]; }
-  .t-small { @apply font-sans text-[13px] leading-[1.45] text-muted; }
-  .t-label, .eyebrow { @apply font-mono text-[11px] font-normal uppercase tracking-[0.12em] text-muted; }
+  /* ── Type scale (charter § 4). Sizes go from the mobile value (< 768 px) to the desktop value (≥ 1280 px).
+     Strength comes from size, not weight: Display/H1/H2 Medium 500, H3/H4 SemiBold 600, body Regular 400. ── */
+  .t-display-xl, .t-hero { @apply font-display font-medium; font-size: clamp(64px, 10vw, 144px); line-height: 0.92; letter-spacing: -0.04em; }
+  .t-display-l { @apply font-display font-medium; font-size: clamp(48px, 6.67vw, 96px); line-height: 0.95; letter-spacing: -0.035em; }
+  .t-h1 { @apply font-display font-medium; font-size: clamp(36px, 5vw, 64px); line-height: 1; letter-spacing: -0.03em; }
+  .t-h2 { @apply font-display font-medium; font-size: clamp(28px, 3.44vw, 44px); line-height: 1.05; letter-spacing: -0.02em; }
+  .t-h3 { @apply font-display font-semibold; font-size: clamp(22px, 2.19vw, 28px); line-height: 1.15; letter-spacing: -0.01em; }
+  .t-h4 { @apply font-display font-semibold; font-size: clamp(18px, 1.56vw, 20px); line-height: 1.25; letter-spacing: -0.005em; }
+  .t-body-l { @apply font-sans font-normal; font-size: clamp(18px, 1.56vw, 20px); line-height: 1.5; letter-spacing: -0.005em; }
+  .t-body { @apply font-sans font-normal; font-size: 16px; line-height: 1.55; letter-spacing: -0.002em; }
+  @media (min-width: 1280px) { .t-body { font-size: 17px; } }
+  .t-small { @apply font-sans font-normal text-muted; font-size: 14px; line-height: 1.5; letter-spacing: 0; }
+  .t-caption { @apply font-sans font-normal text-subtle; font-size: 12px; line-height: 1.4; letter-spacing: 0.002em; }
+  /* Labels: sentence case, never capitals (capitals are reserved for DISCOVER. CONNECT. GROW.). */
+  .t-label, .eyebrow { @apply font-sans font-medium text-muted; font-size: 13px; line-height: 1.2; letter-spacing: 0.005em; text-transform: none; }
+  .t-button { @apply font-sans font-medium; font-size: 16px; line-height: 1; letter-spacing: 0; }
+  /* Data: figures, dates, counters. Medium, tabular. */
+  .t-data { @apply font-sans font-medium; font-size: clamp(24px, 2.5vw, 32px); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  /* Lumo speaking: one sentence, set like an H2 but at a conversational size (charter is silent; previous size kept). */
+  .t-say { @apply font-sans font-medium; font-size: clamp(24px, 3.4vw, 38px); line-height: 1.12; letter-spacing: -0.025em; text-transform: none; }
+  /* The international baseline, the only text in capitals. */
+  .t-baseline { @apply font-sans font-medium; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
 
-  /* Wordmark: Antonio 700, uppercase. */
-  .font-wordmark { font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em; }
-  .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10; }
-  .display-xl { @apply font-display font-extrabold tracking-[-0.005em] leading-[0.92]; }
+  /* Wordmark text fallback only: the real wordmark is the outlined <Logo/> (brand/logo/c). */
+  .font-wordmark { font-weight: 600; letter-spacing: -0.03em; }
+  /* Grid (charter § 5): margins 20 / 32 / 64, content max 1312 px (1440 − 2 × 64). */
+  .container-x { @apply mx-auto w-full max-w-[1440px] px-5 md:px-8 xl:px-16; }
+  .display-xl { @apply font-display font-medium tracking-[-0.04em] leading-[0.92]; }
   .serif-accent { @apply font-serif font-normal; }
-  /* Cards are the exception: one paper sheet with a hairline, no blur shadow. Prefer .row lists. */
-  .card { @apply rounded-[18px] bg-surface border border-line; }
+  /* Cards: 12 px, one rule, no shadow. Editorial surfaces have 0 radius; prefer .row lists. */
+  .card { @apply rounded-[12px] bg-surface border border-line; }
   .hairline { @apply border-line; }
-  /* List row: hairline-separated, ≥ 56px, the default way to show a collection. */
+  /* List row: rule-separated, ≥ 56 px, the default way to show a collection. */
   .row { @apply flex min-h-[56px] items-center gap-3.5 border-b border-line py-3; }
   .rows > :first-child { @apply border-t border-line; }
-  /* Paper form field: hairline box, espresso edge + paprika underline on focus. No glow. */
+  /* Field: 4 px, 1 px rule, noir rule on focus. */
   .field {
-    @apply w-full rounded-[12px] border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-[15px] text-ink placeholder:text-muted/80
-      transition-[border-color,box-shadow] duration-150 focus:border-ink focus:outline-none focus:ring-0 hover:border-ink/30;
+    @apply w-full rounded-[4px] border border-line-strong bg-surface px-3.5 py-3 text-[16px] text-ink placeholder:text-subtle
+      transition-[border-color,box-shadow] duration-120 focus:border-ink focus:outline-none focus:ring-0 hover:border-ink/50;
   }
-  .field:focus { box-shadow: inset 0 -2px 0 rgb(var(--accent)); }
+  .field:focus { box-shadow: inset 0 0 0 1px rgb(var(--ink)); }
   .field[aria-invalid='true'] { border-color: rgb(var(--danger)); }
-  .label { @apply mb-1.5 block text-[13px] font-semibold text-ink; }
-  /* Chips are tags, not pills: 10px corners, hairline, espresso when selected. */
+  .label { @apply mb-1.5 block text-[13px] font-medium text-ink; letter-spacing: 0.005em; }
+  /* Chips are labels for filters: 4 px, 1 px rule, noir when selected (sentence case). */
   .chip {
-    @apply inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] border-[1.5px] border-ink/15 bg-transparent px-3 py-1.5 text-[13.5px] font-medium text-ink
-      transition-[border-color,background-color,color] duration-150 hover:border-ink/40 active:translate-y-px;
+    @apply inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-line-strong bg-transparent px-3 py-1.5 text-[13px] font-medium text-ink
+      transition-[border-color,background-color,color] duration-120 hover:border-ink;
+    letter-spacing: 0.005em;
   }
   .chip[aria-pressed='true'], .chip[data-active='true'] { @apply border-ink bg-ink text-bg; }
-  .link { @apply font-semibold text-accent-ink underline decoration-accent/35 decoration-2 underline-offset-4 hover:decoration-accent; }
+  /* Links on light: noir, underlined with a 2 px vermillon rule (decorative; the text stays 16.7:1). */
+  .link { @apply font-medium text-ink underline decoration-accent decoration-2 underline-offset-[5px] hover:decoration-ink; }
   .paper { background-image: var(--grain); }
-  /* Butter marker behind a word — drawn, slightly uneven. */
-  .marker {
-    background-image: linear-gradient(100deg, transparent 0.4em, rgb(var(--butter) / .9) 0.5em, rgb(var(--butter) / .75) 92%, transparent 97%);
-    background-size: 100% 0.5em; background-position: 0 88%; background-repeat: no-repeat;
-    padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  }
+  /* Highlight = the filet: a 2 px vermillon rule under a word. No marker, no tint. */
+  .marker { text-decoration: underline; text-decoration-color: rgb(var(--vermillon)); text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+  /* The point: a vermillon disc, the unit of the graphic system (selection, novelty, bullets). */
+  .point { @apply inline-block shrink-0 rounded-full bg-vermillon; width: 8px; height: 8px; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
   .scrollbar-none { scrollbar-width: none; }
   .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
@@ -169,7 +192,7 @@
 .skeleton { position: relative; overflow: hidden; background: rgb(var(--raised)); }
 .skeleton::after {
   content: ''; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.6), transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.5), transparent);
   animation: shimmer 1.4s infinite;
 }
 
@@ -192,7 +215,7 @@
 }
 
 /* CV preview (A4) — shared by Resume Studio, Apply preview and PDF export */
-.cv-page { width: 210mm; min-height: 297mm; background: #fff; color: #15181d; box-shadow: 0 30px 80px -30px rgba(25,29,36,.35); }
+.cv-page { width: 210mm; min-height: 297mm; background: #fff; color: #15181d; box-shadow: 0 0 0 1px rgb(var(--line)); }
 
 /* ───────── Mascot (Lumo) motion — small, purposeful, all disabled by prefers-reduced-motion ───────── */
 @keyframes m-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
@@ -215,19 +238,40 @@
 .mascot--blocked .mascot-drop { animation: m-drop 1.8s ease-in infinite; }
 .mascot--response .mascot-notice { animation: m-pop .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
-/* ---------- Lumo the octopus: glowing orange aura + gentle breathing ---------- */
-.octo-aura {
-  position: absolute;
-  inset: 2% -2% 8%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 196, 120, 0.95), rgba(255, 166, 92, 0.62) 48%, rgba(255, 140, 70, 0.22) 76%, transparent);
-  pointer-events: none;
-}
-:root[data-theme='dark'] .octo-aura { background: radial-gradient(closest-side, rgba(255, 120, 56, 0.75), rgba(255, 110, 50, 0.4) 50%, rgba(255, 120, 60, 0.1) 80%, transparent); }
+/* ---------- Lumo the octopus: felt renders recoloured to vermillon (no aura, no gradient) + gentle breathing ---------- */
 .octo-body { transform-origin: 50% 82%; }
 @media (prefers-reduced-motion: no-preference) {
-  .octo-alive .octo-aura { animation: octo-glow 4.2s ease-in-out infinite; }
   .octo-alive .octo-body { animation: octo-breathe 4.2s ease-in-out infinite; }
 }
-@keyframes octo-glow { 0%, 100% { opacity: 0.78; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
 @keyframes octo-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.985); } }
+
+/* Playing with Lumo (src/components/Mascot.tsx): lean towards the pointer, wiggle when scratched, hop on a click.
+   The rising points are the brand point (vermillon, sometimes the surrounding text colour). With reduced motion only the face changes. */
+.octo-playable { cursor: grab; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.octo-playable:active { cursor: grabbing; }
+.octo-lean, .octo-fx { transform-origin: 50% 85%; }
+.octo-speck { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .octo-lean { transition: transform 240ms var(--ease-out); }
+  .octo-tickled { animation: octo-wiggle 420ms ease-in-out infinite; }
+  .octo-boing { animation: octo-boing 720ms var(--ease-out); }
+  .octo-speck { display: block; animation: octo-speck 900ms var(--ease-out) forwards; }
+}
+@keyframes octo-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1.02, 0.98); }
+  25% { transform: rotate(-3.5deg) scale(1.04, 0.96); }
+  75% { transform: rotate(3.5deg) scale(1.04, 0.96); }
+}
+@keyframes octo-boing {
+  0% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(0) scale(1.1, 0.86); }
+  42% { transform: translateY(-14%) scale(0.94, 1.08); }
+  68% { transform: translateY(0) scale(1.06, 0.94); }
+  84% { transform: translateY(0) scale(0.98, 1.02); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes octo-speck {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.4); }
+  20% { opacity: 1; transform: translate(-50%, -12px) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--rise)) scale(0.6); }
+}
