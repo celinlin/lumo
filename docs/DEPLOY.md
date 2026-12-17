@@ -47,6 +47,11 @@ fly secrets set APP_SECRET="$(openssl rand -hex 32)" --app lumo-app   # once, pl
 fly deploy --ha=false                                                 # --ha=false: SQLite needs a single machine
 ```
 
+Every merge into `main` redeploys the site through `.github/workflows/fly.yml`. It needs one repository secret,
+`FLY_API_TOKEN`, created with `fly tokens create deploy --app lumo-app` and added under Settings > Secrets and variables >
+Actions. Until that secret exists the workflow skips the deploy with a warning. A manual run is available from the
+Actions tab ("Fly Deploy" > "Run workflow").
+
 Two details matter:
 
 - `NODE_OPTIONS=--experimental-sqlite` is set in `fly.toml` because the Playwright 1.49.1 base image ships Node 22.12,

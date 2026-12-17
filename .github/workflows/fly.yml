@@ -1,0 +1,32 @@
+# Redéploie https://lumo-app.fly.dev à chaque fusion dans main (voir docs/DEPLOY.md, section Fly.io).
+# Il faut le secret FLY_API_TOKEN dans le dépôt (Settings > Secrets and variables > Actions).
+# Sans ce secret, le job s'arrête proprement au lieu d'échouer.
+name: Fly Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    name: Deploy app
+    runs-on: ubuntu-latest
+    concurrency: deploy-group    # un seul déploiement à la fois
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Check the Fly token
+        id: token
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::warning::FLY_API_TOKEN is not set: skipping the Fly.io deploy."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.token.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.token.outputs.ok == 'true'
+        uses: superfly/flyctl-actions/setup-flyctl@master
+      # --ha=false : SQLite et le planificateur tournent dans le processus, donc une seule machine.
+      - if: steps.token.outputs.ok == 'true'
+        run: flyctl deploy --remote-only --ha=false
