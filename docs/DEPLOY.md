@@ -76,9 +76,41 @@ Copy `.env.example`. In production, set at least:
 | `LBA_API_KEY` (+ `LBA_SANDBOX`) | optional | La bonne alternance: search + official apply API. |
 | `ADZUNA_APP_ID/KEY` | optional | developer.adzuna.com. |
 | `LOGO_DEV_TOKEN` | optional | Company logos. |
+| `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | optional | « Continuer avec LinkedIn ». See below. Without both, the button is hidden. |
 
 Secrets go in the host's secret store, never in the repository. `DEMO_MODE` must stay `false` in production (it is
 ignored when `NODE_ENV=production`).
+
+## Sign in with LinkedIn (optional)
+
+« Continuer avec LinkedIn » uses LinkedIn's OpenID Connect sign-in (authorization code flow, scopes
+`openid profile email`). Lumo reads the endpoints from LinkedIn's discovery document
+(`https://www.linkedin.com/oauth/.well-known/openid-configuration`) and keeps a fallback copy of them in
+`server/routes/linkedin.ts`.
+
+What Lumo needs:
+
+1. A LinkedIn app (LinkedIn Developer portal) with the OpenID Connect sign-in product enabled for it, so that the
+   `openid profile email` scopes are granted. The exact names and steps of the portal are LinkedIn's and change; follow
+   LinkedIn's current documentation for "Sign In with LinkedIn using OpenID Connect".
+2. The authorized redirect URL registered on that app, exactly: `PUBLIC_URL/api/auth/linkedin/callback`
+   (for example `https://lumo-app.fly.dev/api/auth/linkedin/callback`). Lumo builds it from `PUBLIC_URL`, so both must
+   match character for character.
+3. `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` set in the host's secret store
+   (`fly secrets set LINKEDIN_CLIENT_ID=... LINKEDIN_CLIENT_SECRET=...` on Fly.io).
+
+`GET /api/auth/providers` reports `linkedin.enabled` and, when disabled, what is missing. The flow:
+
+- `/api/auth/linkedin/start` stores `state`, `nonce`, the consent flag and the return path in a 10-minute httpOnly
+  cookie (`__Host-lumo_oidc` in production), then redirects to LinkedIn.
+- `/api/auth/linkedin/callback` checks `state`, exchanges the code, reads `userinfo` and requires `email_verified`.
+  An identity already linked logs into its account; otherwise an existing account with the same email is linked and
+  logged in; otherwise a new account is created, only if the person ticked the terms checkbox before leaving.
+- Errors come back as `?linkedin=<code>` on `/login` or `/decouvrir`; logs carry status codes only, never tokens.
+
+Not verified yet: a real round trip against LinkedIn, since no LinkedIn app exists for Lumo. `tests/linkedin.test.ts`
+runs the whole flow against a fake LinkedIn (state cookie, code exchange, verified email, account creation and
+linking, refused cases); the discovery document was checked against the real one.
 
 ## Front on GitHub Pages + API elsewhere?
 
