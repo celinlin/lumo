@@ -1,6 +1,6 @@
 # 05. Sourcing des offres et des événements
 
-Porteur : à décider.
+Porteur : Tom.
 
 ## Périmètre
 

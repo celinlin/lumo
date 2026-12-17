@@ -1,6 +1,6 @@
 # 02. UX et UI
 
-Porteur : à décider.
+Porteur : Aurélien (UX et parcours utilisateur).
 
 ## Périmètre
 

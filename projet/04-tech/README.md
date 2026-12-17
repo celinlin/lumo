@@ -1,6 +1,6 @@
 # 04. Tech
 
-Porteur : à décider (Céline porte le code aujourd'hui).
+Porteur : Tom, pour le déploiement et la mise en ligne. Céline reste la référence sur le code qu'elle a écrit.
 
 ## Périmètre
 

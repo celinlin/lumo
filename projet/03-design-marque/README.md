@@ -1,6 +1,6 @@
 # 03. Design et marque
 
-Porteur : à décider.
+Porteur : Céline (design et direction artistique).
 
 ## Périmètre
 

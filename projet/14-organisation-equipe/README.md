@@ -12,7 +12,7 @@ La réunion prévoit de se connecter à 3 sur GitHub, d'attribuer une feature à
 
 ## Ce qui existe déjà
 
-- Le code vit dans le dépôt `celinlin/lumo`, qui est **public**. Ses collaborateurs sont aujourd'hui `celinlin` et `tpetitvallois-web` ; Aurélien n'y a pas encore accès.
+- Le code vit dans le dépôt `celinlin/lumo`, qui est **public**. Céline (`celinlin`) et Tom (`tpetitvallois-web`) en sont collaborateurs, et Aurélien a été invité le 17 décembre 2026.
 - L'historique compte 41 commits : 6 de Céline et 35 produits avec Claude.
 - Les Issues et les Projects de GitHub sont activés mais pas encore utilisés pour organiser le travail.
 - GitHub Codespaces permet d'ouvrir l'application sans rien installer.
@@ -29,15 +29,15 @@ Ce qui suit est une base de discussion, pas une décision.
 
 ## Questions ouvertes
 
-- Qui porte quels aspects ? Une première idée est proposée dans la conversation avec Tom, à valider à 3.
+- Qui porte les aspects encore sans porteur : produit et feuille de route, matching, contenu et coaching, recherche utilisateur et veille, marketing, entreprises, écoles, modèle économique, juridique, organisation ?
 - Comme le dépôt est public, quelles informations garde-t-on hors de ce dossier (contacts, prix négociés, échanges avec des écoles ou des entreprises) ?
 
 ## Décisions
 
 - 17 décembre 2026 : ce dossier est versionné dans `projet/` du dépôt `celinlin/lumo`, pour que le groupe travaille au même endroit que le code (choix de Tom). Il entre par une pull request que Céline relit.
+- 17 décembre 2026 : premiers porteurs. Aurélien porte l'UX et les parcours utilisateur (`02-ux-ui`), Céline le design et la direction artistique (`03-design-marque`), Tom le déploiement (`04-tech`) et le sourcing des offres (`05-sourcing-offres`).
 
 ## Premières actions
 
-1. Inviter Aurélien comme collaborateur du dépôt.
-2. Organiser une séance d'une heure d'acculturation à GitHub : issues, tableau Projects, pull requests, Codespaces.
-3. Répartir les porteurs et fixer le jour du point hebdomadaire.
+1. Organiser une séance d'une heure d'acculturation à GitHub : issues, tableau Projects, pull requests, Codespaces.
+2. Attribuer les aspects restants et fixer le jour du point hebdomadaire.
