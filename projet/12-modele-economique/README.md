@@ -1,6 +1,6 @@
 # 12. Modèle économique et prix
 
-Porteur : à décider.
+Porteur : Tom.
 
 ## Périmètre
 

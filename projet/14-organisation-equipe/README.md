@@ -1,6 +1,6 @@
 # 14. Organisation de l'équipe
 
-Porteur : à décider.
+Porteur : Céline.
 
 ## Périmètre
 
@@ -29,15 +29,15 @@ Ce qui suit est une base de discussion, pas une décision.
 
 ## Questions ouvertes
 
-- Qui porte les aspects encore sans porteur : produit et feuille de route, matching, contenu et coaching, recherche utilisateur et veille, marketing, entreprises, écoles, modèle économique, juridique, organisation ?
 - Comme le dépôt est public, quelles informations garde-t-on hors de ce dossier (contacts, prix négociés, échanges avec des écoles ou des entreprises) ?
 
 ## Décisions
 
 - 17 décembre 2026 : ce dossier est versionné dans `projet/` du dépôt `celinlin/lumo`, pour que le groupe travaille au même endroit que le code (choix de Tom). Il entre par une pull request que Céline relit.
 - 17 décembre 2026 : premiers porteurs. Aurélien porte l'UX et les parcours utilisateur (`02-ux-ui`), Céline le design et la direction artistique (`03-design-marque`), Tom le déploiement (`04-tech`) et le sourcing des offres (`05-sourcing-offres`).
+- 17 décembre 2026 : répartition des autres aspects. Aurélien porte aussi le produit et la feuille de route (`01`), le contenu et le coaching (`07`) et la recherche utilisateur (`08`), parce qu'il tient le fil de l'utilisateur. Céline porte le matching (`06`), qu'elle a écrit, le marketing (`09`), qui prolonge la direction artistique, et l'organisation (`14`), puisqu'elle administre le dépôt. Tom porte les entreprises (`10`), les écoles (`11`), le modèle économique (`12`) et le juridique (`13`), qui touchent tous à l'extérieur ; 10, 11 et 12 ne démarrent qu'une fois qu'on a des entretiens et une version en ligne. Être porteur veut dire coordonner et préparer les décisions, pas tout faire seul.
 
 ## Premières actions
 
 1. Organiser une séance d'une heure d'acculturation à GitHub : issues, tableau Projects, pull requests, Codespaces.
-2. Attribuer les aspects restants et fixer le jour du point hebdomadaire.
+2. Fixer le jour du point hebdomadaire.

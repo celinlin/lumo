@@ -1,6 +1,6 @@
 # 09. Marketing, communauté et canaux externes
 
-Porteur : à décider.
+Porteur : Céline.
 
 ## Périmètre
 

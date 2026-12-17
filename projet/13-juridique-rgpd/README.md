@@ -1,6 +1,6 @@
 # 13. Juridique et RGPD
 
-Porteur : à décider.
+Porteur : Tom.
 
 ## Périmètre
 

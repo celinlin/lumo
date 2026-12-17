@@ -1,6 +1,6 @@
 # 08. Recherche utilisateur et veille concurrentielle
 
-Porteur : à décider.
+Porteur : Aurélien.
 
 ## Périmètre
 

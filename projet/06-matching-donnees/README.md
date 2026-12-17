@@ -1,6 +1,6 @@
 # 06. Matching et données
 
-Porteur : à décider.
+Porteur : Céline.
 
 ## Périmètre
 

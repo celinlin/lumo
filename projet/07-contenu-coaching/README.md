@@ -1,6 +1,6 @@
 # 07. Contenu et coaching
 
-Porteur : à décider.
+Porteur : Aurélien.
 
 ## Périmètre
 

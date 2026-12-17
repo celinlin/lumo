@@ -1,6 +1,6 @@
 # 11. Écoles et partenariats
 
-Porteur : à décider.
+Porteur : Tom.
 
 ## Périmètre
 

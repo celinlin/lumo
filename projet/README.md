@@ -12,20 +12,20 @@ Chaque dossier contient un `README.md` organisé de la même façon : le périm�
 
 | Dossier | Aspect | Porteur | Question principale |
 |---|---|---|---|
-| [01-produit-roadmap](01-produit-roadmap/) | Produit et feuille de route | à décider | Que construit-on d'abord, et pour qui ? |
+| [01-produit-roadmap](01-produit-roadmap/) | Produit et feuille de route | Aurélien | Que construit-on d'abord, et pour qui ? |
 | [02-ux-ui](02-ux-ui/) | UX et UI | Aurélien | À quoi ressemblent les parcours, et quel ton pour la gamification ? |
 | [03-design-marque](03-design-marque/) | Design et marque | Céline | Garde-t-on la charte actuelle, et quel nom définitif ? |
 | [04-tech](04-tech/) | Tech | Tom | Où héberger, et comment traiter Workday et l'extension Chrome ? |
 | [05-sourcing-offres](05-sourcing-offres/) | Sourcing des offres et des événements | Tom | D'où viennent les offres, et couvre-t-on les employeurs cibles ? |
-| [06-matching-donnees](06-matching-donnees/) | Matching et données | à décider | Score sur 100 ou niveaux expliqués, et comment mesurer la qualité ? |
-| [07-contenu-coaching](07-contenu-coaching/) | Contenu et coaching | à décider | Plans de carrière, fiches entreprises, tests : qui produit quoi ? |
-| [08-recherche-utilisateur-veille](08-recherche-utilisateur-veille/) | Recherche utilisateur et veille concurrentielle | à décider | Qu'est-ce qui est prouvé, et que font les concurrents ? |
-| [09-marketing-communaute](09-marketing-communaute/) | Marketing, communauté et canaux externes | à décider | Comment les étudiants découvrent-ils Lumo et y reviennent-ils ? |
-| [10-entreprises-b2b](10-entreprises-b2b/) | Entreprises : produit recruteur et ventes | à décider | Que vend-on aux recruteurs, et à qui d'abord ? |
-| [11-ecoles-partenariats](11-ecoles-partenariats/) | Écoles et partenariats | à décider | Quelles écoles pilotes, et à côté de JobTeaser ou à sa place ? |
-| [12-modele-economique](12-modele-economique/) | Modèle économique et prix | à décider | Combien coûte un étudiant actif, et qui paie quoi ? |
-| [13-juridique-rgpd](13-juridique-rgpd/) | Juridique et RGPD | à décider | Quelles sources, quel consentement, quelles CGU ? |
-| [14-organisation-equipe](14-organisation-equipe/) | Organisation de l'équipe | à décider | Qui porte quoi, avec quels rituels et quels outils ? |
+| [06-matching-donnees](06-matching-donnees/) | Matching et données | Céline | Score sur 100 ou niveaux expliqués, et comment mesurer la qualité ? |
+| [07-contenu-coaching](07-contenu-coaching/) | Contenu et coaching | Aurélien | Plans de carrière, fiches entreprises, tests : qui produit quoi ? |
+| [08-recherche-utilisateur-veille](08-recherche-utilisateur-veille/) | Recherche utilisateur et veille concurrentielle | Aurélien | Qu'est-ce qui est prouvé, et que font les concurrents ? |
+| [09-marketing-communaute](09-marketing-communaute/) | Marketing, communauté et canaux externes | Céline | Comment les étudiants découvrent-ils Lumo et y reviennent-ils ? |
+| [10-entreprises-b2b](10-entreprises-b2b/) | Entreprises : produit recruteur et ventes | Tom | Que vend-on aux recruteurs, et à qui d'abord ? |
+| [11-ecoles-partenariats](11-ecoles-partenariats/) | Écoles et partenariats | Tom | Quelles écoles pilotes, et à côté de JobTeaser ou à sa place ? |
+| [12-modele-economique](12-modele-economique/) | Modèle économique et prix | Tom | Combien coûte un étudiant actif, et qui paie quoi ? |
+| [13-juridique-rgpd](13-juridique-rgpd/) | Juridique et RGPD | Tom | Quelles sources, quel consentement, quelles CGU ? |
+| [14-organisation-equipe](14-organisation-equipe/) | Organisation de l'équipe | Céline | Qui porte quoi, avec quels rituels et quels outils ? |
 
 ## Là où la réunion et le code divergent
 

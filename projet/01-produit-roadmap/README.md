@@ -1,6 +1,6 @@
 # 01. Produit et feuille de route
 
-Porteur : à décider.
+Porteur : Aurélien.
 
 ## Périmètre
 

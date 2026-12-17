@@ -1,6 +1,6 @@
 # 10. Entreprises : produit recruteur et ventes B2B
 
-Porteur : à décider.
+Porteur : Tom.
 
 ## Périmètre
 
