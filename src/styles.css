@@ -244,3 +244,34 @@
   .octo-alive .octo-body { animation: octo-breathe 4.2s ease-in-out infinite; }
 }
 @keyframes octo-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.985); } }
+
+/* Playing with Lumo (src/components/Mascot.tsx): lean towards the pointer, wiggle when scratched, hop on a click.
+   The rising points are the brand point (vermillon, sometimes the surrounding text colour). With reduced motion only the face changes. */
+.octo-playable { cursor: grab; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.octo-playable:active { cursor: grabbing; }
+.octo-lean, .octo-fx { transform-origin: 50% 85%; }
+.octo-speck { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .octo-lean { transition: transform 240ms var(--ease-out); }
+  .octo-tickled { animation: octo-wiggle 420ms ease-in-out infinite; }
+  .octo-boing { animation: octo-boing 720ms var(--ease-out); }
+  .octo-speck { display: block; animation: octo-speck 900ms var(--ease-out) forwards; }
+}
+@keyframes octo-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1.02, 0.98); }
+  25% { transform: rotate(-3.5deg) scale(1.04, 0.96); }
+  75% { transform: rotate(3.5deg) scale(1.04, 0.96); }
+}
+@keyframes octo-boing {
+  0% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(0) scale(1.1, 0.86); }
+  42% { transform: translateY(-14%) scale(0.94, 1.08); }
+  68% { transform: translateY(0) scale(1.06, 0.94); }
+  84% { transform: translateY(0) scale(0.98, 1.02); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes octo-speck {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.4); }
+  20% { opacity: 1; transform: translate(-50%, -12px) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--rise)) scale(0.6); }
+}

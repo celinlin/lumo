@@ -194,6 +194,17 @@ en gris ou dans une couleur sémantique.
 Le poulpe en feutrine est conservé, recoloré en vermillon avec des accessoires noirs, et il n'a plus d'aura
 (décision D-016). Le détail des poses est dans [docs/MASCOT.md](MASCOT.md).
 
+On peut jouer avec lui (`src/components/Mascot.tsx`), dès qu'il mesure au moins 48 px et qu'il n'est pas figé (`still`) :
+
+- au survol, il se penche légèrement vers la souris ;
+- quand on le gratouille (va-et-vient rapide de la souris sur lui), il ferme les yeux de plaisir (rendu `wave`),
+  se trémousse et laisse monter quelques points au-dessus de sa tête, vermillon ou de la couleur du texte ;
+- au clic ou au tapotement sur mobile, il fait un petit bond et prend la pose `celebrate` pendant 1 seconde.
+
+La charte ne prévoit pas ces réactions : elles reprennent la grammaire du point et restent courtes. Avec
+`prefers-reduced-motion`, seule l'expression change et rien ne bouge. Le poulpe reste décoratif : il ne prend pas le
+focus et rien n'est annoncé aux lecteurs d'écran.
+
 ## 8. Composants (`src/components/ui`)
 
 La charte ne décrit pas les composants. Ceux-ci appliquent ses jetons, et les points qu'elle laisse ouverts sont
