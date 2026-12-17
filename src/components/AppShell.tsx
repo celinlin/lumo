@@ -36,12 +36,12 @@ function Count({ n, className }: { n?: number; className?: string }) {
   );
 }
 
-/** The wordmark + Lumo's mark. Brand name always comes from shared/brand.ts. */
+/** The wordmark, then Lumo's mark on its right (no point: the octopus ends the word). Name from shared/brand.ts. */
 export function Wordmark({ className, mark = true }: { className?: string; mark?: boolean }) {
   return (
-    <span className={clsx('inline-flex items-center gap-2 text-ink', className)}>
+    <span className={clsx('inline-flex items-center gap-1.5 text-ink', className)}>
+      <Logo height={22} point={!mark} />
       {mark && <AgentMark state="idle" size={30} label="" />}
-      <Logo height={22} />
     </span>
   );
 }
