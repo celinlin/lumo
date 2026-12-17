@@ -223,6 +223,8 @@ function parseLanguages(lines: string[]): Language[] {
 }
 
 export function heuristicParse(textIn: string): CvDraft {
+  // LinkedIn « Enregistrer au format PDF »: rebuilt as a plain CV first (sidebar + main column, own date format).
+  textIn = fromLinkedInPdf(textIn) ?? textIn;
   // Two-column PDFs: "left text      right text" on one line → split wide gaps into separate lines.
   const text = splitColumns(textIn.replace(/\r/g, '').replace(/ /g, ' ')).replace(/[ \t]+/g, ' ');
   const lines = text.split('\n').map((l) => l.trim());
@@ -271,6 +273,128 @@ export function heuristicParse(textIn: string): CvDraft {
     profile: { firstName: cap(firstName), lastName: cap(lastName), email, phone, headline, summary, city, links },
     experiences, education, skills, languages, items, engine: 'local-engine', warnings,
   };
+}
+
+/* ───────── LinkedIn profile saved as PDF (« Plus » > « Enregistrer au format PDF ») ───────── */
+const LI_SIDE: [string, RegExp][] = [
+  ['contact', /^(coordonn[ée]es|contact)$/i],
+  ['skills', /^(principales comp[ée]tences|top skills)$/i],
+  ['languages', /^(langues|languages)$/i],
+  ['certifications', /^certifications$/i],
+  ['honors', /^(honors-awards|distinctions)$/i],
+  ['publications', /^publications$/i],
+  ['patents', /^(patents|brevets)$/i],
+];
+const LI_MAIN: [string, RegExp][] = [['summary', /^(r[ée]sum[ée]|summary)$/i], ['experience', /^(exp[ée]rience)$/i], ['education', /^(formation|education)$/i]];
+const LI_LOCATION = /(,\s*(france|belgique|belgium|suisse|switzerland|luxembourg|royaume-uni|united kingdom|allemagne|germany|espagne|spain|italie|italy|canada|[ée]tats-unis|united states)$)|[îi]le-de-france|auvergne|occitanie|nouvelle-aquitaine|hauts-de-france|grand est|bretagne|normandie|provence|pays de la loire|metropolitan|area$|r[ée]gion/i;
+const LI_DURATION = /^\(?\d+\s+(ans?|mois|years?|months?)(\s+\d+\s+(mois|months?))?\)?$/i;
+
+/**
+ * Detects a LinkedIn profile PDF and rewrites it as a plain CV the heuristic parser reads well. Its text comes as the
+ * sidebar (Coordonnées, Principales compétences, Languages, Certifications) then the main column (name, headline,
+ * location, Résumé, Expérience « Company / Title / date - date (durée) / location », Formation « School / Degree,
+ * Field · (2019 - 2021) »), with "Page 1 of 2" footers and lines wrapped mid-word or mid-parenthesis.
+ * Returns null when the text is not a LinkedIn PDF.
+ */
+export function fromLinkedInPdf(text: string): string | null {
+  const raw = text.replace(/\r/g, '').replace(/ /g, ' ').split('\n').map((l) => l.trim()).filter((l) => l && !/^page \d+ (of|sur|de) \d+$/i.test(l));
+  // Re-join wrapped lines: two-line headings, hyphenated URLs, open parentheses.
+  const lines: string[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    let l = raw[i];
+    while (i + 1 < raw.length) {
+      const n = raw[i + 1];
+      const both = `${l} ${n}`;
+      if ([...LI_SIDE, ...LI_MAIN].some(([, re]) => re.test(both))) { l = both; i++; continue; }
+      if (/linkedin\.com\/in\/[\w-]*-$/i.test(l) || (/linkedin\.com\/in\/[\w-]+$/i.test(l) && /^[\w-]*\s*\(linkedin\)$/i.test(n))) { l = `${l}${n}`; i++; continue; }
+      if ((l.match(/\(/g) || []).length > (l.match(/\)/g) || []).length && n.length < 60) { l = both; i++; continue; }
+      break;
+    }
+    lines.push(l);
+  }
+  const isSide = (l: string) => LI_SIDE.find(([, re]) => re.test(l))?.[0] || null;
+  const isMain = (l: string) => LI_MAIN.find(([, re]) => re.test(l))?.[0] || null;
+  const looksLinkedIn = lines.some((l) => /\(linkedin\)\s*$/i.test(l)) || (lines.some((l) => isSide(l) === 'contact') && lines.some((l) => isSide(l) === 'skills'));
+  const mainStart = lines.findIndex((l) => isMain(l) === 'summary' || isMain(l) === 'experience');
+  if (!looksLinkedIn || mainStart < 2) return null;
+
+  // Header just above the first main heading: [name] [headline...] [location].
+  let k = mainStart - 1;
+  const location = LI_LOCATION.test(lines[k]) ? lines[k--] : '';
+  const NAME = /^[A-ZÀ-Ü][\p{L}'’.-]+(?:\s+[A-ZÀ-Ü][\p{L}'’.-]+){1,3}$/u;
+  let nameAt = -1;
+  for (let j = k; j >= Math.max(0, k - 5); j--) if (NAME.test(lines[j]) && lines[j].length < 40) { nameAt = j; break; }
+  if (nameAt < 0) return null;
+  const name = lines[nameAt];
+  let headline = lines.slice(nameAt + 1, k + 1).join(' ');
+  // LinkedIn headlines run up to 220 characters, often « A | B | C »: keep the leading parts a CV headline holds.
+  if (headline.length > 89) headline = headline.split(/\s+\|\s+/).reduce((acc, part) => (!acc ? part : (acc + ' | ' + part).length <= 89 ? acc + ' | ' + part : acc), '').slice(0, 89);
+
+  // Sidebar sections (before the name).
+  const side: Record<string, string[]> = {};
+  let cur = 'contact';
+  for (const l of lines.slice(0, nameAt)) {
+    const h = isSide(l);
+    if (h) { cur = h; side[cur] = side[cur] || []; continue; }
+    (side[cur] = side[cur] || []).push(l);
+  }
+  // Main sections.
+  const main: Record<string, string[]> = {};
+  cur = '';
+  for (const l of lines.slice(mainStart)) {
+    const h = isMain(l);
+    if (h) { cur = h; main[cur] = main[cur] || []; continue; }
+    if (cur) main[cur].push(l);
+  }
+
+  // Experience: every date line closes "Company / Title"; a company with several roles shows its total duration.
+  const exp = main.experience || [];
+  const dateAt = exp.map((l, i) => (parseRange(l) ? i : -1)).filter((i) => i >= 0);
+  const jobs: { title: string; company: string; range: string; lines: string[] }[] = [];
+  let lastCompany = '';
+  dateAt.forEach((d, n) => {
+    const prevEnd = n ? dateAt[n - 1] : -1;
+    const title = exp[d - 1] || '';
+    let company = '';
+    let c = d - 2;
+    if (c > prevEnd && LI_DURATION.test(exp[c])) c--;
+    const cand = c > prevEnd ? exp[c] : '';
+    // A long sentence or a location there belongs to the previous role: same company, next role.
+    if (cand && cand.length <= 60 && !/[.!?]$/.test(cand) && !LI_LOCATION.test(cand)) company = cand;
+    else company = lastCompany;
+    lastCompany = company;
+    const range = exp[d].replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const next = dateAt[n + 1];
+    const stop = next === undefined ? exp.length : Math.max(d + 1, next - (LI_DURATION.test(exp[next - 2] || '') ? 3 : 2));
+    const body = exp.slice(d + 1, stop).filter((l, i) => !(i === 0 && LI_LOCATION.test(l)));
+    jobs.push({ title, company, range, lines: body });
+  });
+
+  // Education: "School" then "Degree, Field · (2019 - 2021)".
+  const edu: string[] = [];
+  const ed = main.education || [];
+  for (let i = 0; i < ed.length; i++) {
+    const m = ed[i].match(/^(.*?)\s*·?\s*\(([^)]*\d{4}[^)]*)\)\s*$/);
+    if (m) {
+      const school = edu.length && edu[edu.length - 1] === ed[i - 1] ? '' : ed[i - 1] || '';
+      if (school) edu.push(school);
+      if (m[1]) edu.push(m[1].replace(/\s*·\s*$/, ''));
+      edu.push(m[2].replace(/\s*-\s*/, ' – '));
+    } else if (!(ed[i + 1] && /\(\s*[^)]*\d{4}/.test(ed[i + 1]))) edu.push(ed[i]);
+  }
+
+  const out: string[] = [name, headline, ...(side.contact || []).filter((l) => /@|linkedin|https?:|www\.|\d{2}[\s.]?\d{2}/i.test(l)).map((l) => l.replace(/\s*\((linkedin|mobile|personal|company|portfolio|other)\)\s*$/i, '')), location, ''];
+  if (main.summary?.length) out.push('PROFIL', main.summary.join(' '), '');
+  if (jobs.length) {
+    out.push('EXPÉRIENCES');
+    for (const j of jobs) out.push(j.company ? `${j.title} — ${j.company}` : j.title, j.range, ...j.lines.map((l) => `• ${l}`));
+    out.push('');
+  }
+  if (edu.length) out.push('FORMATION', ...edu, '');
+  if (side.skills?.length) out.push('COMPÉTENCES', side.skills.join(', '), '');
+  if (side.languages?.length) out.push('LANGUES', ...side.languages, '');
+  if (side.certifications?.length) out.push('CERTIFICATIONS', ...side.certifications, '');
+  return out.join('\n');
 }
 
 /** Optional LLM pass: strict extraction (no inference), falls back to heuristic output. */

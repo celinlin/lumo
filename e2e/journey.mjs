@@ -28,7 +28,8 @@ await page.goto(`${BASE}/`);
 const h1 = page.getByRole('heading', { level: 1 }).first();
 await h1.waitFor({ state: 'visible', timeout: 10000 });
 ok(true, `landing hero visible (“${(await h1.innerText()).replace(/\s+/g, ' ')}”)`);
-await page.getByRole('link', { name: /Créer mon profil/i }).first().click();
+// The hero CTA now opens the visitor questionnaire (/decouvrir); the classic signup stays in the header (« Commencer »).
+await page.getByRole('link', { name: /^Commencer$/ }).first().click();
 await page.getByLabel('Prénom et nom').fill('Léa Martin');
 await page.getByLabel('Email').fill(`lea${Date.now()}@example.com`);
 await page.getByLabel('Mot de passe', { exact: true }).fill('motdepasse-solide-42');

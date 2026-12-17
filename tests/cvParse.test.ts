@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { heuristicParse, parseRange, normDate, splitTitleCompany, parseLinkedInExport, parseCsv } from '../server/engines/cvParse';
+import { heuristicParse, parseRange, normDate, splitTitleCompany, parseLinkedInExport, parseCsv, fromLinkedInPdf } from '../server/engines/cvParse';
 
 const FR = `Camille DURAND
 Cheffe de projet digital
@@ -198,5 +198,80 @@ describe('LinkedIn zip export', () => {
   });
   it('rejects a broken archive', () => {
     expect(() => readLinkedInZip(Buffer.from('PK not really a zip'))).toThrow('bad_zip');
+  });
+});
+
+// Text of a LinkedIn profile saved as PDF (« Plus » > « Enregistrer au format PDF »), as unpdf extracts it:
+// sidebar first, then the main column, lines wrapped by the PDF layout, "Page n of m" footers.
+const LINKEDIN_PDF = `Coordonnées
+camille.leroy.demo@example.com
+www.linkedin.com/in/camille-
+leroy-demo (LinkedIn)
+Principales
+compétences
+Analyse de données
+SQL
+Power BI
+Languages
+Anglais (Professional
+Working)
+Français (Native or
+Bilingual)
+Certifications
+Google Data Analytics
+Camille Leroy
+Étudiante en Master Data & Business Analytics | Recherche un stage de fin d'études en
+data
+Lyon, Auvergne-Rhône-Alpes, France
+Résumé
+Étudiante en dernière année de master, j'analyse des données clients et je construis
+des tableaux de bord pour aider les équipes marketing à décider.
+Expérience
+Maison Vellin
+Data Analyst (alternance)
+septembre 2024 - Present (1 an 4 mois)
+Lyon, Auvergne-Rhône-Alpes, France
+Construction de tableaux de bord Power BI pour 3 équipes commerciales.
+Automatisation du reporting hebdomadaire avec SQL et Python.
+Atelier Brume
+Stagiaire Business Analyst
+avril 2024 - août 2024 (5 mois)
+Villeurbanne, Auvergne-Rhône-Alpes, France
+Analyse des ventes en ligne et segmentation de 12 000 clients.
+Page 1 of 2
+Formation
+Université Lumière Lyon 2
+Master, Data & Business Analytics · (2023 - 2025)
+IUT Lyon 1
+BUT, Science des données · (2020 - 2023)
+Page 2 of 2`;
+
+describe('LinkedIn profile PDF', () => {
+  it('reads the sidebar and main column of a LinkedIn PDF', () => {
+    const d = heuristicParse(LINKEDIN_PDF);
+    expect(d.profile).toMatchObject({ firstName: 'Camille', lastName: 'Leroy', email: 'camille.leroy.demo@example.com', city: 'Lyon', headline: 'Étudiante en Master Data & Business Analytics' });
+    expect(d.profile.links?.[0]?.url).toBe('https://www.linkedin.com/in/camille-leroy-demo');
+    expect(d.profile.summary).toMatch(/^Étudiante en dernière année/);
+    expect(d.experiences.map((e) => [e.title, e.company, e.start, e.end, e.current])).toEqual([
+      ['Data Analyst (alternance)', 'Maison Vellin', '2024-09', '', true],
+      ['Stagiaire Business Analyst', 'Atelier Brume', '2024-04', '2024-08', false],
+    ]);
+    expect(d.experiences[0].achievements).toHaveLength(2);
+    expect(d.experiences[1].achievements[0]).toMatch(/^Analyse des ventes/);
+    expect(d.education.map((e) => [e.school, e.start, e.end])).toEqual([['Université Lumière Lyon 2', '2023', '2025'], ['IUT Lyon 1', '2020', '2023']]);
+    expect(d.skills.map((s) => s.name)).toEqual(['Analyse de données', 'SQL', 'Power BI']);
+    expect(d.languages.map((l) => l.name)).toEqual(['Anglais', 'Français']);
+    expect(d.items.map((i) => i.title)).toEqual(['Google Data Analytics']);
+    expect(d.warnings).toEqual([]);
+  });
+  it('a company with several roles keeps its name on each role', () => {
+    const t = LINKEDIN_PDF.replace('Atelier Brume\nStagiaire Business Analyst', 'Stagiaire Business Analyst').replace('Maison Vellin\nData Analyst', 'Maison Vellin\n1 an 9 mois\nData Analyst');
+    const d = heuristicParse(t);
+    expect(d.experiences.map((e) => e.company)).toEqual(['Maison Vellin', 'Maison Vellin']);
+    expect(d.experiences[1].title).toBe('Stagiaire Business Analyst');
+  });
+  it('leaves an ordinary CV untouched', () => {
+    expect(fromLinkedInPdf(FR)).toBeNull();
+    expect(fromLinkedInPdf(EN)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { createSession, destroySession, newUser, requireAuth, sessionUser, verif
 import { env } from '../env';
 import { loginLocked, loginFailed, loginSucceeded } from '../security/protect';
 import { getProfile } from '../engines/passport';
+import { VisitorPayloadSchema, applyVisitorPayload } from '../engines/visitor';
 
 export const authRoutes = new Hono<AuthEnv>();
 
@@ -22,13 +23,18 @@ const ipOf = (c: any) => c.req.header('x-forwarded-for')?.split(',')[0] || 'loca
 
 authRoutes.post('/api/auth/signup', async (c) => {
   if (limited(ipOf(c))) return c.json({ error: 'rate_limited' }, 429);
-  const body = z.object({ email: z.string().email(), password: z.string().min(8).max(200), name: z.string().min(1).max(120), locale: z.enum(['fr', 'en']).default('fr'), consent: z.literal(true) }).safeParse(await c.req.json().catch(() => ({})));
+  const body = z.object({
+    email: z.string().email(), password: z.string().min(8).max(200), name: z.string().min(1).max(120), locale: z.enum(['fr', 'en']).default('fr'), consent: z.literal(true),
+    /** Coming from the visitor flow (/decouvrir): the 5 answers and the swipes kept in the browser. */
+    visitor: VisitorPayloadSchema.optional(),
+  }).safeParse(await c.req.json().catch(() => ({})));
   if (!body.success) return c.json({ error: 'invalid', issues: body.error.issues.map((i) => i.path.join('.')) }, 400);
   if (q.get('SELECT 1 FROM users WHERE email=?', [body.data.email.toLowerCase()])) return c.json({ error: 'email_taken' }, 409);
   const id = newUser(body.data.email, body.data.password, body.data.name, body.data.locale);
-  audit(id, 'account.created', id, { consent: true });
+  audit(id, 'account.created', id, { consent: true, from: body.data.visitor ? 'visitor' : 'signup' });
+  const visitor = body.data.visitor ? applyVisitorPayload(id, body.data.visitor) : null;
   createSession(c, id);
-  return c.json({ ok: true });
+  return c.json({ ok: true, onboardingDone: !!visitor?.prefsApplied, visitor });
 });
 
 authRoutes.post('/api/auth/login', async (c) => {
@@ -61,6 +67,7 @@ authRoutes.get('/api/auth/providers', (c) =>
     email: true,
     google: { enabled: env.oauth.google, requires: 'GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (OAuth 2.0, scopes: openid email profile)' },
     apple: { enabled: env.oauth.apple, requires: 'APPLE_CLIENT_ID / APPLE_TEAM_ID / APPLE_KEY_ID (Sign in with Apple)' },
+    linkedin: { enabled: env.oauth.linkedin, requires: 'LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET (OpenID Connect, scopes: openid profile email; redirect URI: PUBLIC_URL/api/auth/linkedin/callback)' },
     demo: env.demoMode,
   }),
 );

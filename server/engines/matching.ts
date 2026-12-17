@@ -133,6 +133,40 @@ export function requiredSkillsOf(job: Job): { required: string[]; mentioned: str
   return { required: all.filter((s) => required.has(s)), mentioned: all.filter((s) => !required.has(s)) };
 }
 
+/* ───────────── Job-side facts (computed once per Job object) ─────────────
+ * Everything computeMatch / hardCheck derive from the posting alone. Pure cache, same results: a feed that keeps its
+ * Job objects (the public visitor feed ranks every open offer per request) pays the text analysis once. */
+interface JobFacts {
+  text: string; required: string[]; mentioned: string[]; titleSkills: Set<string>; fam: string | null; sen: ReturnType<typeof seniorityOf>;
+  reqLangs: string[]; written: string | null; elig: Map<string, EligibilityVerdict[]>; labels: Map<string, string>; vector?: { at: number; v: Map<string, number> };
+}
+const jobFactsCache = new WeakMap<Job, JobFacts>();
+function jobFacts(job: Job): JobFacts {
+  let f = jobFactsCache.get(job);
+  if (!f) {
+    const { required, mentioned } = requiredSkillsOf(job);
+    f = {
+      text: `${job.title}\n${job.descriptionText}`, required, mentioned, titleSkills: new Set(extractSkills(job.title)), fam: titleFamily(job.title),
+      sen: seniorityOf(job.title, job.descriptionText), reqLangs: requiredLanguages(job.descriptionText), written: postingLanguage(job.descriptionText),
+      elig: new Map(), labels: new Map(),
+    };
+    jobFactsCache.set(job, f);
+  }
+  return f;
+}
+function jobEligibility(job: Job, auth: string): EligibilityVerdict[] {
+  const f = jobFacts(job);
+  let v = f.elig.get(auth);
+  if (!v) { v = job.descriptionText ? screenEligibility(job.descriptionText, auth) : []; f.elig.set(auth, v); }
+  return v;
+}
+function jobLabel(job: Job, canon: string): string {
+  const f = jobFacts(job);
+  let l = f.labels.get(canon);
+  if (l === undefined) { l = displayTerm(canon, f.text); f.labels.set(canon, l); }
+  return l;
+}
+
 /* ───────────── Semantic similarity (local TF-IDF; never needs a key) ───────────── */
 const STOPWORDS = new Set(('le la les des de du un une et ou en au aux pour par avec sur dans que qui est sont nous vous tu ton ta tes votre vos notre nos ce cette ces son sa ses leur leurs plus tres afin ainsi etre avoir fait faire '
   + 'the and or of to in on for with by at from as is are be we you our your their this that these will can an a it its into about over within who what how all any more most such other').split(' '));
@@ -143,7 +177,7 @@ function tokens(text: string): string[] {
 }
 let idfCache: { at: number; n: number; df: Map<string, number> } | null = null;
 /** Document frequencies over the live offer corpus (refreshed every 6 h). Empty corpus → plain TF cosine. */
-function idf(): { n: number; df: Map<string, number> } {
+function idf(): { at: number; n: number; df: Map<string, number> } {
   if (idfCache && Date.now() - idfCache.at < 6 * 3600_000) return idfCache;
   const df = new Map<string, number>();
   let n = 0;
@@ -183,7 +217,10 @@ export function semanticSimilarity(job: Job, p: Passport, cand?: Set<string>): n
     cv = vectorOf(text, [...(cand || [])]);
     candVectors.set(p, cv);
   }
-  const jv = vectorOf(`${job.title}\n${job.title}\n${job.descriptionText.slice(0, 6000)}`, extractSkills(`${job.title}\n${job.descriptionText}`));
+  const jf = jobFacts(job);
+  const at = idf().at;
+  if (jf.vector?.at !== at) jf.vector = { at, v: vectorOf(`${job.title}\n${job.title}\n${job.descriptionText.slice(0, 6000)}`, extractSkills(`${job.title}\n${job.descriptionText}`)) };
+  const jv = jf.vector.v;
   // CV ↔ posting cosines live in ~[0, 0.35]; 0.25 is already a very close pair.
   return Math.max(0, Math.min(1, cosine(cv, jv) / 0.25));
 }
@@ -268,7 +305,7 @@ export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale
     criteria.push(L(loc, 'secteurs exclus', 'excluded sectors'));
   }
   // Contract
-  const contractOk = !prefs.contracts.length || !job.contract ? null : prefs.contracts.includes(job.contract) || (prefs.contracts.includes('graduate') && job.contract === 'permanent' && ['junior', 'intern'].includes(seniorityOf(job.title, job.descriptionText)));
+  const contractOk = !prefs.contracts.length || !job.contract ? null : prefs.contracts.includes(job.contract) || (prefs.contracts.includes('graduate') && job.contract === 'permanent' && ['junior', 'intern'].includes(jobFacts(job).sen));
   if (keys.has('contracts') && prefs.contracts.length) {
     criteria.push(prefs.contracts.map((c) => lbl(CONTRACT_FR, c, loc)).join(' / '));
     if (contractOk === false) {
@@ -290,8 +327,9 @@ export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale
   }
   // Must-have language: required by the posting (explicitly, or by being written in it) and absent from the profile.
   const speaks = candidateFacts(p).speaks;
-  const required = new Set(requiredLanguages(job.descriptionText));
-  const written = postingLanguage(job.descriptionText);
+  const jf = jobFacts(job);
+  const required = new Set(jf.reqLangs);
+  const written = jf.written;
   if (written && written !== 'english' && written !== 'french') required.add(written);
   const langMissing = speaks.size ? [...required].filter((l) => !speaks.has(l)) : [];
   if (langMissing.length && (keys.has('languages:required') || keys.has('languages')))
@@ -303,7 +341,7 @@ export function hardCheck(job: Job, p: Passport, prefs: Preferences, loc: Locale
     if (top && top < prefs.salaryMin) add('salary', L(loc, 'Salaire affiché sous ton minimum', 'Stated salary below your minimum'), top >= prefs.salaryMin * 0.85);
   }
   // Right to work (always hard when the posting excludes the user's stated status; quoted so the user can check it).
-  const eligibility = job.descriptionText ? screenEligibility(job.descriptionText, p.profile.workAuthorization) : [];
+  const eligibility = jobEligibility(job, p.profile.workAuthorization || '');
   for (const e of eligibility.filter((x) => x.verdict === 'excluded'))
     add('eligibility', L(loc, `${ELIG_FR[e.kind]} : « ${e.quote} »`, `${ELIG_EN[e.kind]}: "${e.quote}"`));
   if (job.status === 'expired') add('expired', L(loc, 'Offre expirée', 'Offer expired'));
@@ -328,17 +366,20 @@ export function decayedLearned(learned: Record<string, number>, now = Date.now()
   return out;
 }
 
+/** Job families next to each other (a step sideways from one to the other is credible). */
+export const ADJACENT: Record<string, string[]> = { project: ['product', 'consulting', 'operations'], product: ['project', 'design', 'data'], data: ['product', 'finance', 'engineering'], consulting: ['project', 'finance', 'operations'], marketing: ['sales', 'customer'], sales: ['customer', 'marketing'], customer: ['sales', 'operations'], design: ['product'], operations: ['project', 'consulting', 'industry'], finance: ['consulting', 'data'], engineering: ['data'], people: ['operations'], legal: ['consulting', 'finance'], industry: ['operations', 'project'] };
+
 /* ───────────── The match ───────────── */
 export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned: Record<string, number> = {}, loc: Locale = 'fr'): HybridMatch {
-  const jobText = `${job.title}\n${job.descriptionText}`;
-  const { required, mentioned } = requiredSkillsOf(job);
+  const jf = jobFacts(job);
+  const { required, mentioned } = jf;
   const jobSkills = [...required, ...mentioned].filter((s) => !LANG_FR[s]);
   const { candRaw, candText, cand, months } = candidateFacts(p);
 
   // Own wording for skills the candidate has, the posting's wording for the ones they lack.
   const candLabel = new Map<string, string>();
   for (const r of candRaw) if (!candLabel.has(canonicalSkill(r))) candLabel.set(canonicalSkill(r), r);
-  const label = (s: string, own: boolean) => (own ? candLabel.get(s) || displayTerm(s, candText) : displayTerm(s, jobText));
+  const label = (s: string, own: boolean) => (own ? candLabel.get(s) || displayTerm(s, candText) : jobLabel(job, s));
 
   const reqSet = new Set(required);
   const matchedKeys = jobSkills.filter((s) => cand.has(s));
@@ -351,7 +392,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const missingKeys = jobSkills.filter((s) => !cand.has(s) && !transfer.has(s));
   // Function words ("work with Sales", "report to Finance") are often team names, not skills asked of the candidate:
   // they only count as a missing requirement when the title itself names them.
-  const titleSkills = new Set(extractSkills(job.title));
+  const titleSkills = jf.titleSkills;
   const missingRequired = missingKeys.filter((s) => reqSet.has(s) && (!GENERIC_SKILLS.has(s) || titleSkills.has(s)));
   const matched = matchedKeys.map((s) => label(s, true));
   const missingSkills = missingKeys.map((s) => label(s, false));
@@ -362,7 +403,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const skillScore = totalW ? gotW / totalW : 0.3;
 
   // Experience relevance: title family alignment (recent, non-internship experience defines the family)
-  const jobFam = titleFamily(job.title);
+  const jobFam = jf.fam;
   const recentCutoff = `${new Date().getFullYear() - 6}`;
   const coreExps = p.experiences.filter((e) => !/\b(stage|stagiaire|intern|internship|alternance)\b/i.test(e.title) && (e.current || !e.end || e.end >= recentCutoff));
   const expFams = (coreExps.length ? coreExps : p.experiences).map((e) => titleFamily(e.title)).filter(Boolean);
@@ -372,7 +413,7 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
   const expScore = famHit ? 1 : transferable ? 0.6 : jobFam ? 0.25 : 0.5;
 
   // Seniority
-  const jobSen = seniorityOf(job.title, job.descriptionText);
+  const jobSen = jf.sen;
   const js = SENIORITY_RANK[jobSen];
   const cs = candidateFacts(p).seniority;
   const diff = js - cs;
@@ -422,7 +463,6 @@ export function computeMatch(job: Job, p: Passport, prefs: Preferences, learned:
     { key: 'education', label: L(loc, 'Formation', 'Education'), score: eduScore, weight: 0.02, note: p.education[0]?.degree || p.education[0]?.school || '—' },
   ];
   // Job-family alignment gates the whole score: a strong location/contract fit must not lift an unrelated role.
-  const ADJACENT: Record<string, string[]> = { project: ['product', 'consulting', 'operations'], product: ['project', 'design', 'data'], data: ['product', 'finance', 'engineering'], consulting: ['project', 'finance', 'operations'], marketing: ['sales', 'customer'], sales: ['customer', 'marketing'], customer: ['sales', 'operations'], design: ['product'], operations: ['project', 'consulting'], finance: ['consulting', 'data'], engineering: ['data'], people: ['operations'] };
   const adjacent = !!jobFam && [...expFams, ...wantedFams].some((f) => ADJACENT[f as string]?.includes(jobFam));
   const familyFactor = famHit ? 1 : transferable ? 0.85 : adjacent ? 0.8 : jobFam ? 0.55 : 0.8;
   const raw = breakdown.reduce((s, b) => s + b.score * b.weight, 0) * familyFactor + nudge + (sectorHit ? 0.03 : 0);
@@ -591,6 +631,7 @@ const FAM_LABEL: Record<string, [string, string]> = {
   product: ['produit', 'product'], project: ['gestion de projet', 'project management'], data: ['data', 'data'], engineering: ['développement', 'engineering'],
   design: ['design', 'design'], marketing: ['marketing', 'marketing'], sales: ['vente', 'sales'], customer: ['relation client', 'customer success'],
   finance: ['finance', 'finance'], consulting: ['conseil', 'consulting'], operations: ['opérations', 'operations'], people: ['RH', 'HR'],
+  legal: ['juridique', 'legal'], industry: ['industrie', 'industry'],
 };
 const CT_LABEL: Record<string, [string, string]> = { permanent: ['CDI', 'permanent roles'], fixed_term: ['CDD', 'fixed-term'], internship: ['stages', 'internships'], apprenticeship: ['alternances', 'apprenticeships'], vie: ['VIE', 'VIE'], freelance: ['freelance', 'freelance'] };
 const SEN_LABEL: Record<string, [string, string]> = { intern: ['postes de stagiaire', 'intern roles'], apprentice: ['alternance', 'work-study'], junior: ['postes juniors', 'junior roles'], mid: ['postes confirmés', 'mid-level roles'], senior: ['postes seniors', 'senior roles'], lead: ['postes de lead', 'lead roles'] };

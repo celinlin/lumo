@@ -101,8 +101,15 @@ function Hero() {
             <span className="block">{t('landing.heroTitleB')}</span>
           </h1>
           <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.5] text-muted sm:text-[19px]">{t('landing.heroSub')}</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            {me ? <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/signup" icon={<Icon name="arrowRight" size={18} />}>{t('landing.heroCta')}</CtaLink>}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-start">
+            {me ? (
+              <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink>
+            ) : (
+              <div className="flex flex-col items-stretch sm:items-start">
+                <CtaLink to="/decouvrir" icon={<Icon name="arrowRight" size={18} />} className="sm:px-9" aria-describedby="hero-cta-hint">{t('landing.heroCta')}</CtaLink>
+                <p id="hero-cta-hint" className="mt-2 text-center text-[13.5px] text-muted sm:text-left">{t('landing.heroCtaHint')}</p>
+              </div>
+            )}
             <button type="button" onClick={() => scrollToDemo(reduce)} className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-[16px] px-5 text-[16px] font-semibold text-ink underline decoration-ink/25 decoration-2 underline-offset-[6px] hover:decoration-accent">
               {t('landing.heroDemo')} <Icon name="chevronDown" size={18} />
             </button>

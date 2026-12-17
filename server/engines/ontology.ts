@@ -56,16 +56,18 @@ export const SKILLS: Record<string, string[]> = {
 export const TITLE_FAMILIES: Record<string, string[]> = {
   product: ['product manager', 'product owner', 'chef de produit', 'pm', 'product lead', 'head of product'],
   project: ['chef de projet', 'project manager', 'project lead', 'pmo', 'chargé de projet', 'chargée de projet', 'program manager'],
-  data: ['data analyst', 'data scientist', 'analyste de données', 'data engineer', 'bi analyst', 'analytics'],
-  engineering: ['software engineer', 'développeur', 'developpeur', 'developer', 'ingénieur logiciel', 'full stack', 'backend', 'frontend', 'sre', 'devops'],
+  data: ['data analyst', 'data scientist', 'analyste de données', 'data engineer', 'bi analyst', 'analytics', 'machine learning engineer', 'ml engineer', 'ai engineer', 'data', 'machine learning', 'intelligence artificielle'],
+  engineering: ['software engineer', 'développeur', 'developpeur', 'developer', 'ingénieur logiciel', 'full stack', 'backend', 'frontend', 'sre', 'devops', 'engineer', 'engineering', 'site reliability', 'ingénieur développement', 'ingénieur devops', 'ingénieur cloud', 'ingénieur informatique'],
   design: ['product designer', 'ux designer', 'ui designer', 'designer'],
   marketing: ['marketing', 'marketer', 'growth', 'growth marketer', 'brand', 'content', 'seo', 'communication'],
-  sales: ['sales', 'account executive', 'business developer', 'business development', 'business development representative', 'commercial', 'sdr', 'bdr', 'account manager'],
+  sales: ['sales', 'account executive', 'business developer', 'business development', 'business development representative', 'commercial', 'sdr', 'bdr', 'account manager', 'sales engineer', 'solutions engineer', 'solution engineer', 'pre sales', 'presales', 'ingénieur commercial', 'ingénieur d\'affaires'],
   customer: ['customer success', 'support', 'customer experience', 'relation client', 'onboarding'],
   finance: ['finance', 'financial analyst', 'contrôleur de gestion', 'controller', 'fp&a', 'comptable', 'accountant', 'audit'],
   consulting: ['consultant', 'consulting', 'strategy', 'stratégie', 'business analyst'],
-  operations: ['operations', 'ops', 'opérations', 'bizops', 'supply chain', 'logistique'],
+  operations: ['operations', 'ops', 'opérations', 'bizops', 'supply chain', 'logistique', 'logistics', 'achats', 'acheteur', 'acheteuse', 'purchasing', 'procurement', 'buyer', 'approvisionnement', 'approvisionneur'],
   people: ['hr', 'rh', 'talent', 'talent acquisition', 'recruiter', 'people', 'recruteur', 'recruiting'],
+  legal: ['juriste', 'avocat', 'avocate', 'legal', 'counsel', 'legal counsel', 'paralegal', 'compliance', 'conformité', 'juridique', 'droit', 'dpo', 'privacy'],
+  industry: ['ingénieur méthodes', 'ingénieur production', 'ingénieur qualité', 'ingénieur process', 'ingénieur procédés', 'ingénieur mécanique', 'ingénieur industrialisation', 'process engineer', 'quality engineer', 'manufacturing', 'manufacturing engineer', 'mechanical engineer', 'electrical engineer', 'hardware engineer', 'industrialisation', 'responsable production', 'chef d\'atelier', 'technicien', 'technician', 'maintenance', 'qhse', 'hse'],
 };
 
 export const norm = (s: string) =>
@@ -114,15 +116,14 @@ function degender(t: string) {
   return t.replace(/\bcheffe\b/g, 'chef').replace(/\bchargee\b/g, 'charge').replace(/\bdeveloppeuse\b/g, 'developpeur').replace(/\bconsultante\b/g, 'consultant').replace(/\b(\w+)\s?(?:·|\.)\s?e\b/g, '$1');
 }
 
+// Normalised once: titleFamily runs for every offer of every feed.
+const familyWords: [string, string][] = Object.entries(TITLE_FAMILIES).flatMap(([fam, words]) => words.map((w) => [fam, norm(w)] as [string, string]));
 /** Job family by the most specific (longest) whole-word term found in the title. */
 export function titleFamily(title: string): string | null {
   const t = ` ${degender(norm(title))} `;
   let best: { fam: string; len: number } | null = null;
-  for (const [fam, words] of Object.entries(TITLE_FAMILIES)) {
-    for (const w of words) {
-      const nw = norm(w);
-      if (t.includes(` ${nw} `) && (!best || nw.length > best.len)) best = { fam, len: nw.length };
-    }
+  for (const [fam, nw] of familyWords) {
+    if (t.includes(` ${nw} `) && (!best || nw.length > best.len)) best = { fam, len: nw.length };
   }
   return best?.fam ?? null;
 }
@@ -159,15 +160,25 @@ export function remoteOf(text: string): 'remote' | 'hybrid' | 'onsite' | null {
 }
 
 /** Human label for a canonical skill: the first alias actually written in `text` (keeps the user's / posting's own words). */
+// The same texts (a posting, a profile) are labelled many times in a row, one call per skill: keep their normalised
+// form and the compiled term patterns. Pure caches, same results.
+const normedTexts = new Map<string, string>();
+const termRes = new Map<string, { a: string; re: RegExp; raw: RegExp }[]>();
 export function displayTerm(canon: string, text: string): string {
-  const t = ` ${norm(text)} `;
-  const terms = [canon, ...(SKILLS[canon] || [])].sort((a, b) => b.length - a.length);
-  for (const a of terms) {
-    const re = new RegExp(`[ /(,]${escapeRe(norm(a))}[ /),.]`);
-    if (re.test(t)) {
-      const raw = text.match(new RegExp(escapeRe(a), 'i'))?.[0];
-      return raw || a;
-    }
+  let t = normedTexts.get(text);
+  if (t === undefined) {
+    if (normedTexts.size > 64) normedTexts.clear();
+    t = ` ${norm(text)} `;
+    normedTexts.set(text, t);
+  }
+  let terms = termRes.get(canon);
+  if (!terms) {
+    if (termRes.size > 4000) termRes.clear(); // canonical skills are a bounded set, free skill names are not
+    terms = [canon, ...(SKILLS[canon] || [])].sort((a, b) => b.length - a.length).map((a) => ({ a, re: new RegExp(`[ /(,]${escapeRe(norm(a))}[ /),.]`), raw: new RegExp(escapeRe(a), 'i') }));
+    termRes.set(canon, terms);
+  }
+  for (const { a, re, raw } of terms) {
+    if (re.test(t)) return text.match(raw)?.[0] || a;
   }
   return canon;
 }

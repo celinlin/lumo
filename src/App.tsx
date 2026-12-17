@@ -12,6 +12,7 @@ const PreviewGate = lazy(() => import('@/pages/PreviewGate'));
 const STATIC_PREVIEW = import.meta.env.VITE_STATIC_PREVIEW === 'true';
 const Auth = lazy(() => import('@/pages/Auth'));
 const Onboarding = lazy(() => import('@/pages/Onboarding'));
+const Decouvrir = lazy(() => import('@/pages/Decouvrir'));
 const Discover = lazy(() => import('@/pages/Discover'));
 const Apply = lazy(() => import('@/pages/Apply'));
 const ApplicationDetail = lazy(() => import('@/pages/ApplicationDetail'));
@@ -68,6 +69,7 @@ export default function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Auth mode="login" />} />
                 <Route path="/signup" element={<Auth mode="signup" />} />
+                <Route path="/decouvrir" element={<Decouvrir />} />
                 <Route path="/onboarding" element={<RequireAuth allowOnboarding><Onboarding /></RequireAuth>} />
                 <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                   <Route index element={<Navigate to="discover" replace />} />

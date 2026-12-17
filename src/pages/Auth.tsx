@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Logo } from '../components/brand/Logo';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -12,8 +12,9 @@ import { Icon } from '@/components/Icon';
 import { AgentMark } from '@/components/Agent';
 import { Wordmark } from '@/components/AppShell';
 import { Mascot } from '@/components/Mascot';
+import { LinkedInIcon } from '@/features/visitor/Gate';
 
-interface Providers { email: boolean; google: { enabled: boolean }; apple: { enabled: boolean }; demo: boolean }
+interface Providers { email: boolean; google: { enabled: boolean }; apple: { enabled: boolean }; linkedin?: { enabled: boolean }; demo: boolean }
 
 function strength(pw: string) {
   if (pw.length < 8) return 0;
@@ -85,17 +86,26 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const [showPw, setShowPw] = useState(false);
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState<'form' | 'demo' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const liResult = params.get('linkedin');
+  const [error, setError] = useState<string | null>(liResult && !['ok', 'created'].includes(liResult) ? t(`visitor.liErr.${['state', 'email', 'consent', 'cancelled', 'disabled'].includes(liResult) ? liResult : 'error'}`) : null);
   const isSignup = mode === 'signup';
 
   useEffect(() => {
     api.get<Providers>('/api/auth/providers').then(setProviders).catch(() => setProviders(null));
   }, []);
+  const first = useRef(true);
   useEffect(() => {
+    if (first.current) { first.current = false; return; }
     setError(null);
   }, [mode]);
+  /** LinkedIn (OpenID Connect): signing in reaches an existing account; creating one needs the consent box ticked. */
+  const linkedin = () => {
+    if (isSignup && !consent) return setError(t('visitor.linkedinNeedsConsent'));
+    window.location.assign(`/api/auth/linkedin/start?consent=${isSignup ? 1 : 0}&locale=${locale}&next=${encodeURIComponent(next || '/app/discover')}`);
+  };
   useEffect(() => {
-    if (me) nav(me.onboardingDone ? next || '/app/discover' : '/onboarding', { replace: true });
+    // Coming from the visitor flow (/decouvrir): it records the answers, which complete the onboarding.
+    if (me) nav(me.onboardingDone || next?.startsWith('/decouvrir') ? next || '/app/discover' : '/onboarding', { replace: true });
   }, [me, nav, next]);
 
   const errMsg = (e: unknown) => {
@@ -153,6 +163,11 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             <ProviderButton label="Google" enabled={!!providers?.google.enabled} icon={GoogleIcon} />
             <ProviderButton label="Apple" enabled={!!providers?.apple.enabled} icon={AppleIcon} />
           </div>
+          {providers?.linkedin?.enabled && (
+            <button type="button" onClick={linkedin} className="mt-2.5 flex h-12 w-full items-center justify-center gap-2.5 rounded-[4px] border border-line-strong bg-surface text-[15px] font-medium transition hover:border-ink">
+              {LinkedInIcon} {t('visitor.linkedin')}
+            </button>
+          )}
           <div className="my-6 flex items-center gap-3 text-[12px] font-semibold tracking-[0.005em] text-muted">
             <span className="h-px flex-1 bg-ink/15" />{t('auth.or')}<span className="h-px flex-1 bg-ink/15" />
           </div>
