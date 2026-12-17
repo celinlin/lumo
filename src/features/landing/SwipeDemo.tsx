@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
-import { Button, Checkbox, Segmented } from '@/components/ui';
+import { Button, Checkbox, Segmented } from './legacyUi';
 import { Icon } from '@/components/Icon';
 import { Mascot, type Pose } from '@/components/Mascot';
 import { CtaLink } from './CtaLink';
@@ -82,10 +82,10 @@ export function SwipeDemo() {
   const fade = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -6 } };
 
   return (
-    <div className="overflow-hidden rounded-[12px] border border-ink bg-surface">
+    <div className="overflow-hidden rounded-[24px] border-[1.5px] border-ink bg-surface">
       {/* Hazard tape: this is a demonstration, always visible. */}
-      <div className="flex items-center justify-between gap-3 border-b border-ink bg-raised px-4 py-2 text-butter-ink">
-        <p className="text-[13px] font-medium">{t('landing.demoBadge')}</p>
+      <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-butter px-4 py-2 text-butter-ink">
+        <p className="text-[13px] font-semibold">{t('landing.demoBadge')}</p>
         <p className="hidden text-[13px] sm:block" aria-hidden>{t('landing.demoStep', { n: stage + 1 })}</p>
       </div>
 
@@ -95,7 +95,7 @@ export function SwipeDemo() {
           <div className="flex items-center gap-3 md:flex-col md:items-start">
             <Mascot pose={pose} size={reduce ? 96 : 112} className="md:!h-[150px] md:!w-[150px]" />
             <AnimatePresence mode="wait">
-              <motion.p key={say} {...fade} transition={{ duration: 0.2 }} aria-live="polite" className="t-say !text-[20px] sm:!text-[22px]">{say}</motion.p>
+              <motion.p key={say} {...fade} transition={{ duration: 0.2 }} aria-live="polite" className="t-say !text-[19px] sm:!text-[22px]">{say}</motion.p>
             </AnimatePresence>
           </div>
           <ol className="mt-auto grid grid-cols-4 gap-1.5 md:grid-cols-1 md:gap-0" aria-label={t('landing.demoStep', { n: stage + 1 })}>
@@ -115,19 +115,19 @@ export function SwipeDemo() {
           <motion.div key={`${stage}-${offerIdx}`} initial={fade.initial} animate={fade.animate} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
               {stage === 0 && (
                 <div>
-                  <article className="rounded-[12px] border border-line bg-bg">
+                  <article className="rounded-[18px] border border-line bg-bg">
                     <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] bg-ink font-display text-[18px] font-medium text-bg" aria-hidden>{offer.initial}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-ink font-display text-[18px] font-bold text-bg" aria-hidden>{offer.initial}</span>
                       <div className="min-w-0">
                         <p className="text-[14px] font-semibold">{offer.company}</p>
-                        <p className="t-label !text-[12px]">{t('landing.demoSource')} · {t('landing.example')}</p>
+                        <p className="t-label !text-[10px]">{t('landing.demoSource')} · {t('landing.example')}</p>
                       </div>
                     </div>
                     <div className="px-4 py-4">
-                      <h3 className="t-h3">{offer.title[locale]}</h3>
+                      <h3 className="font-display text-[28px] font-semibold leading-[1.05] tracking-[-0.02em]">{offer.title[locale]}</h3>
                       <p className="mt-2 text-[14px] text-muted">{offer.meta[locale]}{offer.pay ? ` · ${offer.pay}` : ''}</p>
-                      <p className="mt-3 text-[14px] leading-relaxed">{offer.mission[locale]}</p>
-                      <p className="mt-4 border-l-[3px] border-accent pl-3 text-[14px] leading-snug"><span className="t-label mb-0.5 block">{t('landing.demoWhy')}</span>{offer.why[locale]}</p>
+                      <p className="mt-3 text-[14.5px] leading-relaxed">{offer.mission[locale]}</p>
+                      <p className="mt-4 border-l-[3px] border-accent pl-3 text-[14.5px] leading-snug"><span className="t-label mb-0.5 block">{t('landing.demoWhy')}</span>{offer.why[locale]}</p>
                     </div>
                   </article>
                   <div className="mt-5 grid grid-cols-2 gap-3">
@@ -143,18 +143,18 @@ export function SwipeDemo() {
                     <Segmented label={t('landing.demoCvLabel')} value={view} onChange={setView} options={[{ value: 'before', label: t('landing.demoBefore') }, { value: 'after', label: t('landing.demoAfter') }]} size="sm" />
                     <p className="t-small">{t('landing.demoChanges', { n: offer.cv.length })}</p>
                   </div>
-                  <div className="mt-4 rounded-[4px] border border-line bg-surface px-4 py-4" aria-live="polite">
+                  <div className="mt-4 rounded-[6px] border border-line bg-surface px-4 py-4 shadow-card" aria-live="polite">
                     <p className="font-display text-[18px] font-semibold leading-none">Camille Martin</p>
-                    <p className="t-label mt-1 !text-[12px]">{t('landing.example')}</p>
+                    <p className="t-label mt-1 !text-[10px]">{t('landing.example')}</p>
                     <ul className="mt-4 space-y-3">
                       {offer.cv.map((c, i) => (
-                        <li key={i} className="text-[14px] leading-snug">
+                        <li key={i} className="text-[14.5px] leading-snug">
                           {view === 'before' ? (
                             <span className="text-muted">{c.before[locale]}</span>
                           ) : (
                             <>
                               <span className="marker font-medium">{c.after[locale]}</span>
-                              <span className="mt-1 block text-[13px] text-muted"><span className="line-through decoration-ink/40">{c.before[locale]}</span> · {c.reason[locale]}</span>
+                              <span className="mt-1 block text-[12.5px] text-muted"><span className="line-through decoration-ink/40">{c.before[locale]}</span> · {c.reason[locale]}</span>
                             </>
                           )}
                         </li>
@@ -175,16 +175,16 @@ export function SwipeDemo() {
                     {[[t('landing.demoDoc1'), t('landing.demoDoc1d')], [t('landing.demoDoc2'), t('landing.demoDoc2d')], [t('landing.demoDoc3'), t('landing.demoDoc3d')]].map(([a, b]) => (
                       <li key={a} className="row">
                         <Icon name="file" size={18} className="shrink-0 text-muted" />
-                        <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{a}</span><span className="block text-[13px] text-muted">{b}</span></span>
+                        <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{a}</span><span className="block text-[13px] text-muted">{b}</span></span>
                         <Icon name="check" size={17} className="shrink-0 text-success" />
                       </li>
                     ))}
                   </ul>
-                  <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[12px] border border-ink/20 bg-bg p-4">
+                  <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-ink/20 bg-bg p-4">
                     <Checkbox checked={checked} onChange={setChecked} label={t('landing.demoConsent', { company: offer.company })} describedBy={hintId} />
-                    <span className="pt-0.5 text-[14px] font-medium leading-snug" aria-hidden>{t('landing.demoConsent', { company: offer.company })}</span>
+                    <span className="pt-0.5 text-[14.5px] font-medium leading-snug" aria-hidden>{t('landing.demoConsent', { company: offer.company })}</span>
                   </label>
-                  <p id={hintId} className={clsx('mt-2 text-[13px]', checked ? 'invisible' : 'text-muted')}>{t('landing.demoConsentHint')}</p>
+                  <p id={hintId} className={clsx('mt-2 text-[12.5px]', checked ? 'invisible' : 'text-muted')}>{t('landing.demoConsentHint')}</p>
                   <div className="mt-3 flex justify-between gap-3">
                     <Button variant="ghost" onClick={() => setStage(1)} icon={<Icon name="arrowLeft" size={17} />}>{t('landing.demoBack')}</Button>
                     <Button disabled={!checked} onClick={() => { setSendStep(0); setStage(3); }} icon={<Icon name="send" size={17} />}>{t('landing.demoAuthorize')}</Button>
@@ -197,18 +197,18 @@ export function SwipeDemo() {
                   <ol className="space-y-0" aria-live="polite">
                     {[t('landing.demoSend1'), t('landing.demoSend2'), t('landing.demoSend3')].map((s, i) => (
                       <li key={s} className={clsx('row transition-opacity', i < sendStep ? 'opacity-100' : i === sendStep ? 'opacity-70' : 'opacity-30')}>
-                        <span className={clsx('grid h-6 w-6 shrink-0 place-items-center rounded-full border', i < sendStep ? 'border-ink bg-ink text-bg' : 'border-ink/30')}>
+                        <span className={clsx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px]', i < sendStep ? 'border-ink bg-ink text-bg' : 'border-ink/30')}>
                           {i < sendStep && <Icon name="check" size={13} strokeWidth={2.8} />}
                         </span>
-                        <span className="text-[14px]">{s}</span>
+                        <span className="text-[14.5px]">{s}</span>
                       </li>
                     ))}
                   </ol>
                   {done && (
-                    <motion.div {...fade} className="mt-5 rounded-[12px] border border-dashed border-ink/40 bg-bg p-5">
+                    <motion.div {...fade} className="mt-5 rounded-[16px] border-[1.5px] border-dashed border-ink/40 bg-bg p-5">
                       <p className="t-label">{t('landing.demoBadge')}</p>
-                      <p className="t-h3 mt-2">{t('landing.demoSentTitle')}</p>
-                      <p className="mt-3 text-[14px] leading-relaxed text-muted">{t('landing.demoSentBody')}</p>
+                      <p className="mt-2 font-display text-[26px] font-semibold leading-none tracking-[-0.02em]">{t('landing.demoSentTitle')}</p>
+                      <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{t('landing.demoSentBody')}</p>
                       <div className="mt-5 flex flex-wrap gap-3">
                         <Button variant="secondary" onClick={restart} icon={<Icon name="refresh" size={17} />}>{t('landing.demoAgain')}</Button>
                         <CtaLink to="/signup" size="md">{t('landing.demoReal')}</CtaLink>

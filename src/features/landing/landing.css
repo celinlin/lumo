@@ -1,0 +1,127 @@
+/*
+ * The landing's own styles: the tokens, base rules and type classes of commit cc8a190, the state the reference file
+ * brand/landing/lumo-landing.html was built from. Everything is scoped under .lumo-landing (the wrapper in
+ * src/pages/Landing.tsx), so the app (/app/*) keeps the charter tokens of src/styles.css untouched.
+ *
+ * How the cascade works here: Tailwind builds the landing's utilities with tailwind.landing.config.js, whose
+ * `important: '.lumo-landing'` turns `.rounded-2xl` into `.lumo-landing .rounded-2xl`. One more class in the selector
+ * out-ranks the app's global utilities and type classes, whatever the order in which the stylesheets load. The rules
+ * below follow the same pattern. Where the app's version of a class sets a property the cc8a190 version did not, the
+ * property is reset to `inherit` so the old behaviour comes back.
+ */
+@config "../../../tailwind.landing.config.js";
+
+/* ── Tokens (cc8a190 src/styles.css :root) ── */
+.lumo-landing {
+  /* surfaces */
+  --bg: 245 244 238;
+  --surface: 255 255 255;
+  --raised: 233 232 225;
+  --line: 220 219 212;
+  /* type */
+  --ink: 20 20 20;
+  --muted: 85 84 79;
+  /* brand */
+  --paprika: 243 66 37;
+  --vermillon: 243 66 37;
+  --accent: 243 66 37;
+  --accent-text: 20 20 20;
+  --on-accent: 20 20 20;
+  --accent-edge: 168 45 24;
+  --accent-tint: 252 228 222;
+  --cherry: 20 20 20;
+  --on-cherry: 245 244 238;
+  --butter: 252 228 222;
+  --butter-text: 20 20 20;
+  --pistachio: 233 232 225;
+  --success: 30 107 69;
+  --ochre: 243 66 37;
+  --danger: 176 24 47;
+  --focus: 243 66 37;
+  /* legacy aliases */
+  --iris: var(--accent); --iris-ink: var(--accent-text); --lavender: var(--accent-tint);
+  --plum: var(--cherry); --on-plum: var(--on-cherry);
+  --lime: var(--butter); --lime-ink: var(--butter-text);
+  --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
+  --coral: 243 66 37; --coral-ink: var(--cherry);
+  --ring: var(--focus);
+  --r-control: 12px; --r-sheet: 16px;
+}
+[data-theme='dark'] .lumo-landing {
+  --bg: 20 20 20;
+  --surface: 38 38 36;
+  --raised: 58 58 55;
+  --line: 58 58 55;
+  --ink: 245 244 238;
+  --muted: 151 150 143;
+  --paprika: 243 66 37;
+  --vermillon: 243 66 37;
+  --accent: 243 66 37;
+  --accent-text: 243 66 37;
+  --on-accent: 20 20 20;
+  --accent-edge: 168 45 24;
+  --accent-tint: 58 31 26;
+  --cherry: 245 244 238;
+  --on-cherry: 20 20 20;
+  --butter: 58 31 26;
+  --butter-text: 245 244 238;
+  --pistachio: 38 38 36;
+  --success: 92 194 140;
+  --ochre: 243 66 37;
+  --danger: 255 122 138;
+  --focus: 243 66 37;
+  --iris: var(--accent); --iris-ink: var(--accent-text); --lavender: var(--accent-tint);
+  --plum: var(--cherry); --on-plum: var(--on-cherry);
+  --lime: var(--butter); --lime-ink: var(--butter-text);
+  --sky: var(--pistachio); --olive: var(--pistachio); --forest: var(--success);
+  --coral: 243 66 37; --coral-ink: 243 66 37;
+  --ring: var(--focus);
+}
+
+/* ── Base (cc8a190 body and headings) ── */
+.lumo-landing {
+  background-color: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.lumo-landing :is(h1, h2, h3, h4) {
+  font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-weight: inherit;
+  letter-spacing: -0.02em;
+}
+.lumo-landing :is(h1, h2) { text-transform: none; line-height: 1; letter-spacing: -0.03em; }
+.lumo-landing :is(h1, h2, h3, .font-display) :is(.font-serif, .serif-accent) { font-family: inherit; font-style: normal; font-weight: inherit; }
+.lumo-landing ::selection { background: rgb(var(--vermillon)); color: rgb(20 20 20); }
+.lumo-landing :focus-visible { outline: 2px solid rgb(var(--focus)); outline-offset: 2px; border-radius: 10px; }
+.lumo-landing :is(input, textarea, select) { letter-spacing: inherit; }
+
+@tailwind components;
+
+/* ── Type classes (cc8a190 @layer components) ── */
+.lumo-landing .t-hero { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-weight: 500; line-height: 0.92; letter-spacing: -0.045em; font-size: clamp(44px, 9vw, 112px); }
+.lumo-landing .t-h1 { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-weight: 500; line-height: 1; letter-spacing: -0.03em; font-size: clamp(32px, 5vw, 64px); }
+.lumo-landing .t-h2 { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; font-size: clamp(22px, 2.8vw, 32px); }
+.lumo-landing .t-h3 { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; font-size: 18px; }
+.lumo-landing .t-say { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-weight: 500; line-height: 1.18; letter-spacing: -0.012em; font-size: clamp(24px, 3.4vw, 38px); text-transform: none; }
+.lumo-landing .t-body { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.55; font-weight: inherit; letter-spacing: inherit; }
+.lumo-landing .t-small { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-size: 13px; line-height: 1.45; color: rgb(var(--muted)); font-weight: inherit; letter-spacing: inherit; }
+.lumo-landing :is(.t-label, .eyebrow) { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.005em; color: rgb(var(--muted)); line-height: inherit; text-transform: inherit; }
+.lumo-landing .link { font-weight: 600; color: rgb(var(--ink)); text-decoration-line: underline; text-decoration-color: rgb(var(--accent)); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lumo-landing .link:hover { text-decoration-color: rgb(var(--ink)); }
+/* Butter marker behind a word, drawn slightly uneven (the app's .marker is an underline). */
+.lumo-landing .marker {
+  text-decoration: none;
+  background-image: linear-gradient(100deg, transparent 0.4em, rgb(var(--butter) / .9) 0.5em, rgb(var(--butter) / .75) 92%, transparent 97%);
+  background-size: 100% 0.5em; background-position: 0 88%; background-repeat: no-repeat;
+  padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+@tailwind utilities;
+
+/* cc8a190: no fake italics on the serif alias (after the utilities, as `.font-serif.italic` out-ranked `.italic`). */
+.lumo-landing .font-serif, .lumo-landing .font-serif.italic { font-style: normal; }

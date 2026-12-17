@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n';
 
 /**
  * Hero band: example offers turning slowly on a concave curve (cards at the edges come closer and turn inward).
- * Flat cards in the palette only (noir, blanc, gris; the highlighted one carries the vermillon point, since the hero CTA is the one vermillon fill per screen). Every offer and company here is fictional,
+ * Flat colour cards in the palette only (vermillon, noir, blanc, gris). Every offer and company here is fictional,
  * and the band says so. Hover or focus pauses it; with reduced motion it is a still, scrollable row.
  */
 type L = { fr: string; en: string };
@@ -16,7 +16,7 @@ const CARDS: Card[] = [
   { kind: { fr: 'CDI', en: 'Permanent' }, title: { fr: 'Product designer junior', en: 'Junior product designer' }, company: 'Studio Pivot', place: 'Nantes', tone: 'white' },
   { kind: { fr: 'Alternance', en: 'Work-study' }, title: { fr: 'Chargé·e de communication', en: 'Communications officer' }, company: 'Maison Orée', place: 'Bordeaux', tone: 'grey' },
   { kind: { fr: 'Stage · 4 mois', en: 'Internship · 4 months' }, title: { fr: 'Développeur·se front-end', en: 'Front-end developer' }, company: 'Kiosque', place: 'Lille', tone: 'ink' },
-  { kind: { fr: 'CDD · 12 mois', en: 'Fixed-term · 12 months' }, title: { fr: 'Assistant·e marketing', en: 'Marketing assistant' }, company: 'Ligne 9', place: 'Marseille', tone: 'grey' },
+  { kind: { fr: 'CDD · 12 mois', en: 'Fixed-term · 12 months' }, title: { fr: 'Assistant·e marketing', en: 'Marketing assistant' }, company: 'Ligne 9', place: 'Marseille', tone: 'vermillon' },
   { kind: { fr: 'Alternance', en: 'Work-study' }, title: { fr: 'Business developer', en: 'Business developer' }, company: 'Cobalt & Fils', place: 'Toulouse', tone: 'white' },
   { kind: { fr: 'Stage · 6 mois', en: 'Internship · 6 months' }, title: { fr: 'Chargé·e RH', en: 'HR officer' }, company: 'Plein Air', place: 'Rennes', tone: 'grey' },
   { kind: { fr: 'CDI', en: 'Permanent' }, title: { fr: 'Ingénieur·e données', en: 'Data engineer' }, company: 'Méridien', place: 'Paris', tone: 'ink' },
@@ -24,8 +24,7 @@ const CARDS: Card[] = [
 ];
 
 const TONE: Record<Card['tone'], string> = {
-  // The hero CTA is the screen's one vermillon fill (charter), so the highlighted offer is marked by the point instead.
-  vermillon: 'bg-white text-[#141414] border border-[#141414]',
+  vermillon: 'bg-vermillon text-[#141414]',
   ink: 'bg-[#141414] text-[#F5F4EE]',
   white: 'bg-white text-[#141414] border border-[#141414]/15',
   grey: 'bg-[#E9E8E1] text-[#141414]',
@@ -78,11 +77,11 @@ export function OfferFlow() {
   }, [reduce]);
 
   const card = (c: Card) => (
-    <article className={`flex h-full flex-col justify-between rounded-[12px] p-5 ${TONE[c.tone]}`}>
-      <p className="flex items-center gap-2 text-[13px] font-medium opacity-80">{c.tone === 'vermillon' && <span aria-hidden className="point" />}{c.kind[locale]}</p>
+    <article className={`flex h-full flex-col justify-between rounded-[18px] p-5 ${TONE[c.tone]}`}>
+      <p className="text-[13px] font-medium opacity-80">{c.kind[locale]}</p>
       <div>
-        <h3 className="font-sans text-[22px] font-semibold normal-case leading-[1.15] tracking-[-0.01em]">{c.title[locale]}</h3>
-        <p className="mt-3 text-[14px] opacity-80">{c.company} · {c.place}</p>
+        <h3 className="font-sans text-[24px] font-semibold normal-case leading-[1.08] tracking-[-0.02em]">{c.title[locale]}</h3>
+        <p className="mt-3 text-[13.5px] opacity-80">{c.company} · {c.place}</p>
       </div>
     </article>
   );
@@ -90,7 +89,7 @@ export function OfferFlow() {
   return (
     <div className="border-y border-line">
       {reduce ? (
-        <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 py-8 md:px-8 xl:px-16" aria-label={t('landing.flowLabel')}>
+        <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 py-8 sm:px-6 lg:px-10" aria-label={t('landing.flowLabel')}>
           {CARDS.map((c) => <li key={c.title.fr} className="h-[300px] w-[220px] shrink-0 snap-start">{card(c)}</li>)}
         </ul>
       ) : (
@@ -112,7 +111,7 @@ export function OfferFlow() {
           </ul>
         </div>
       )}
-      <p className="container-x pb-4 text-[12px] text-subtle">{t('landing.flowNote')}</p>
+      <p className="mx-auto w-full max-w-[1200px] px-4 pb-4 text-[12.5px] text-muted sm:px-6 lg:px-10">{t('landing.flowNote')}</p>
     </div>
   );
 }

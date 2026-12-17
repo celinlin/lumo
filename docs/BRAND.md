@@ -89,8 +89,8 @@ icône et d'un libellé.
 ### Mode sombre
 
 Le mode sombre n'est pas une inversion : le fond est noir, les surfaces sont en gris 800, le texte est blanc cassé et
-le vermillon ne change pas. Le hero de la landing et le panneau latéral de la page de connexion sont noirs dans les
-deux modes.
+le vermillon ne change pas. Le panneau latéral de la page de connexion est noir dans les deux modes. La landing a ses
+propres jetons, voir le § 12.
 
 ### Anciens noms
 
@@ -265,9 +265,10 @@ ton rédactionnel. Les règles de l'ancien système restent donc en vigueur :
 | Semaine sans activité | « Semaine calme. C'est bien aussi. » |
 | Erreur réseau | « Ça a coincé. » puis « Rien n'est perdu. Réessaie dans un instant. » |
 
-Conformément à la décision D-011 (proposée), la formule « Lumo postule » a été retirée de la landing. Le hero dit
-« Tu choisis les offres. Lumo remplit les formulaires. », et l'étape de démo correspondante s'appelle « Ton dossier
-part ». L'envoi réel reste dans le produit (D-013).
+Le hero de la landing dit « Tu choisis les offres. Lumo remplit les formulaires. ». La landing reprend le texte du
+fichier de référence (§ 12), y compris « Tu valides, Lumo postule » et l'étape de démo « Lumo postule », alors que la
+décision D-011 (proposée) écarte cette formule. Il faudra trancher entre les deux. L'envoi réel reste dans le produit
+(D-013).
 
 La landing suit aussi une règle de sobriété : pas de surtitre au-dessus de chaque section, pas de numéros 01/02
 devant les étapes, une seule couleur par titre, et la mascotte seulement dans le hero et dans le bloc final.
@@ -292,9 +293,26 @@ point reste à trancher :
   Ce sont des documents qui appartiennent au candidat et partent chez un recruteur ; ils ne font pas partie de
   l'interface de Lumo.
 - **Captures « Application dans le produit » :** elles montrent un hero clair, alors que la règle écrite de la charte
-  impose un hero noir. Le produit suit la règle écrite.
+  impose un hero noir. La landing suit pour l'instant le fichier de référence, qui a un hero clair (§ 12).
 
-## 12. Archive : « Warm Intelligence »
+## 12. La landing : une exception volontaire
+
+La landing (`src/pages/Landing.tsx` et `src/features/landing/`) reproduit exactement le fichier
+`brand/landing/lumo-landing.html`, généré au commit cc8a190 : hero clair sur blanc cassé, conteneur de 1200 px (marges de 40 px comprises), coins
+arrondis (boutons « touche » de 14 px, cartes de 16 à 24 px), carte mise en avant pleine en vermillon dans le
+carrousel, pas de bandeau DISCOVER. CONNECT. GROW. Tom a choisi ce rendu pour la landing.
+
+Pour ne pas toucher à l'application, la landing a ses propres styles, confinés sous la classe `.lumo-landing` :
+
+- `src/features/landing/landing.css` reprend les jetons, les règles de base et les classes typographiques de cc8a190 ;
+- `tailwind.landing.config.js` est la config Tailwind de cc8a190, avec `important: '.lumo-landing'`, ce qui fait
+  passer chaque utilitaire de la landing devant les utilitaires globaux de l'application ;
+- `src/features/landing/legacyUi.tsx` contient les boutons, cases et sélecteurs de cc8a190 utilisés par la démo.
+
+Les règles des § 2 à 6 ne s'appliquent donc pas à la landing tant que cette exception existe. Le poulpe reste
+interactif (§ 7), et son rendu au repos est le même que dans le fichier.
+
+## 13. Archive : « Warm Intelligence »
 
 Avant cette charte, le produit suivait le système « Warm Intelligence » : fond crème Oat Milk `#F8F3E9`, encre
 Espresso `#302821`, action Paprika `#EC6937` et `#B5451B`, touches Butter, Pistachio et Cherry, titres en Antonio

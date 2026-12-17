@@ -17,7 +17,7 @@
    · Semantic colours (text, icon or rule only, always with an icon and a label, never as a large fill).
      Error is carmine, never vermillon.
    Dark mode is not an inversion: noir ground, grey 800 surfaces, blanc cassé text, vermillon unchanged (4.93 on noir,
-   usable as text). The landing hero is always noir, whatever the mode.
+   usable as text). The landing has its own tokens (src/features/landing/landing.css, docs/BRAND.md § 12).
    Legacy token names (paprika, cherry, butter, pistachio, iris, plum, lime…) stay as aliases mapped onto this palette.
    ──────────────────────────────────────────────────────────── */
 @layer base {
