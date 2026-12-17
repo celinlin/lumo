@@ -39,7 +39,7 @@ export function DocumentsVault({ n }: { n?: string }) {
       ) : error ? (
         <ErrorState onRetry={reload} />
       ) : !groups.length ? (
-        <div className="flex items-center gap-4 rounded-[18px] bg-raised p-5"><Mascot pose="prepare" size={72} /><div><p className="font-display text-[18px] font-bold">{t('profile.docsEmpty')}</p><Button className="mt-3" size="sm" onClick={() => setUpload(true)}>{t('profile.upload')}</Button></div></div>
+        <div className="flex items-center gap-4 rounded-[12px] bg-raised p-5"><Mascot pose="prepare" size={72} /><div><p className="font-display text-[18px] font-medium">{t('profile.docsEmpty')}</p><Button className="mt-3" size="sm" onClick={() => setUpload(true)}>{t('profile.upload')}</Button></div></div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {groups.map((g) => (
@@ -49,7 +49,7 @@ export function DocumentsVault({ n }: { n?: string }) {
                 {g.docs.map((d) => (
                   <li key={d.id}>
                     <div className="flex items-center gap-3 py-3">
-                      <span className={clsx('grid h-11 w-9 shrink-0 place-items-center rounded-[4px] shadow-[2px_2px_0_rgb(var(--ink)/0.12)] ring-1', d.locked ? 'bg-butter text-butter-ink ring-butter-ink/20' : 'bg-surface ring-line')}>
+                      <span className={clsx('grid h-11 w-9 shrink-0 place-items-center rounded-[4px] ring-1', d.locked ? 'bg-butter text-butter-ink ring-butter-ink/20' : 'bg-surface ring-line')}>
                         <Icon name={d.locked ? 'shield' : d.mime?.startsWith('image') ? 'eye' : 'file'} size={18} />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -59,21 +59,21 @@ export function DocumentsVault({ n }: { n?: string }) {
                         </p>
                       </div>
                       {d.locked && <Badge tone="lime" className="hidden sm:inline-flex">{t('profile.locked')}</Badge>}
-                      {(d.kind === 'cv_tailored') && <Link to={`/app/studio/${d.id}`} className="grid h-10 w-10 place-items-center rounded-full hover:bg-ink/5" aria-label={t('profile.openStudio')}><Icon name="edit" size={17} /></Link>}
-                      {d.hasFile && <button onClick={() => openVersion(d.history[0].id, true).catch(() => toast.push({ title: t('common.error'), tone: 'error' }))} className="grid h-10 w-10 place-items-center rounded-full hover:bg-ink/5" aria-label={t('profile.download')}><Icon name="download" size={17} /></button>}
-                      <button onClick={() => setExpanded(expanded === d.id ? null : d.id)} aria-expanded={expanded === d.id} className="grid h-10 w-10 place-items-center rounded-full hover:bg-ink/5" aria-label={t('profile.versions', { n: d.versions })}>
+                      {(d.kind === 'cv_tailored') && <Link to={`/app/studio/${d.id}`} className="grid h-10 w-10 place-items-center rounded-[4px] hover:bg-ink/5" aria-label={t('profile.openStudio')}><Icon name="edit" size={17} /></Link>}
+                      {d.hasFile && <button onClick={() => openVersion(d.history[0].id, true).catch(() => toast.push({ title: t('common.error'), tone: 'error' }))} className="grid h-10 w-10 place-items-center rounded-[4px] hover:bg-ink/5" aria-label={t('profile.download')}><Icon name="download" size={17} /></button>}
+                      <button onClick={() => setExpanded(expanded === d.id ? null : d.id)} aria-expanded={expanded === d.id} className="grid h-10 w-10 place-items-center rounded-[4px] hover:bg-ink/5" aria-label={t('profile.versions', { n: d.versions })}>
                         <Icon name="chevronDown" size={17} className={clsx('transition-transform', expanded === d.id && 'rotate-180')} />
                       </button>
                     </div>
                     {expanded === d.id && (
-                      <div className="mb-3 rounded-[14px] bg-raised px-4 py-3">
-                        {d.locked && <p className="mb-2 text-[12.5px] text-forest">{t('profile.lockedHint')}</p>}
+                      <div className="mb-3 rounded-[12px] bg-raised px-4 py-3">
+                        {d.locked && <p className="mb-2 text-[13px] text-forest">{t('profile.lockedHint')}</p>}
                         <ol className="space-y-1.5">
                           {d.history.map((h) => (
                             <li key={h.id} className="flex items-center gap-3 text-[13px]">
                               <span className="w-20 font-semibold tabular">{t('profile.version', { n: h.version })}</span>
                               <span className="flex-1 text-muted">{relTime(h.createdAt, locale)} · {t(`profile.src.${h.source}`)}</span>
-                              {h.hasFile && <button className="link text-[12.5px]" onClick={() => openVersion(h.id)}>{t('profile.download')}</button>}
+                              {h.hasFile && <button className="link text-[13px]" onClick={() => openVersion(h.id)}>{t('profile.download')}</button>}
                             </li>
                           ))}
                         </ol>
@@ -158,7 +158,7 @@ function UploadSheet({ open, onClose, onDone }: { open: boolean; onClose: () => 
         ))}
       </div>
       <Input label={t('profile.docTitle')} value={title} onChange={(e) => setTitle(e.target.value)} />
-      <button type="button" onClick={() => ref.current?.click()} className="mt-4 flex w-full items-center gap-3 rounded-[16px] border-2 border-dashed border-ink/20 p-4 text-left hover:border-accent">
+      <button type="button" onClick={() => ref.current?.click()} className="mt-4 flex w-full items-center gap-3 rounded-[12px] border-2 border-dashed border-ink/20 p-4 text-left hover:border-accent">
         <Icon name="upload" size={20} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-semibold">{file ? file.name : t('profile.chooseFile')}</span>
@@ -187,25 +187,25 @@ export function ConsistencyPanel({ onApplied, n }: { onApplied: () => void; n?: 
       ) : error ? (
         <ErrorState onRetry={reload} />
       ) : !data!.sources.cv && !data!.sources.linkedin && !data!.issues.length ? (
-        <p className="rounded-[18px] bg-raised p-5 text-[14px] text-muted">{t('profile.consistencyNoSource')}</p>
+        <p className="rounded-[12px] bg-raised p-5 text-[14px] text-muted">{t('profile.consistencyNoSource')}</p>
       ) : !data!.issues.length ? (
-        <div className="flex items-center gap-4 rounded-[18px] bg-raised p-5"><Mascot pose="idle" size={64} /><p className="font-display text-[18px] font-bold">{t('profile.consistencyEmpty')}</p></div>
+        <div className="flex items-center gap-4 rounded-[12px] bg-raised p-5"><Mascot pose="idle" size={64} /><p className="font-display text-[18px] font-medium">{t('profile.consistencyEmpty')}</p></div>
       ) : (
         <ul className="space-y-3">
           {data!.issues.map((i) => (
-            <li key={i.id} className="rounded-[16px] border border-line bg-surface p-5">
+            <li key={i.id} className="rounded-[12px] border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">{t(`profile.issue.${i.kind}`)}</span>
+                <span className="text-[12px] font-semibold tracking-[0.005em] text-accent-ink">{t(`profile.issue.${i.kind}`)}</span>
                 <span className="text-[12px] text-muted">{i.sourceLabel}</span>
               </div>
-              <p className="mt-1.5 font-display text-[17px] font-bold leading-snug">{i.title}</p>
+              <p className="mt-1.5 font-display text-[17px] font-medium leading-snug">{i.title}</p>
               {(i.before !== '—' || i.kind !== 'missing_in_source') && (
                 <div className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
-                  <div className="rounded-[10px] bg-raised px-3 py-2"><span className="eyebrow block !text-[10px]">{t('profile.before')}</span><span className="line-through decoration-clay-ink/50">{i.before}</span></div>
-                  <div className="rounded-[10px] bg-butter px-3 py-2 text-butter-ink"><span className="eyebrow block !text-[10px] !text-butter-ink/70">{t('profile.after')}</span>{i.after}</div>
+                  <div className="rounded-[4px] bg-raised px-3 py-2"><span className="eyebrow block !text-[12px]">{t('profile.before')}</span><span className="line-through decoration-clay-ink/50">{i.before}</span></div>
+                  <div className="rounded-[4px] bg-butter px-3 py-2 text-butter-ink"><span className="eyebrow block !text-[12px] !text-butter-ink/70">{t('profile.after')}</span>{i.after}</div>
                 </div>
               )}
-              {i.target === 'linkedin' && <p className="mt-3 text-[12.5px] text-muted">{t('profile.linkedinNote')}</p>}
+              {i.target === 'linkedin' && <p className="mt-3 text-[13px] text-muted">{t('profile.linkedinNote')}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {i.applicable && (
                   <Button size="sm" loading={busy === i.id} onClick={async () => {
@@ -244,18 +244,18 @@ export function AtsAnswers({ n }: { n?: string }) {
       <SectionHead n={n} id="ats-title" title={t('profile.atsTitle')} action={<TextAction icon="plus" onClick={() => setEdit({ key: '', question: '', answer: '' })}>{t('profile.addAnswer')}</TextAction>} />
       <p className="-mt-1 mb-5 max-w-xl text-[14px] text-muted">{t('profile.atsIntro')}</p>
       {loading && !data ? <Skeleton className="h-20" /> : error ? <ErrorState onRetry={reload} /> : !data!.length ? (
-        <p className="rounded-[18px] bg-raised p-5 text-[14px] text-muted">{t('profile.atsEmpty')}</p>
+        <p className="rounded-[12px] bg-raised p-5 text-[14px] text-muted">{t('profile.atsEmpty')}</p>
       ) : (
         <ul className="divide-y divide-ink/10 border-y border-ink/15">
           {data!.map((a) => (
             <li key={a.id} className="group py-4">
               <div className="flex items-start gap-2">
-                <p className="flex-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{a.question}</p>
-                <button aria-label={t('common.edit')} className="grid h-8 w-8 place-items-center rounded-full hover:bg-ink/5" onClick={() => setEdit({ key: a.key, question: a.question, answer: a.answer })}><Icon name="edit" size={15} /></button>
-                <button aria-label={t('common.delete')} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/5" onClick={async () => { await api.del(`/api/ats-answers/${a.id}`); reload(true); }}><Icon name="trash" size={15} /></button>
+                <p className="flex-1 text-[12px] font-semibold tracking-[0.005em] text-muted">{a.question}</p>
+                <button aria-label={t('common.edit')} className="grid h-8 w-8 place-items-center rounded-[4px] hover:bg-ink/5" onClick={() => setEdit({ key: a.key, question: a.question, answer: a.answer })}><Icon name="edit" size={15} /></button>
+                <button aria-label={t('common.delete')} className="grid h-8 w-8 place-items-center rounded-[4px] text-muted hover:bg-ink/5" onClick={async () => { await api.del(`/api/ats-answers/${a.id}`); reload(true); }}><Icon name="trash" size={15} /></button>
               </div>
               <p className="mt-1 whitespace-pre-line font-serif text-[17px] italic leading-snug">{a.answer}</p>
-              <p className="mt-1.5 text-[11.5px] text-muted">{relTime(a.updatedAt, locale)}</p>
+              <p className="mt-1.5 text-[12px] text-muted">{relTime(a.updatedAt, locale)}</p>
             </li>
           ))}
         </ul>

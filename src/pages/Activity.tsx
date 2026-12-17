@@ -144,9 +144,9 @@ export default function LumoSpace() {
 
 function Tab({ to, label, count, end }: { to: string; label: string; count?: number; end?: boolean }) {
   return (
-    <NavLink to={to} end={end} replace className={({ isActive }) => clsx('relative -mb-px flex min-h-[44px] items-center gap-1.5 border-b-2 text-[15px] transition-colors duration-120', isActive ? 'border-paprika font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}>
+    <NavLink to={to} end={end} replace className={({ isActive }) => clsx('relative -mb-px flex min-h-[44px] items-center gap-1.5 border-b-2 text-[16px] transition-colors duration-120', isActive ? 'border-paprika font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}>
       {label}
-      {count ? <span className="font-mono text-[11px] text-accent-ink tabular">{count}</span> : null}
+      {count ? <span className=" text-[12px] text-accent-ink tabular">{count}</span> : null}
     </NavLink>
   );
 }
@@ -159,7 +159,7 @@ function Todo({ o, replies, ready, newForYou, paused, searching }: { o?: Overvie
   const question = progress.data?.completeness.missing[0];
   const rows: ReactNode[] = [];
   const lead = (icon: string, attention?: boolean) => (
-    <span className={clsx('grid h-10 w-10 place-items-center rounded-[10px]', attention ? 'bg-accent-tint text-accent-ink' : 'bg-raised text-ink/75')}><Icon name={icon} size={18} /></span>
+    <span className={clsx('grid h-10 w-10 place-items-center rounded-[4px]', attention ? 'bg-accent-tint text-accent-ink' : 'bg-raised text-ink/75')}><Icon name={icon} size={18} /></span>
   );
   for (const b of o.blocked) rows.push(<ListRow key={b.id} to={b.link} tone="attention" lead={lead('flag', true)} title={t('activity.todo_need', { company: clean(b.company) })} meta={b.action || t('activity.needDefault')} trail={<span className="font-semibold text-accent-ink">{t('activity.resolve')}</span>} />);
   if (replies) rows.push(<ListRow key="replies" to="/app/lumo/replies" tone="attention" lead={lead('mail', true)} title={pl(t, 'todo_replies', replies)} meta={t('activity.todo_replies_d')} />);
@@ -210,7 +210,7 @@ function WeekNote() {
           {!quiet && r.timeSaved.minutes > 0 && (
             <p className="mt-1 text-[14px] text-muted">{t('activity.week_time', { time: fmtMinutes(r.timeSaved.minutes, t) })}</p>
           )}
-          <Link to="/app/lumo/week" className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[14.5px] font-semibold text-accent-ink hover:underline">
+          <Link to="/app/lumo/week" className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-accent-ink hover:underline">
             {t('activity.week_read')}<Icon name="arrowRight" size={15} />
           </Link>
         </div>
@@ -269,7 +269,7 @@ function Journal({ first }: { first: boolean }) {
       ) : error && !items.length ? (
         <ErrorState onRetry={() => load()} />
       ) : !items.length ? (
-        <p className="border-t border-line pt-4 text-[15px] text-muted">{first ? t('activity.feedEmptyFirst') : t('activity.feedEmpty')}</p>
+        <p className="border-t border-line pt-4 text-[16px] text-muted">{first ? t('activity.feedEmptyFirst') : t('activity.feedEmpty')}</p>
       ) : (
         <div className="space-y-6">
           {groups.map((g) => (
@@ -283,13 +283,13 @@ function Journal({ first }: { first: boolean }) {
                       <>
                         <Icon name={KIND_ICON[it.kind] || 'activity'} size={16} className={clsx('mt-1 shrink-0', it.state === 'blocked' ? 'text-accent-ink' : 'text-muted')} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] leading-snug">{clean(it.title)}</span>
+                          <span className="block text-[16px] leading-snug">{clean(it.title)}</span>
                           {it.detail && <span className="mt-0.5 block text-[13px] leading-snug text-muted">{clean(it.detail)}</span>}
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
-                          <span className="font-mono text-[11px] tabular text-muted">{time}</span>
-                          {it.state === 'running' && <span className="inline-flex items-center gap-1 text-[11.5px] text-muted"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ochre" />{t('activity.running')}</span>}
-                          {it.state === 'blocked' && <span className="text-[11.5px] font-semibold text-accent-ink">{t('activity.blockedTag')}</span>}
+                          <span className=" text-[12px] tabular text-muted">{time}</span>
+                          {it.state === 'running' && <span className="inline-flex items-center gap-1 text-[12px] text-muted"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ochre" />{t('activity.running')}</span>}
+                          {it.state === 'blocked' && <span className="text-[12px] font-semibold text-accent-ink">{t('activity.blockedTag')}</span>}
                         </span>
                       </>
                     );
@@ -328,8 +328,8 @@ function Controls({ paused, searching, busy, onToggle, voice, onVoice }: { pause
       <section aria-labelledby="ctl-h">
         <h2 id="ctl-h" className="t-label mb-3">{t('activity.searchTitle')}</h2>
         <div className="border-t border-line pt-3">
-          <p className="text-[15px] font-medium">{paused ? t('activity.searchPaused') : searching ? t('activity.searchOn') : t('activity.searchOff')}</p>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{paused ? t('activity.pausedHint') : t('activity.searchHint')}</p>
+          <p className="text-[16px] font-medium">{paused ? t('activity.searchPaused') : searching ? t('activity.searchOn') : t('activity.searchOff')}</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-muted">{paused ? t('activity.pausedHint') : t('activity.searchHint')}</p>
           <Button className="mt-4" variant={paused ? 'primary' : 'secondary'} size="sm" loading={busy} onClick={onToggle} icon={<Icon name={paused ? 'play' : 'pause'} size={15} />}>
             {paused ? t('activity.resume') : t('activity.pause')}
           </Button>

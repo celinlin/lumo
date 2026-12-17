@@ -202,7 +202,7 @@ export default function Onboarding() {
   const title = (text: string, sub?: string) => (
     <>
       <h1 ref={headingRef} tabIndex={-1} id={`step-${step}`} className="t-h1 outline-none">{text}</h1>
-      {sub && <p className="mt-4 max-w-[48ch] text-[15.5px] leading-relaxed text-muted">{sub}</p>}
+      {sub && <p className="mt-4 max-w-[48ch] text-[16px] leading-relaxed text-muted">{sub}</p>}
     </>
   );
 
@@ -246,7 +246,7 @@ export default function Onboarding() {
         <header className="sticky top-0 z-20 border-b border-line bg-bg" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-4">
             {step > 1 && step < TOTAL ? (
-              <button type="button" aria-label={t('common.back')} onClick={() => (draft && step === 3 ? setDraft(null) : go(step - 1))} className="-ml-2 grid h-11 w-11 place-items-center rounded-[10px] hover:bg-ink/5">
+              <button type="button" aria-label={t('common.back')} onClick={() => (draft && step === 3 ? setDraft(null) : go(step - 1))} className="-ml-2 grid h-11 w-11 place-items-center rounded-[4px] hover:bg-ink/5">
                 <Icon name="arrowLeft" size={20} />
               </button>
             ) : (
@@ -254,9 +254,9 @@ export default function Onboarding() {
             )}
             <div className="flex flex-1 justify-center">{step > 1 && <StepDots step={step - 1} total={TOTAL - 1} label={t('onboarding.step', { n: step - 1, total: TOTAL - 1 })} />}</div>
             {step === 1 ? (
-              <button type="button" onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} lang={locale === 'fr' ? 'en' : 'fr'} className="-mr-2 grid h-11 min-w-11 place-items-center rounded-[10px] px-2 font-mono text-[12px] text-muted hover:text-ink" aria-label={locale === 'fr' ? 'Switch to English' : 'Passer en français'}>{locale === 'fr' ? 'EN' : 'FR'}</button>
+              <button type="button" onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} lang={locale === 'fr' ? 'en' : 'fr'} className="-mr-2 grid h-11 min-w-11 place-items-center rounded-[4px] px-2 text-[12px] text-muted hover:text-ink" aria-label={locale === 'fr' ? 'Switch to English' : 'Passer en français'}>{locale === 'fr' ? 'EN' : 'FR'}</button>
             ) : step < TOTAL ? (
-              <button type="button" onClick={skipAll} className="-mr-2 h-11 rounded-[10px] px-3 text-[13px] font-semibold text-muted hover:text-ink">{t('onboarding.skipForNow')}</button>
+              <button type="button" onClick={skipAll} className="-mr-2 h-11 rounded-[4px] px-3 text-[13px] font-semibold text-muted hover:text-ink">{t('onboarding.skipForNow')}</button>
             ) : <span className="w-11" />}
           </div>
         </header>
@@ -353,9 +353,9 @@ export default function Onboarding() {
               {step === 7 && (
                 <div>
                   <Ready headingRef={headingRef} />
-                  <div className="mt-10 rounded-[18px] border border-line bg-surface p-5">
+                  <div className="mt-10 rounded-[12px] border border-line bg-surface p-5">
                     <p className="t-label">{t('onboarding.laterTitle')}</p>
-                    <p className="mt-2 text-[15px] leading-relaxed">{t('onboarding.laterBody')}</p>
+                    <p className="mt-2 text-[16px] leading-relaxed">{t('onboarding.laterBody')}</p>
                     <Fold label={t('onboarding.laterFold')}>
                       <label className="block">
                         <span className="label">{t('onboarding.salaryTitle')}</span>
@@ -369,7 +369,7 @@ export default function Onboarding() {
                           />
                           <span className="text-[14px] font-semibold text-muted">{prefs.salaryCurrency || 'EUR'}</span>
                         </span>
-                        <span className="mt-1.5 block text-[12.5px] text-muted">{t('onboarding.salaryHint')}</span>
+                        <span className="mt-1.5 block text-[13px] text-muted">{t('onboarding.salaryHint')}</span>
                       </label>
                       <p className="label mt-6">{t('onboarding.styleTitle')}</p>
                       <StyleCards value={writing.style} onChange={(style) => { setWriting((w) => ({ ...w!, style })); setExtrasDirty(true); }} />
@@ -417,12 +417,12 @@ function Hello({ headingRef }: { headingRef: RefObject<HTMLHeadingElement> }) {
         </span>
       </h1>
       <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 + words.length * 0.045 + 0.1 }} className="w-full">
-        <p className="mx-auto mt-5 max-w-[36ch] text-[15.5px] text-muted">{t('onboarding.helloBody')}</p>
+        <p className="mx-auto mt-5 max-w-[36ch] text-[16px] text-muted">{t('onboarding.helloBody')}</p>
         <ol className="mx-auto mt-8 max-w-sm border-t border-line text-left">
           {[t('onboarding.promise1'), t('onboarding.promise2'), t('onboarding.promise3')].map((p, i) => (
             <li key={p} className="flex items-baseline gap-4 border-b border-line py-3">
-              <span className="font-mono text-[11px] text-accent-ink">0{i + 1}</span>
-              <span className="text-[15.5px] font-medium">{p}</span>
+              <span className=" text-[12px] text-accent-ink">0{i + 1}</span>
+              <span className="text-[16px] font-medium">{p}</span>
             </li>
           ))}
         </ol>
@@ -448,8 +448,8 @@ function Ready({ headingRef }: { headingRef: RefObject<HTMLHeadingElement> }) {
         <span className="block">{t('onboarding.readyTitleA')}</span>
         <span className="block text-accent-ink">{t('onboarding.readyTitleB')}</span>
       </h1>
-      <p className="mt-4 max-w-[44ch] text-[15.5px] leading-relaxed text-muted">{t('onboarding.readyBody')}</p>
-      <p className="mt-4 inline-flex items-center gap-2 text-[13.5px] font-semibold text-accent-ink" aria-live="polite">
+      <p className="mt-4 max-w-[44ch] text-[16px] leading-relaxed text-muted">{t('onboarding.readyBody')}</p>
+      <p className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold text-accent-ink" aria-live="polite">
         <span className={clsx('h-1.5 w-1.5 rounded-full bg-accent', !phase && 'animate-pulse')} />
         {phase ? t('onboarding.finishing') : t('onboarding.scanning')}
       </p>

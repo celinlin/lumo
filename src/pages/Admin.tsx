@@ -19,7 +19,7 @@ interface Connector { id: string; label: string; kind: string; status: string; r
 interface ApplyConn { id: string; label: string; status: string; requires: string; configured: number }
 interface Run { id: string; company: string | null; connector: string; trigger: string; startedAt: string; durationMs: number | null; fetched: number; created: number; updated: number; expired: number; ok: boolean | null; error: string | null }
 
-const STATUS_DOT: Record<string, string> = { active: 'bg-forest', needs_credentials: 'bg-butter', needs_partnership: 'bg-clay', not_allowed: 'bg-ink/30', disabled: 'bg-ink/30' };
+const STATUS_DOT: Record<string, string> = { active: 'bg-forest', needs_credentials: 'bg-warning', needs_partnership: 'bg-ink/50', not_allowed: 'bg-ink/30', disabled: 'bg-ink/30' };
 
 export default function Admin() {
   const { t, locale } = useI18n();
@@ -71,11 +71,11 @@ export default function Admin() {
         <section aria-label={t('admin.activeOffers')} className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
           {/* Headline figures as an editorial line, not a grid of tiles */}
           <div>
-            <p className="font-display text-[64px] font-extrabold leading-[0.9] tracking-[-0.005em] tabular md:text-[96px]">{o.activeOffers.toLocaleString(locale)}</p>
-            <p className="mt-2 text-[15px] text-muted">
+            <p className="font-display text-[64px] font-medium leading-[0.9] tracking-[-0.005em] tabular md:text-[96px]">{o.activeOffers.toLocaleString(locale)}</p>
+            <p className="mt-2 text-[16px] text-muted">
               {t('admin.activeOffers')} · <strong className="text-ink">{o.companies}</strong> {t('admin.companies')} · <strong className="text-ink">{o.duplicatesMerged}</strong> {t('admin.merged')}
             </p>
-            <p className="mt-4 text-[13.5px] text-muted">{t('admin.every', { n: o.intervalMin })} {o.lastRun ? t('admin.lastRun', { when: relTime(o.lastRun, locale) }) : t('admin.never')}</p>
+            <p className="mt-4 text-[14px] text-muted">{t('admin.every', { n: o.intervalMin })} {o.lastRun ? t('admin.lastRun', { when: relTime(o.lastRun, locale) }) : t('admin.never')}</p>
           </div>
           <PaperCard className="p-5">
             <Kicker>{t('admin.last24')}</Kicker>
@@ -83,7 +83,7 @@ export default function Admin() {
               {(['created', 'updated', 'expired', 'reopened'] as const).map((k) => (
                 <div key={k} className="px-3 first:pl-0">
                   <dt className="text-[12px] text-muted">{t(`admin.${k}`)}</dt>
-                  <dd className={clsx('font-display text-[28px] font-extrabold tabular', k === 'created' && 'text-accent-ink')}>{o.last24h[k]}</dd>
+                  <dd className={clsx('font-display text-[28px] font-medium tabular', k === 'created' && 'text-accent-ink')}>{o.last24h[k]}</dd>
                 </div>
               ))}
             </dl>
@@ -98,12 +98,12 @@ export default function Admin() {
         <ul className="divide-y divide-ink/10 border-y border-ink/10">
           {conns.data.sources.map((c) => (
             <li key={c.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 lg:grid-cols-[180px_130px_minmax(0,1fr)_auto] lg:items-baseline">
-              <p className="font-display text-[17px] font-bold">{c.label}</p>
+              <p className="font-display text-[17px] font-medium">{c.label}</p>
               <p className="flex items-center justify-end gap-2 text-[13px] font-semibold lg:order-last">
                 <span className={clsx('h-2 w-2 rounded-full', STATUS_DOT[c.status])} aria-hidden />{t(`admin.status_${c.status}`)}
               </p>
-              <p className="text-[12.5px] font-semibold uppercase tracking-[0.12em] text-muted">{t(`admin.kind_${c.kind}`)}{c.boards ? ` · ${t('admin.boardsCount', { n: c.boards })}` : ''}</p>
-              <p className="col-span-2 text-[13.5px] leading-relaxed text-muted lg:col-span-1">{c.requires}</p>
+              <p className="text-[13px] font-semibold tracking-[0.005em] text-muted">{t(`admin.kind_${c.kind}`)}{c.boards ? ` · ${t('admin.boardsCount', { n: c.boards })}` : ''}</p>
+              <p className="col-span-2 text-[14px] leading-relaxed text-muted lg:col-span-1">{c.requires}</p>
             </li>
           ))}
         </ul>
@@ -120,7 +120,7 @@ export default function Admin() {
               <p className="flex items-center justify-end gap-2 text-[13px] font-semibold lg:order-last">
                 <span className={clsx('h-2 w-2 rounded-full', STATUS_DOT[a.status])} aria-hidden />{t(`admin.status_${a.status}`)}
               </p>
-              <p className="col-span-2 text-[13.5px] text-muted lg:col-span-1">{a.requires}</p>
+              <p className="col-span-2 text-[14px] text-muted lg:col-span-1">{a.requires}</p>
             </li>
           ))}
         </ul>
@@ -144,7 +144,7 @@ export default function Admin() {
       </div>
       {boards.error ? <ErrorState onRetry={() => boards.reload()} /> : !boards.data ? <Loading /> : (
         <div role="table" aria-label={t('admin.boards')} className="border-y border-ink/10">
-          <div role="row" className="hidden grid-cols-[1.4fr_1fr_90px_110px_150px_200px] gap-4 border-b border-ink/10 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted xl:grid">
+          <div role="row" className="hidden grid-cols-[1.4fr_1fr_90px_110px_150px_200px] gap-4 border-b border-ink/10 py-2.5 text-[12px] font-semibold tracking-[0.005em] text-muted xl:grid">
             <span role="columnheader">{t('admin.colCompany')}</span><span role="columnheader">{t('admin.colSource')}</span><span role="columnheader" className="text-right">{t('admin.colOffers')}</span>
             <span role="columnheader" className="text-right">{t('admin.col24')}</span><span role="columnheader">{t('admin.colLast')}</span><span role="columnheader" className="text-right">{t('admin.colState')}</span>
           </div>
@@ -157,7 +157,7 @@ export default function Admin() {
       {runs.error ? <ErrorState onRetry={() => runs.reload()} /> : !runs.data ? <Loading /> : runs.data.length === 0 ? (
         <EmptyState title={t('admin.runsEmpty')} art={<Mascot pose="explore" size={110} />} />
       ) : (
-        <ol className="mb-16 divide-y divide-ink/10 border-y border-ink/10 text-[13.5px]">
+        <ol className="mb-16 divide-y divide-ink/10 border-y border-ink/10 text-[14px]">
           {runs.data.map((r) => (
             <li key={r.id} className="grid grid-cols-[1fr_auto] gap-x-4 py-2.5 lg:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
               <span className="text-muted tabular">{relTime(r.startedAt, locale)} · {t(`admin.trigger_${r.trigger}`)}</span>

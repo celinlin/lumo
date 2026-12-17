@@ -73,19 +73,19 @@ export default function Profile() {
   const linkLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 md:pt-12 lg:px-10">
+    <div className="mx-auto w-full max-w-[1312px] px-5 pt-6 md:px-8 md:pt-12 xl:px-16">
       {/* ── Masthead ── */}
       <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
         <div className="min-w-0">
-          <p className="mb-4 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <p className="mb-4 flex items-center gap-3 text-[12px] font-semibold tracking-[0.005em] text-muted">
             <span>{t('profile.eyebrow')}</span>
             <span className="h-px w-10 bg-ink/25" />
             <span className="tabular">{t('profile.filled', { n: p.completeness.score })}</span>
           </p>
-          <h1 className="font-display text-[44px] font-extrabold leading-[0.95] tracking-[-0.005em] [overflow-wrap:anywhere] sm:text-[72px]">{name}</h1>
-          <p className="mt-3 font-serif text-[22px] italic leading-snug text-ink/75 sm:text-[28px]">{pr.headline || <button className="text-muted underline decoration-dotted underline-offset-4" onClick={() => setSheet('contact')}>{t('profile.headlineHint')}</button>}</p>
-          <div className="mt-4 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuenow={p.completeness.score} aria-valuemin={0} aria-valuemax={100} aria-label={t('profile.filled', { n: p.completeness.score })}>
-            <div className="h-full rounded-full bg-ochre transition-all duration-700" style={{ width: `${p.completeness.score}%` }} />
+          <h1 className="t-h1 [overflow-wrap:anywhere]">{name}</h1>
+          <p className="t-h3 mt-3 !font-normal text-muted">{pr.headline || <button className="text-muted underline decoration-dotted underline-offset-4" onClick={() => setSheet('contact')}>{t('profile.headlineHint')}</button>}</p>
+          <div className="mt-5 h-1 w-full max-w-sm overflow-hidden bg-ink/10" role="progressbar" aria-valuenow={p.completeness.score} aria-valuemin={0} aria-valuemax={100} aria-label={t('profile.filled', { n: p.completeness.score })}>
+            <div className="h-full bg-ink transition-all duration-700" style={{ width: `${p.completeness.score}%` }} />
           </div>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/app/studio/master"><Button icon={<Icon name="file" size={17} />}>{t('profile.openStudio')}</Button></Link>
@@ -97,7 +97,7 @@ export default function Profile() {
           {topMissing ? (
             <div>
               <LumoSays pose="wait" size={88}>{t(`profile.ask.${topMissing}`)}</LumoSays>
-              <button onClick={missingAction[topMissing]} className="ml-[100px] mt-1 inline-flex max-w-[calc(100%-100px)] items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-left text-[13px] font-semibold leading-tight text-on-accent transition hover:brightness-105">
+              <button onClick={missingAction[topMissing]} className="ml-[100px] mt-1 inline-flex max-w-[calc(100%-100px)] items-center gap-1.5 rounded-[4px] bg-ink px-3.5 py-1.5 text-left text-[13px] font-medium leading-tight text-bg transition hover:bg-ink/85">
                 <Icon name="plus" size={14} strokeWidth={2.4} /> {t(`profile.missing.${topMissing}`)}
               </button>
             </div>
@@ -113,19 +113,19 @@ export default function Profile() {
           <section aria-labelledby="sum-t">
             <SectionHead n="01" id="sum-t" title={t('profile.summary')} action={<TextAction onClick={() => setSheet('contact')}>{t('common.edit')}</TextAction>} />
             {pr.summary ? (
-              <p className="max-w-prose font-serif text-[21px] leading-[1.45] text-ink/90 sm:first-letter:float-left sm:first-letter:mr-2 sm:first-letter:font-display sm:first-letter:text-[58px] sm:first-letter:font-extrabold sm:first-letter:leading-[0.85] sm:first-letter:text-accent">{pr.summary}</p>
+              <p className="t-body-l max-w-prose">{pr.summary}</p>
             ) : (
-              <button onClick={() => setSheet('contact')} className="text-left text-[15px] text-muted underline decoration-dotted underline-offset-4">{t('profile.summaryHint')}</button>
+              <button onClick={() => setSheet('contact')} className="text-left text-[16px] text-muted underline decoration-dotted underline-offset-4">{t('profile.summaryHint')}</button>
             )}
           </section>
 
           <section aria-labelledby="exp-t">
             <SectionHead n="02" id="exp-t" title={t('profile.experiences')} action={<TextAction icon="plus" onClick={() => setExp({ i: -1, v: blankExp() })}>{t('common.add')}</TextAction>} />
             {!p.experiences.length ? (
-              <div className="flex items-center gap-4 rounded-[18px] bg-raised p-5">
+              <div className="flex items-center gap-4 rounded-[12px] bg-raised p-5">
                 <Mascot pose="prepare" size={72} />
                 <div>
-                  <p className="font-display text-[18px] font-bold">{t('profile.emptyExperiences')}</p>
+                  <p className="font-display text-[18px] font-medium">{t('profile.emptyExperiences')}</p>
                   <Button className="mt-3" size="sm" onClick={() => setSheet('import')}>{t('profile.import')}</Button>
                 </div>
               </div>
@@ -137,18 +137,18 @@ export default function Profile() {
                       <span className="block">{fmt(e.start)}</span>
                       <span className="block">{e.current ? <span className="text-accent-ink">{t('profile.present')}</span> : fmt(e.end)}</span>
                     </div>
-                    <button onClick={() => setExp({ i, v: e })} className="group min-w-0 rounded-[14px] py-4 text-left transition hover:bg-ink/[0.035]">
-                      <p className="font-display text-[19px] font-bold leading-snug">{e.title}</p>
+                    <button onClick={() => setExp({ i, v: e })} className="group min-w-0 rounded-[12px] py-4 text-left transition hover:bg-ink/[0.035]">
+                      <p className="font-display text-[20px] font-medium leading-snug">{e.title}</p>
                       <p className="text-[14px] font-medium text-muted">{e.company}{e.location ? ` · ${e.location}` : ''}</p>
                       {e.achievements.length > 0 && (
                         <ul className="mt-2.5 space-y-1.5">
                           {e.achievements.slice(0, 3).map((a, k) => (
-                            <li key={k} className="flex gap-2.5 text-[14.5px] leading-snug text-ink/85"><span className="mt-[9px] h-[3px] w-3 shrink-0 rounded-full bg-accent" />{a}</li>
+                            <li key={k} className="flex gap-2.5 text-[14px] leading-snug text-ink/85"><span className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-ink" />{a}</li>
                           ))}
-                          {e.achievements.length > 3 && <li className="pl-5 text-[12.5px] font-semibold text-muted">{t('profile.moreAch', { n: e.achievements.length - 3 })}</li>}
+                          {e.achievements.length > 3 && <li className="pl-5 text-[13px] font-semibold text-muted">{t('profile.moreAch', { n: e.achievements.length - 3 })}</li>}
                         </ul>
                       )}
-                      <span className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent-ink opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"><Icon name="edit" size={13} /> {t('common.edit')}</span>
+                      <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-accent-ink opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"><Icon name="edit" size={13} /> {t('common.edit')}</span>
                     </button>
                   </li>
                 ))}
@@ -165,14 +165,14 @@ export default function Profile() {
                     <button onClick={() => setEdu({ i, v: e })} className="flex w-full items-baseline justify-between gap-4 py-3.5 text-left transition hover:text-accent-ink">
                       <span className="min-w-0">
                         <span className="block text-[16px] font-semibold leading-snug">{[e.degree, e.field].filter(Boolean).join(' · ') || e.school}</span>
-                        <span className="block text-[13.5px] text-muted">{e.school}</span>
+                        <span className="block text-[14px] text-muted">{e.school}</span>
                       </span>
                       <span className="shrink-0 text-[13px] font-semibold text-muted tabular">{e.end || e.start}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : <button onClick={() => setEdu({ i: -1, v: blankEdu() })} className="text-[15px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.education')}</button>}
+            ) : <button onClick={() => setEdu({ i: -1, v: blankEdu() })} className="text-[16px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.education')}</button>}
           </section>
 
           <section aria-labelledby="items-t">
@@ -182,13 +182,13 @@ export default function Profile() {
                 {p.items.map((it, i) => (
                   <li key={it.id}>
                     <button onClick={() => setItem({ i, v: it })} className="inline-flex items-center gap-2 rounded-full bg-surface py-2 pl-3 pr-4 text-[14px] font-semibold ring-1 ring-line hover:ring-ink/30">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-accent-ink">{t(`profile.kind.${it.kind}`)}</span>
+                      <span className="text-[12px] font-semibold tracking-[0.005em] text-accent-ink">{t(`profile.kind.${it.kind}`)}</span>
                       {it.title}
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-[14.5px] text-muted">{t('profile.itemsEmpty')}</p>}
+            ) : <p className="text-[14px] text-muted">{t('profile.itemsEmpty')}</p>}
           </section>
         </div>
 
@@ -211,33 +211,33 @@ export default function Profile() {
             {(['hard', 'tool', 'soft'] as const).map((c) =>
               skillsBy(c).length ? (
                 <div key={c} className="mb-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{t(`profile.${c}`)}</p>
+                  <p className="mb-2 text-[12px] font-semibold tracking-[0.005em] text-muted">{t(`profile.${c}`)}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {skillsBy(c).map((s) => (
-                      <span key={s.id} className={clsx('rounded-full px-3 py-1 text-[13.5px] font-medium', c === 'hard' ? 'bg-ink text-bg' : c === 'tool' ? 'bg-butter text-butter-ink' : 'bg-surface ring-1 ring-line')}>{s.name}</span>
+                      <span key={s.id} className={clsx('rounded-[4px] px-3 py-1 text-[14px] font-medium', c === 'hard' ? 'bg-ink text-bg' : c === 'tool' ? 'bg-butter text-butter-ink' : 'bg-surface ring-1 ring-line')}>{s.name}</span>
                     ))}
                   </div>
                 </div>
               ) : null,
             )}
-            {!p.skills.length && <button onClick={() => setSheet('skills')} className="text-[14.5px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.skills')}</button>}
+            {!p.skills.length && <button onClick={() => setSheet('skills')} className="text-[14px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.skills')}</button>}
           </section>
 
           <section aria-labelledby="lang-t">
             <SectionHead id="lang-t" title={t('profile.languages')} action={<TextAction onClick={() => setSheet('languages')}>{t('common.edit')}</TextAction>} />
-            {p.languages.length ? <Facts rows={p.languages.map((l) => [l.name, l.level] as [string, string])} /> : <button onClick={() => setSheet('languages')} className="text-[14.5px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.languages')}</button>}
+            {p.languages.length ? <Facts rows={p.languages.map((l) => [l.name, l.level] as [string, string])} /> : <button onClick={() => setSheet('languages')} className="text-[14px] text-muted underline decoration-dotted underline-offset-4">{t('profile.missing.languages')}</button>}
           </section>
 
           <section aria-labelledby="prac-t" className="border-l-[3px] border-butter pl-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="prac-t" className="t-h2">{t('profile.practical')}</h2>
-              <button onClick={() => setSheet('practical')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold text-accent-ink hover:bg-ink/[0.05]"><Icon name="edit" size={15} /> {t('common.edit')}</button>
+              <h2 id="prac-t" className="t-h3">{t('profile.practical')}</h2>
+              <button onClick={() => setSheet('practical')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] px-3 text-[14px] font-semibold text-accent-ink hover:bg-ink/[0.05]"><Icon name="edit" size={15} /> {t('common.edit')}</button>
             </div>
             <dl className="divide-y divide-line">
               {[[t('profile.availability'), pr.availability], [t('profile.mobility'), pr.mobility], [t('profile.workAuthorization'), pr.workAuthorization]].map(([k, v]) => (
                 <div key={k} className="py-2.5">
                   <dt className="t-label">{k}</dt>
-                  <dd className="mt-0.5 text-[15px] font-medium">{v || <span className="text-muted">{t('profile.toFill')}</span>}</dd>
+                  <dd className="mt-0.5 text-[16px] font-medium">{v || <span className="text-muted">{t('profile.toFill')}</span>}</dd>
                 </div>
               ))}
             </dl>

@@ -17,9 +17,9 @@ function SectionItem({ k, hidden, onToggle, onUp, onDown, first, last, readOnly 
         <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3" cy="3" r="1.4" /><circle cx="9" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="9" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="9" cy="13" r="1.4" /></svg>
       </button>
       <span className="flex-1 text-[14px] font-semibold">{t(`studio.${k}`)}</span>
-      <button type="button" disabled={readOnly} onClick={onToggle} className="rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-muted hover:bg-ink/5" aria-pressed={!hidden}>{hidden ? t('studio.show') : t('studio.hide')}</button>
-      <button type="button" disabled={first || readOnly} onClick={onUp} aria-label={`${t('studio.moveUp')} ${t(`studio.${k}`)}`} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-ink/5 disabled:opacity-30"><Icon name="chevronDown" size={16} className="rotate-180" /></button>
-      <button type="button" disabled={last || readOnly} onClick={onDown} aria-label={`${t('studio.moveDown')} ${t(`studio.${k}`)}`} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-ink/5 disabled:opacity-30"><Icon name="chevronDown" size={16} /></button>
+      <button type="button" disabled={readOnly} onClick={onToggle} className="rounded-[4px] px-2.5 py-1.5 text-[12px] font-semibold text-muted hover:bg-ink/5" aria-pressed={!hidden}>{hidden ? t('studio.show') : t('studio.hide')}</button>
+      <button type="button" disabled={first || readOnly} onClick={onUp} aria-label={`${t('studio.moveUp')} ${t(`studio.${k}`)}`} className="grid h-9 w-9 place-items-center rounded-[4px] text-muted hover:bg-ink/5 disabled:opacity-30"><Icon name="chevronDown" size={16} className="rotate-180" /></button>
+      <button type="button" disabled={last || readOnly} onClick={onDown} aria-label={`${t('studio.moveDown')} ${t(`studio.${k}`)}`} className="grid h-9 w-9 place-items-center rounded-[4px] text-muted hover:bg-ink/5 disabled:opacity-30"><Icon name="chevronDown" size={16} /></button>
     </Reorder.Item>
   );
 }
@@ -40,9 +40,9 @@ export function DesignPanel({ value, onChange, readOnly }: { value: CvSettings; 
         <p className="label">{t('studio.template')}</p>
         <div className="grid grid-cols-3 gap-2">
           {(['editorial', 'classic', 'compact'] as const).map((tpl) => (
-            <button key={tpl} type="button" disabled={readOnly} aria-pressed={value.template === tpl} onClick={() => set({ template: tpl })} className={clsx('rounded-xl2 border-2 p-2 text-left transition', value.template === tpl ? 'border-accent bg-accent-tint/50' : 'border-line hover:border-ink/30')}>
+            <button key={tpl} type="button" disabled={readOnly} aria-pressed={value.template === tpl} onClick={() => set({ template: tpl })} className={clsx('rounded-[12px] border-2 p-2 text-left transition', value.template === tpl ? 'border-accent bg-accent-tint/50' : 'border-line hover:border-ink/30')}>
               <TemplateThumb tpl={tpl} accent={value.accent} />
-              <span className="mt-1.5 block text-[12.5px] font-semibold">{t(`studio.tpl_${tpl}`)}</span>
+              <span className="mt-1.5 block text-[13px] font-semibold">{t(`studio.tpl_${tpl}`)}</span>
             </button>
           ))}
         </div>
@@ -69,7 +69,7 @@ export function DesignPanel({ value, onChange, readOnly }: { value: CvSettings; 
       </div>
       <div>
         <p className="label">{t('studio.sections')}</p>
-        <p className="mb-2 text-[12.5px] text-muted">{t('studio.sectionsHint')}</p>
+        <p className="mb-2 text-[13px] text-muted">{t('studio.sectionsHint')}</p>
         <Reorder.Group axis="y" values={value.order} onReorder={(order) => set({ order })} className="space-y-1.5">
           {value.order.map((k, i) => (
             <SectionItem

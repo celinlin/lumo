@@ -43,7 +43,7 @@ export function Journey({ data }: { data: ProgressResp }) {
   return (
     <section aria-labelledby="journey-h">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="journey-h" className="t-h2">{t('progress.journey')}</h2>
+        <h2 id="journey-h" className="t-h3">{t('progress.journey')}</h2>
         <p className="hidden text-[13px] text-muted sm:block">{t('progress.journeyHint')}</p>
       </div>
       <ol className="relative mt-6 grid gap-0 md:grid-cols-6">
@@ -54,13 +54,13 @@ export function Journey({ data }: { data: ProgressResp }) {
           const next = !done && i === reached;
           return (
             <motion.li key={m.key} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="relative flex items-start gap-4 pb-6 md:flex-col md:gap-3 md:pb-0 md:pr-4">
-              <span className={clsx('relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold',
+              <span className={clsx('relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold',
                 done ? 'bg-ink text-bg' : next ? 'bg-bg text-accent-ink ring-2 ring-accent' : 'bg-bg text-muted ring-1 ring-line')}>
                 {done ? <Icon name="check" size={16} strokeWidth={2.6} /> : i + 1}
               </span>
               <div className="min-w-0 pt-1 md:pt-0">
-                <p className={clsx('text-[15px] font-semibold leading-snug', !done && !next && 'text-muted')}>{t(`progress.m_${m.key}`)}</p>
-                <p className={clsx('mt-0.5 text-[12.5px]', next ? 'font-medium text-accent-ink' : 'text-muted')}>
+                <p className={clsx('text-[16px] font-semibold leading-snug', !done && !next && 'text-muted')}>{t(`progress.m_${m.key}`)}</p>
+                <p className={clsx('mt-0.5 text-[13px]', next ? 'font-medium text-accent-ink' : 'text-muted')}>
                   {done ? t('progress.reachedOn', { d: fmtDate(m.at, locale, { day: 'numeric', month: 'short' }) })
                     : m.key === 'profile' && m.progress != null ? t('progress.profilePct', { n: m.progress })
                     : next ? t('progress.nextStep') : t('progress.upcomingStep')}
@@ -79,17 +79,17 @@ export function Missions({ data }: { data: ProgressResp }) {
   const { t } = useI18n();
   return (
     <section aria-labelledby="missions-h">
-      <h2 id="missions-h" className="t-h2">{t('progress.missions')}</h2>
+      <h2 id="missions-h" className="t-h3">{t('progress.missions')}</h2>
       {data.missions.length === 0 ? (
-        <p className="mt-3 text-[14.5px] text-muted">{t('progress.missionsEmpty')}</p>
+        <p className="mt-3 text-[14px] text-muted">{t('progress.missionsEmpty')}</p>
       ) : (
         <ol className="mt-3 divide-y divide-line border-y border-line">
           {data.missions.map((m, i) => (
             <li key={m.key}>
               <Link to={m.link} className="group flex items-center gap-4 py-3.5">
-                <span className="w-6 shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-accent-ink tabular">{String(i + 1).padStart(2, '0')}</span>
+                <span className="w-6 shrink-0 text-[12px] tracking-[0.005em] text-accent-ink tabular">{String(i + 1).padStart(2, '0')}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold">{t(`progress.mi_${m.key}`, (m.meta as any) || {})}</span>
+                  <span className="block text-[16px] font-semibold">{t(`progress.mi_${m.key}`, (m.meta as any) || {})}</span>
                   <span className="block text-[13px] text-muted">{t(`progress.mi_${m.key}_d`, (m.meta as any) || {})}</span>
                 </span>
                 <Icon name="arrowRight" size={17} className="shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" />
@@ -107,7 +107,7 @@ export function Steps({ data }: { data: ProgressResp }) {
   const { t, locale } = useI18n();
   return (
     <section aria-labelledby="steps-h">
-      <h2 id="steps-h" className="t-h2">{t('progress.badges')}</h2>
+      <h2 id="steps-h" className="t-h3">{t('progress.badges')}</h2>
       <p className="mt-1 text-[13px] text-muted">{t('progress.badgesHint')}</p>
       <ul className="mt-4 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
         {data.badges.map((b) => {
@@ -137,7 +137,7 @@ function fmtMinutes(min: number, t: (k: string, v?: any) => string) {
 }
 const plr = (t: (k: string) => string, key: string, n: number) => t(`progress.${key}_${n === 1 ? '1' : 'n'}`);
 const Big = ({ n, className }: { n: React.ReactNode; className?: string }) => (
-  <p className={clsx('font-display text-[80px] font-bold leading-[0.85] tabular text-paprika md:text-[120px]', className)}>{n}</p>
+  <p className={clsx('font-display text-[80px] font-medium leading-[0.85] tabular text-paprika md:text-[120px]', className)}>{n}</p>
 );
 
 export function RecapStory() {
@@ -180,13 +180,13 @@ export function RecapStory() {
             <div className="flex flex-col gap-6 md:flex-row md:items-center">
               <div>
                 <p className="t-say">{t('progress.r_quiet')}</p>
-                <p className="mt-3 max-w-md text-[15px] text-muted">{searching ? t('progress.r_quietBody') : t('progress.r_quietBodyIdle')}</p>
+                <p className="mt-3 max-w-md text-[16px] text-muted">{searching ? t('progress.r_quietBody') : t('progress.r_quietBodyIdle')}</p>
               </div>
             </div>
           ) : (
             <div>
               <div>
-                <p className="text-[15px] text-muted">{t('progress.r_lead')}</p>
+                <p className="text-[16px] text-muted">{t('progress.r_lead')}</p>
                 <Big n={r.discovered} className="mt-3" />
                 <p className="mt-3 max-w-sm text-[20px] font-medium leading-snug">{plr(t, 'r_discovered', r.discovered)}</p>
               </div>
@@ -197,18 +197,18 @@ export function RecapStory() {
             /* 2 — the work done for you, in a hairline table. Sent applications are a fact, not a score: small type. */
             <dl className="grid border-y border-line sm:grid-cols-3">
               <div className="border-b border-line py-5 sm:border-b-0 sm:border-r sm:pr-6">
-                <dd className="font-display text-[56px] font-bold leading-none tabular">{r.prepared}</dd>
-                <dt className="mt-2 text-[15px]">{plr(t, 'r_prepared', r.prepared)}</dt>
+                <dd className="font-display text-[56px] font-medium leading-none tabular">{r.prepared}</dd>
+                <dt className="mt-2 text-[16px]">{plr(t, 'r_prepared', r.prepared)}</dt>
                 <p className="mt-1 text-[13px] text-muted">{t('progress.r_sentLine', { n: r.sentConfirmed + r.sentDeclared })}</p>
               </div>
               <div className="border-b border-line py-5 sm:border-b-0 sm:border-r sm:px-6">
-                <dd className="font-display text-[56px] font-bold leading-none tabular">{r.responses}</dd>
-                <dt className="mt-2 text-[15px]">{plr(t, 'r_responses', r.responses)}{r.interviews ? ` · ${r.interviews} ${plr(t, 'r_interviews', r.interviews)}` : ''}</dt>
+                <dd className="font-display text-[56px] font-medium leading-none tabular">{r.responses}</dd>
+                <dt className="mt-2 text-[16px]">{plr(t, 'r_responses', r.responses)}{r.interviews ? ` · ${r.interviews} ${plr(t, 'r_interviews', r.interviews)}` : ''}</dt>
               </div>
               <div className="py-5 sm:pl-6">
-                <dd className="font-display text-[56px] font-bold leading-none tabular">{fmtMinutes(r.timeSaved.minutes, t)}</dd>
-                <dt className="mt-2 text-[15px]">{t('progress.r_time')} <span className="ml-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{t('common.estimate')}</span></dt>
-                <p className="mt-1 text-[12.5px] leading-snug text-muted">{t('progress.r_timeEstimate', { a: r.timeSaved.formula.perDossier, b: r.timeSaved.formula.perSubmission, c: r.timeSaved.formula.perScreened })}</p>
+                <dd className="font-display text-[56px] font-medium leading-none tabular">{fmtMinutes(r.timeSaved.minutes, t)}</dd>
+                <dt className="mt-2 text-[16px]">{t('progress.r_time')} <span className="ml-1 text-[12px] tracking-[0.005em] text-muted">{t('common.estimate')}</span></dt>
+                <p className="mt-1 text-[13px] leading-snug text-muted">{t('progress.r_timeEstimate', { a: r.timeSaved.formula.perDossier, b: r.timeSaved.formula.perSubmission, c: r.timeSaved.formula.perScreened })}</p>
               </div>
             </dl>
           )}
@@ -218,12 +218,12 @@ export function RecapStory() {
             <div>
               <p className="eyebrow">{t('progress.r_sectors')}</p>
               {r.sectors.length ? (
-                <p className="mt-2 text-[19px] font-medium leading-snug">{r.sectors.map((s) => t(`progress.fam_${s}`)).join(' · ')}</p>
+                <p className="mt-2 text-[20px] font-medium leading-snug">{r.sectors.map((s) => t(`progress.fam_${s}`)).join(' · ')}</p>
               ) : <p className="mt-2 text-[14px] text-muted">{t('progress.r_noSectors')}</p>}
               <p className="eyebrow mt-7">{t('progress.r_next')}</p>
               <ul className="mt-2 space-y-2">
                 {r.next.map((n) => (
-                  <li key={n.key}><Link to={n.link} className="group inline-flex items-center gap-2 text-[15px] font-semibold"><Icon name="arrowRight" size={15} className="text-accent-ink transition group-hover:translate-x-0.5" />{t(`progress.n_${n.key}`)}</Link></li>
+                  <li key={n.key}><Link to={n.link} className="group inline-flex items-center gap-2 text-[16px] font-semibold"><Icon name="arrowRight" size={15} className="text-accent-ink transition group-hover:translate-x-0.5" />{t(`progress.n_${n.key}`)}</Link></li>
                 ))}
               </ul>
             </div>

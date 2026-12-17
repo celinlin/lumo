@@ -31,14 +31,14 @@ export function Menu({ label, items, trigger }: { label: string; items: MenuItem
   };
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} className="grid h-10 w-10 place-items-center rounded-full text-muted transition hover:bg-ink/5 hover:text-ink">
+      <button type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} className="grid h-10 w-10 place-items-center rounded-[4px] text-muted transition hover:bg-ink/5 hover:text-ink">
         {trigger ?? (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
         )}
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div ref={listRef} role="menu" onKeyDown={onKey} initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.14 }} className="absolute right-0 top-11 z-40 min-w-[220px] origin-top-right rounded-2xl border border-line/80 bg-surface p-1.5 shadow-lift">
+          <motion.div ref={listRef} role="menu" onKeyDown={onKey} initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.14 }} className="absolute right-0 top-11 z-40 min-w-[220px] origin-top-right rounded-[12px] border border-line/80 bg-surface p-1.5 ">
             {items.map((it) => (
               <button key={it.label} role="menuitem" type="button" onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick(); }} className={clsx('flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium outline-none transition hover:bg-ink/5 focus-visible:bg-ink/5', it.danger && 'text-coral-ink')}>
                 {it.icon && <Icon name={it.icon} size={16} />}

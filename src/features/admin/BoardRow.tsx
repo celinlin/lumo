@@ -55,14 +55,14 @@ export function BoardRow({ b, onChanged }: { b: Board; onChanged: () => void }) 
         className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left xl:grid-cols-[1.4fr_1fr_90px_110px_150px_200px] xl:gap-4"
       >
         <span role="cell" className="flex min-w-0 items-center gap-3">
-          <CompanyLogo name={b.company} size={32} className="!rounded-[9px]" url={b.logo} />
+          <CompanyLogo name={b.company} size={32} className="!rounded-[4px]" url={b.logo} />
           <span className="min-w-0">
             <span className="block truncate font-semibold">{b.company}</span>
             <span className="block truncate text-[12px] text-muted xl:hidden">{ATS_LABEL[b.ats] || b.ats} · {b.active} {t('admin.colOffers').toLowerCase()}</span>
           </span>
         </span>
-        <span role="cell" className="hidden truncate text-[13.5px] text-muted xl:block">{ATS_LABEL[b.ats] || b.ats} <span className="text-ink/40">· {b.token}</span></span>
-        <span role="cell" className="hidden text-right font-display text-[17px] font-bold tabular xl:block">{b.active}</span>
+        <span role="cell" className="hidden truncate text-[14px] text-muted xl:block">{ATS_LABEL[b.ats] || b.ats} <span className="text-ink/40">· {b.token}</span></span>
+        <span role="cell" className="hidden text-right font-display text-[17px] font-medium tabular xl:block">{b.active}</span>
         <span role="cell" className="hidden text-right text-[13px] tabular text-muted xl:block">
           {b.new24 ? <span className="font-semibold text-accent-ink">+{b.new24}</span> : '0'}{b.expired24 ? ` · −${b.expired24}` : ''}
         </span>
@@ -75,7 +75,7 @@ export function BoardRow({ b, onChanged }: { b: Board; onChanged: () => void }) 
       </button>
       {open && (
         <div className="grid gap-4 pb-4 md:grid-cols-[1fr_380px] md:pl-11">
-          <div className="space-y-2 text-[13.5px]">
+          <div className="space-y-2 text-[14px]">
             {b.lastError && <p className="text-accent-ink">{b.lastError}</p>}
             <p className="text-muted">{b.domain ? `${b.domain} · ` : ''}{b.durationMs != null ? `${(b.durationMs / 1000).toFixed(1)} s` : ''}{b.updated24 ? ` · ${b.updated24} ${t('admin.updated')}` : ''}</p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -85,10 +85,10 @@ export function BoardRow({ b, onChanged }: { b: Board; onChanged: () => void }) 
           </div>
           {canKey && (
             <div className="space-y-2">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted">{t('admin.credential')}</p>
+              <p className="text-[12px] font-semibold tracking-[0.005em] text-muted">{t('admin.credential')}</p>
               {b.credential ? (
                 <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[13.5px] font-semibold"><Icon name="lock" size={15} />{t('admin.credentialSet')}</span>
+                  <span className="flex items-center gap-2 text-[14px] font-semibold"><Icon name="lock" size={15} />{t('admin.credentialSet')}</span>
                   <Button size="sm" variant="ghost" loading={busy === 'key'} onClick={removeKey}>{t('admin.credentialRemove')}</Button>
                 </div>
               ) : (

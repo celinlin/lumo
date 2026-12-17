@@ -91,7 +91,7 @@ function EditableLine({ value, onSave, children, label }: { value: string; onSav
   );
 }
 
-const MARK: Record<LineState, string> = { same: 'bg-transparent', moved: 'bg-sky', changed: 'bg-accent', added: 'bg-butter' };
+const MARK: Record<LineState, string> = { same: 'bg-transparent', moved: 'bg-ink/40', changed: 'bg-accent', added: 'bg-success' };
 
 export function CvDiff({ before, after, compact, onSave, className }: { before: CvContent; after: CvContent; compact?: boolean; onSave?: (next: CvContent) => void; className?: string }) {
   const t = useT();
@@ -103,8 +103,8 @@ export function CvDiff({ before, after, compact, onSave, className }: { before: 
     if (compact && !changed) return;
     rows.push(
       <li key={key} className="py-2.5">
-        <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}{changed && <span className="ml-2 normal-case tracking-normal text-accent-ink">{t('apply.diffChanged')}</span>}</p>
-        <div className="mt-1 text-[13.5px] leading-relaxed">
+        <p className="text-[12px] font-semibold tracking-[0.005em] text-muted">{label}{changed && <span className="ml-2 normal-case tracking-normal text-accent-ink">{t('apply.diffChanged')}</span>}</p>
+        <div className="mt-1 text-[14px] leading-relaxed">
           <EditableLine value={a} onSave={save} label={label}>{changed ? <Diff before={b} after={a} /> : a || <span className="text-muted">—</span>}</EditableLine>
         </div>
       </li>,
@@ -120,7 +120,7 @@ export function CvDiff({ before, after, compact, onSave, className }: { before: 
   after.experiences.forEach((e, ei) => {
     const b = before.experiences.find((x) => x.id === e.id);
     if (e.hidden) {
-      if (!b?.hidden) rows.push(<li key={`h${e.id}`} className="py-2.5 text-[13px] text-muted"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-clay" aria-hidden />{t('apply.diffHidden', { what: `${e.title} · ${e.company}` })}</li>);
+      if (!b?.hidden) rows.push(<li key={`h${e.id}`} className="py-2.5 text-[13px] text-muted"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-ink/30" aria-hidden />{t('apply.diffHidden', { what: `${e.title} · ${e.company}` })}</li>);
       return;
     }
     const lines = bulletLines(b?.bullets || [], e.bullets);
@@ -135,13 +135,13 @@ export function CvDiff({ before, after, compact, onSave, className }: { before: 
             {shown.map((l) => {
               const idx = Number(l.key.slice(1));
               return (
-                <li key={l.key} className={clsx('flex gap-2 text-[13.5px] leading-relaxed', l.state === 'same' && 'text-ink/70')}>
+                <li key={l.key} className={clsx('flex gap-2 text-[14px] leading-relaxed', l.state === 'same' && 'text-ink/70')}>
                   <span className={clsx('mt-[7px] h-2 w-2 shrink-0 rounded-full', MARK[l.state], l.state === 'same' && 'ring-1 ring-ink/20')} aria-hidden />
                   <span className="sr-only">{t(`apply.diffState_${l.state}`)}</span>
                   <span className="min-w-0 flex-1">
                     <EditableLine value={l.after} label={t('apply.diffBullet')} onSave={onSave && ((v) => { const n = clone(); n.experiences[ei].bullets[idx] = v; onSave(n); })}>
                       {l.state === 'changed' && l.before ? <Diff before={l.before} after={l.after} /> : l.after}
-                      {l.state === 'moved' && <span className="ml-1.5 text-[11.5px] font-semibold text-muted">{t('apply.diffMoved')}</span>}
+                      {l.state === 'moved' && <span className="ml-1.5 text-[12px] font-semibold text-muted">{t('apply.diffMoved')}</span>}
                     </EditableLine>
                   </span>
                 </li>
@@ -155,18 +155,18 @@ export function CvDiff({ before, after, compact, onSave, className }: { before: 
 
   if (before.skills.join('|') !== after.skills.join('|')) {
     const front = after.skills.slice(0, Math.max(1, after.skills.findIndex((s, i) => s !== before.skills[i]) + 3)).slice(0, 5);
-    rows.push(<li key="skills" className="py-2.5 text-[13.5px]"><p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-muted">{t('apply.diffSkills')}</p><p className="mt-1">{t('apply.diffSkillsFront', { list: front.join(', ') })}</p></li>);
+    rows.push(<li key="skills" className="py-2.5 text-[14px]"><p className="text-[12px] font-semibold tracking-[0.005em] text-muted">{t('apply.diffSkills')}</p><p className="mt-1">{t('apply.diffSkillsFront', { list: front.join(', ') })}</p></li>);
   }
 
-  if (!rows.length) return <p className={clsx('py-3 text-[13.5px] text-muted', className)}>{t('apply.noChanges')}</p>;
+  if (!rows.length) return <p className={clsx('py-3 text-[14px] text-muted', className)}>{t('apply.noChanges')}</p>;
   return (
     <div className={className}>
       <ul className="divide-y divide-line/60">{rows}</ul>
       {!compact && (
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" />{t('apply.diffState_changed')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky" />{t('apply.diffState_moved')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-butter" />{t('apply.diffState_added')}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ink/40" />{t('apply.diffState_moved')}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />{t('apply.diffState_added')}</span>
           {onSave && <span>{t('apply.diffEditHint')}</span>}
         </p>
       )}

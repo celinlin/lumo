@@ -13,16 +13,16 @@ export function OptionCard({ on, onClick, title, sub, compact }: { on: boolean; 
       aria-pressed={on}
       onClick={onClick}
       className={clsx(
-        'group flex w-full items-center gap-3 rounded-[14px] border-[1.5px] text-left transition-[background-color,border-color,color,transform] duration-120 active:translate-y-px',
+        'group flex w-full items-center gap-3 rounded-[12px] border text-left transition-[background-color,border-color,color,transform] duration-120 active:translate-y-px',
         compact ? 'min-h-[52px] px-3.5 py-2.5' : 'min-h-[64px] px-4 py-3',
         on ? 'border-ink bg-ink text-bg' : 'border-ink/15 bg-surface hover:border-ink/45',
       )}
     >
       <span className="min-w-0 flex-1">
-        <span className={clsx('block font-semibold leading-snug', compact ? 'text-[15px]' : 'text-[16px]')}>{title}</span>
-        {sub && <span className={clsx('mt-0.5 block text-[13.5px] leading-snug', on ? 'text-bg/75' : 'text-muted')}>{sub}</span>}
+        <span className={clsx('block font-semibold leading-snug', compact ? 'text-[16px]' : 'text-[16px]')}>{title}</span>
+        {sub && <span className={clsx('mt-0.5 block text-[14px] leading-snug', on ? 'text-bg/75' : 'text-muted')}>{sub}</span>}
       </span>
-      <span aria-hidden className={clsx('grid h-6 w-6 shrink-0 place-items-center rounded-[7px] border-[1.5px] transition-colors', on ? 'border-butter bg-butter text-butter-ink' : 'border-ink/25')}>
+      <span aria-hidden className={clsx('grid h-6 w-6 shrink-0 place-items-center rounded-[4px] border transition-colors', on ? 'border-butter bg-butter text-butter-ink' : 'border-ink/25')}>
         {on && <Icon name="check" size={14} strokeWidth={2.8} />}
       </span>
     </button>
@@ -56,7 +56,7 @@ export function AddOwn({ label, placeholder, addLabel, onAdd }: { label: string;
           onChange={(e) => setV(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
         />
-        <button type="button" onClick={add} disabled={!v.trim()} className="h-12 shrink-0 rounded-[12px] border-[1.5px] border-ink px-4 text-[14px] font-semibold disabled:opacity-40">{addLabel}</button>
+        <button type="button" onClick={add} disabled={!v.trim()} className="h-12 shrink-0 rounded-[4px] border border-ink px-4 text-[14px] font-semibold disabled:opacity-40">{addLabel}</button>
       </div>
     </div>
   );

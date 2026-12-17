@@ -39,12 +39,12 @@ export function HtmlPage({ html, zoom = 1, onMeasure, className, label }: { html
   return (
     <div ref={wrap} className={clsx('w-full', zoom > 1 && 'overflow-x-auto')} role="img" aria-label={label}>
       <div className="relative mx-auto" style={{ width: A4_W * scale, height: h * scale }}>
-        <div className="absolute left-0 top-0 origin-top-left overflow-hidden rounded-[3px] bg-white shadow-[0_30px_80px_-30px_rgba(25,29,36,.35)] ring-1 ring-black/5" style={{ width: A4_W, height: h, transform: `scale(${scale})` }}>
+        <div className="absolute left-0 top-0 origin-top-left overflow-hidden rounded-[3px] bg-white ring-1 ring-black/5" style={{ width: A4_W, height: h, transform: `scale(${scale})` }}>
           <div ref={host} />
           {/* page break guides */}
           {Array.from({ length: pages - 1 }).map((_, i) => (
-            <div key={i} aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-coral" style={{ top: A4_H * (i + 1) }}>
-              <span className="absolute right-2 top-1 rounded bg-coral px-1.5 py-0.5 text-[11px] font-bold text-coral-ink">{i + 2}</span>
+            <div key={i} aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-warning" style={{ top: A4_H * (i + 1) }}>
+              <span className="absolute right-2 top-1 rounded bg-ink px-1.5 py-0.5 text-[12px] font-medium text-bg">{i + 2}</span>
             </div>
           ))}
         </div>

@@ -25,7 +25,7 @@ export function DropLoading() {
   return (
     <div role="status" aria-live="polite" className="flex h-full flex-col items-center justify-center px-6 text-center" style={{ opacity: visible ? 1 : 0, transition: 'opacity 180ms' }}>
       <Mascot pose="explore" size={150} />
-      <motion.p key={step} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }} className="mt-5 max-w-xs text-[19px] font-medium leading-snug">
+      <motion.p key={step} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }} className="mt-5 max-w-xs text-[20px] font-medium leading-snug">
         {lines[step]}
       </motion.p>
       <ol aria-hidden className="mt-5 flex gap-1.5">
@@ -41,7 +41,7 @@ function Shell({ pose, title, body, children }: { pose: 'rest' | 'blocked' | 'wa
     <div className="flex h-full flex-col items-center justify-center px-5 py-8 text-center">
       <Mascot pose={pose} size={140} />
       <h2 className="mt-4 max-w-sm font-sans text-[22px] font-medium normal-case leading-snug tracking-[-0.01em] sm:text-[24px]">{title}</h2>
-      {body && <div className="mt-2 max-w-sm text-[14.5px] leading-relaxed text-muted">{body}</div>}
+      {body && <div className="mt-2 max-w-sm text-[14px] leading-relaxed text-muted">{body}</div>}
       {children && <div className="mt-6 flex w-full max-w-xs flex-col gap-2.5">{children}</div>}
     </div>
   );
@@ -58,7 +58,7 @@ export function DropEnd({ progress, onFavorites, onList, onWatch }: { progress: 
   return (
     <Shell pose="rest" title={t('discover.endTitle')} body={<>
       <p>{t('discover.endBody')}</p>
-      {parts.length > 0 && <p className="mt-3 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink/70">{parts.join(' · ')}</p>}
+      {parts.length > 0 && <p className="mt-3 text-[12px] tracking-[0.005em] text-ink/70">{parts.join(' · ')}</p>}
       {progress.liked > 0 && <Link to="/app/apply" className="link mt-3 inline-block text-[14px]">{t('discover.endSeeDossiers')}</Link>}
     </>}>
       <Button variant={progress.saved ? 'primary' : 'secondary'} onClick={onFavorites} icon={<Icon name="bookmark" size={17} />}>{t('discover.endFavorites')}</Button>

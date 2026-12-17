@@ -65,7 +65,7 @@ export function Tracker({ items, onChanged }: { items: Row[]; onChanged: () => v
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Segmented size="sm" label={t('apply.trackerView')} value={view} onChange={setV} options={[{ value: 'list', label: t('apply.viewList') }, { value: 'board', label: t('apply.viewBoard') }]} />
-        <button onClick={() => setFilterOpen((o) => !o)} aria-expanded={filterOpen} className={clsx('chip !py-1.5 text-[12.5px]', (qtext || status) && '!border-ink')}>
+        <button onClick={() => setFilterOpen((o) => !o)} aria-expanded={filterOpen} className={clsx('chip !py-1.5 text-[13px]', (qtext || status) && '!border-ink')}>
           <Icon name="filter" size={14} />{t('apply.filter')}{qtext || status ? ' ·' : ''}
         </button>
       </div>
@@ -92,8 +92,8 @@ export function Tracker({ items, onChanged }: { items: Row[]; onChanged: () => v
               <Link to={`/app/apply/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <CompanyLogo name={cleanCompany(a.job.company.name)} url={a.job.company.logoUrl} size={36} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] font-semibold">{a.job.title}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{cleanCompany(a.job.company.name)} · {fmtDate(a.submittedAt || a.updatedAt, locale, { day: 'numeric', month: 'short' })}</span>
+                  <span className="block truncate text-[14px] font-semibold">{a.job.title}</span>
+                  <span className="block truncate text-[13px] text-muted">{cleanCompany(a.job.company.name)} · {fmtDate(a.submittedAt || a.updatedAt, locale, { day: 'numeric', month: 'short' })}</span>
                 </span>
                 <StatusLabel status={a.status} className="hidden sm:inline-flex" />
               </Link>
@@ -110,23 +110,23 @@ export function Tracker({ items, onChanged }: { items: Row[]; onChanged: () => v
             {COLUMNS.map((col) => {
               const list = shown.filter((a) => col.statuses.includes(a.status));
               return (
-                <section key={col.key} aria-label={t(`apply.${col.key}`)} className="rounded-[18px] bg-raised/60 p-2.5">
-                  <h3 className="mb-2 flex items-baseline justify-between px-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-muted">
+                <section key={col.key} aria-label={t(`apply.${col.key}`)} className="rounded-[12px] bg-raised/60 p-2.5">
+                  <h3 className="mb-2 flex items-baseline justify-between px-1.5 text-[12px] font-semibold tracking-[0.005em] text-muted">
                     {t(`apply.${col.key}`)}<span className="tabular">{list.length}</span>
                   </h3>
                   <ul className="space-y-2">
                     {list.map((a) => (
-                      <li key={a.id} className="rounded-[14px] bg-surface p-3 shadow-card">
+                      <li key={a.id} className="rounded-[12px] bg-surface p-3 shadow-card">
                         <div className="flex items-start gap-2">
                           <Link to={`/app/apply/${a.id}`} className="min-w-0 flex-1">
-                            <span className="block truncate text-[13.5px] font-semibold">{a.job.title}</span>
+                            <span className="block truncate text-[14px] font-semibold">{a.job.title}</span>
                             <span className="block truncate text-[12px] text-muted">{cleanCompany(a.job.company.name)}</span>
                           </Link>
                           <Menu label={t('apply.updateStatus')} items={menuFor(a)} />
                         </div>
                         <div className="mt-2 flex items-center justify-between gap-2">
-                          <StatusLabel status={a.status} className="!text-[11.5px]" />
-                          {a.interviewId && <Link to={`/app/interviews/${a.interviewId}`} className="text-[11.5px] font-semibold text-accent-ink hover:underline">{t('apply.prepare')}</Link>}
+                          <StatusLabel status={a.status} className="!text-[12px]" />
+                          {a.interviewId && <Link to={`/app/interviews/${a.interviewId}`} className="text-[12px] font-semibold text-accent-ink hover:underline">{t('apply.prepare')}</Link>}
                         </div>
                       </li>
                     ))}

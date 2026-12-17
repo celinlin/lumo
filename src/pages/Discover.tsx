@@ -43,9 +43,9 @@ function KeyAction({ label, icon, onClick, tone = 'quiet', disabled, shortcut, t
       className={clsx(
         'inline-flex shrink-0 select-none items-center justify-center gap-2 font-semibold transition-[transform,box-shadow,background-color,color] duration-120',
         'disabled:cursor-not-allowed disabled:opacity-35 disabled:!translate-y-0 disabled:!shadow-none',
-        tone === 'quiet' && 'h-11 w-11 rounded-[12px] text-muted hover:bg-ink/[0.06] hover:text-ink',
-        (tone === 'pass' || tone === 'save') && 'h-14 w-14 rounded-[16px] border-[1.5px] border-ink bg-surface text-ink shadow-[0_3px_0_0_rgb(var(--ink))] hover:bg-raised/60 active:translate-y-[2px] active:shadow-[0_1px_0_0_rgb(var(--ink))]',
-        tone === 'like' && 'h-14 min-w-14 flex-1 rounded-[16px] bg-accent px-4 text-[16px] text-on-accent shadow-[0_3px_0_0_rgb(var(--accent-edge))] hover:brightness-[1.06] active:translate-y-[2px] active:shadow-[0_1px_0_0_rgb(var(--accent-edge))]',
+        tone === 'quiet' && 'h-11 w-11 rounded-[4px] text-muted hover:bg-ink/[0.06] hover:text-ink',
+        (tone === 'pass' || tone === 'save') && 'h-14 w-14 rounded-[4px] border border-ink bg-surface text-ink hover:bg-raised/60 active:translate-y-[2px] ',
+        tone === 'like' && 'h-14 min-w-14 flex-1 rounded-[4px] bg-accent px-4 text-[16px] text-on-accent hover:brightness-[1.06] active:translate-y-[2px] ',
         className,
       )}
     >
@@ -71,7 +71,7 @@ function DropMeter({ items, current, label }: { items: DropItem[]; current: stri
           />
         ))}
       </div>
-      <span className="shrink-0 font-mono text-[12px] tabular text-muted" aria-hidden>{seen}/{items.length}</span>
+      <span className="shrink-0 text-[12px] tabular text-muted" aria-hidden>{seen}/{items.length}</span>
     </div>
   );
 }
@@ -323,7 +323,7 @@ export default function Discover() {
   const chips = counts && (counts.toReview > 0 || counts.actionRequired > 0) ? (
     <div className="flex flex-wrap gap-2">
       {counts.toReview > 0 && <Link to="/app/apply" className="chip !min-h-[44px] !border-ink !bg-ink !text-bg"><Icon name="apply" size={15} />{counts.toReview === 1 ? t('discover.readyOne') : t('discover.ready', { n: counts.toReview })}</Link>}
-      {counts.actionRequired > 0 && <Link to="/app/lumo" className="chip !min-h-[44px] !border-accent !text-accent-ink"><span className="h-1.5 w-1.5 rounded-[2px] bg-accent" aria-hidden />{t('discover.needsYou')}</Link>}
+      {counts.actionRequired > 0 && <Link to="/app/lumo" className="chip !min-h-[44px] !border-accent !text-accent-ink"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />{t('discover.needsYou')}</Link>}
     </div>
   ) : null;
 
@@ -348,22 +348,22 @@ export default function Discover() {
 
         <AnimatePresence>
           {whyNot && (
-            <motion.div key="why" initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-2 bottom-2 z-30 flex items-center gap-1 rounded-[14px] bg-ink py-1.5 pl-3 pr-1 text-bg shadow-lift" role="group" aria-label={t('discover.whyNot')}>
-              <p className="shrink-0 text-[12.5px] font-semibold text-bg/80">{t('discover.whyNotShort')}</p>
+            <motion.div key="why" initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-2 bottom-2 z-30 flex items-center gap-1 rounded-[12px] bg-ink py-1.5 pl-3 pr-1 text-bg " role="group" aria-label={t('discover.whyNot')}>
+              <p className="shrink-0 text-[13px] font-semibold text-bg/80">{t('discover.whyNotShort')}</p>
               <div className="scrollbar-none flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1.5">
-                {REASONS.map((r) => <button key={r} onClick={() => sendReason(whyNot, r)} className="min-h-[40px] shrink-0 rounded-[10px] border-[1.5px] border-bg/20 px-3 text-[13px] font-semibold hover:bg-bg/10">{t(`discover.reason_${r}`)}</button>)}
+                {REASONS.map((r) => <button key={r} onClick={() => sendReason(whyNot, r)} className="min-h-[40px] shrink-0 rounded-[4px] border border-bg/20 px-3 text-[13px] font-semibold hover:bg-bg/10">{t(`discover.reason_${r}`)}</button>)}
               </div>
-              <button onClick={() => setWhyNot(null)} aria-label={t('common.close')} className="grid h-11 w-10 shrink-0 place-items-center rounded-[10px] hover:bg-bg/10"><Icon name="x" size={15} /></button>
+              <button onClick={() => setWhyNot(null)} aria-label={t('common.close')} className="grid h-11 w-10 shrink-0 place-items-center rounded-[4px] hover:bg-bg/10"><Icon name="x" size={15} /></button>
             </motion.div>
           )}
           {moment && (
-            <motion.div key="moment" role="status" initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-2 bottom-2 z-30 flex items-center gap-3 rounded-[16px] bg-ink py-3 pl-3 pr-2 text-bg shadow-lift">
-              <span aria-hidden className="h-9 w-1 shrink-0 rounded-full bg-paprika" />
+            <motion.div key="moment" role="status" initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-2 bottom-2 z-30 flex items-center gap-3 rounded-[12px] bg-ink py-3 pl-3 pr-2 text-bg ">
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-vermillon" />
               <div className="min-w-0 flex-1">
-                <p className="text-[14.5px] font-semibold leading-snug">{t('discover.likeMoment', { company: moment.company })}</p>
+                <p className="text-[14px] font-semibold leading-snug">{t('discover.likeMoment', { company: moment.company })}</p>
                 <p className="text-[13px] leading-snug text-bg/75">{t('discover.likeMomentHint')}</p>
               </div>
-              <button onClick={() => { const id = moment.appId; setMoment(null); navigate(id ? `/app/apply/${id}` : '/app/apply'); }} className="h-11 shrink-0 rounded-[10px] px-3 text-[14px] font-semibold text-butter hover:bg-bg/10">{t('discover.see')}</button>
+              <button onClick={() => { const id = moment.appId; setMoment(null); navigate(id ? `/app/apply/${id}` : '/app/apply'); }} className="h-11 shrink-0 rounded-[4px] px-3 text-[14px] font-semibold text-butter hover:bg-bg/10">{t('discover.see')}</button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -378,12 +378,12 @@ export default function Discover() {
             <KeyAction label={t('discover.likeLong')} text={t('discover.like')} icon="file" tone="like" onClick={() => act('like')} shortcut="ArrowRight" disabled={!top} />
             <KeyAction label={t('discover.info')} icon="info" onClick={() => top && openDetail(top)} shortcut="Enter" disabled={!top} />
           </div>
-          <p className="mt-2 text-center text-[12.5px] text-muted">{t('discover.noSendHint')}</p>
+          <p className="mt-2 text-center text-[13px] text-muted">{t('discover.noSendHint')}</p>
         </div>
       )}
       {finished && history.length > 0 && (
         <div className="mx-auto mt-3 flex max-w-[440px] justify-center">
-          <button onClick={undo} className="inline-flex h-11 items-center gap-1.5 rounded-[12px] px-3 text-[13.5px] font-semibold text-muted hover:bg-ink/[0.06] hover:text-ink"><Icon name="undo" size={16} />{t('discover.undoLast')}</button>
+          <button onClick={undo} className="inline-flex h-11 items-center gap-1.5 rounded-[4px] px-3 text-[14px] font-semibold text-muted hover:bg-ink/[0.06] hover:text-ink"><Icon name="undo" size={16} />{t('discover.undoLast')}</button>
         </div>
       )}
     </>
@@ -408,7 +408,7 @@ export default function Discover() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 md:pt-8 lg:px-10">
       {!online && (
-        <p role="status" className="mb-3 flex items-center gap-2 border-l-[3px] border-cherry py-1.5 pl-3 text-[13.5px] font-medium text-danger">
+        <p role="status" className="mb-3 flex items-center gap-2 border-l-[3px] border-cherry py-1.5 pl-3 text-[14px] font-medium text-danger">
           <Icon name="info" size={15} />{t('discover.offline')}
         </p>
       )}
@@ -421,11 +421,11 @@ export default function Discover() {
             {!deckHasMascot && <Mascot pose={pose} size={52} aura={false} className="-ml-1 shrink-0" />}
             <div className="min-w-0 flex-1">
               <p className="eyebrow truncate">{datelineShort}</p>
-              <h1 id="drop-title" className="mt-0.5 font-sans text-[19px] font-medium normal-case leading-tight tracking-[-0.01em]">{headline}</h1>
+              <h1 id="drop-title" className="mt-0.5 font-sans text-[20px] font-medium normal-case leading-tight tracking-[-0.01em]">{headline}</h1>
             </div>
             <div className="-mr-2 flex shrink-0 items-center">
-              <button onClick={() => setSearch({ open: true, q: '' })} aria-label={t('discover.search')} title={t('discover.search')} className="grid h-11 w-11 place-items-center rounded-[12px] hover:bg-ink/[0.06]"><Icon name="search" size={19} /></button>
-              <button onClick={() => setWatchOpen(true)} aria-label={t('discover.watchLink')} title={t('discover.watchLink')} className="grid h-11 w-11 place-items-center rounded-[12px] hover:bg-ink/[0.06]"><Icon name="eye" size={19} /></button>
+              <button onClick={() => setSearch({ open: true, q: '' })} aria-label={t('discover.search')} title={t('discover.search')} className="grid h-11 w-11 place-items-center rounded-[4px] hover:bg-ink/[0.06]"><Icon name="search" size={19} /></button>
+              <button onClick={() => setWatchOpen(true)} aria-label={t('discover.watchLink')} title={t('discover.watchLink')} className="grid h-11 w-11 place-items-center rounded-[4px] hover:bg-ink/[0.06]"><Icon name="eye" size={19} /></button>
             </div>
           </div>
 
@@ -433,10 +433,10 @@ export default function Discover() {
           <div className="hidden lg:block">
             {!deckHasMascot && <Mascot pose={pose} size={132} className="-ml-3" />}
             <p className={clsx('eyebrow', deckHasMascot ? 'mt-2' : 'mt-5')}>{dateline}</p>
-            {name && <p className="mt-3 text-[15px] font-semibold text-muted">{t('discover.hello', { name })}</p>}
+            {name && <p className="mt-3 text-[16px] font-semibold text-muted">{t('discover.hello', { name })}</p>}
             <p aria-hidden className="t-say mt-1 max-w-[16ch] !text-[40px]">{headline}</p>
-            {criteria && <p className="mt-4 text-[14.5px] text-ink/80">{criteria}</p>}
-            {ready && !empty && !finished && <p className="mt-2 max-w-sm text-[14.5px] leading-relaxed text-muted">{t('discover.lumoHint')}</p>}
+            {criteria && <p className="mt-4 text-[14px] text-ink/80">{criteria}</p>}
+            {ready && !empty && !finished && <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-muted">{t('discover.lumoHint')}</p>}
           </div>
 
           {ready && !empty && (
@@ -455,7 +455,7 @@ export default function Discover() {
               <button type="submit" className="min-h-[44px] px-1 text-[14px] font-semibold text-accent-ink hover:underline">{t('discover.search')}</button>
             </form>
             <div className="mt-6">{toolLinks}</div>
-            {view === 'cards' && ready && !empty && !finished && <p className="mt-6 max-w-sm font-mono text-[11px] uppercase leading-relaxed tracking-[0.08em] text-muted">{t('discover.keyboardHint')}</p>}
+            {view === 'cards' && ready && !empty && !finished && <p className="mt-6 max-w-sm text-[12px] leading-relaxed tracking-[0.005em] text-muted">{t('discover.keyboardHint')}</p>}
           </div>
         </section>
 

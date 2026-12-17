@@ -95,10 +95,10 @@ export default function Apply() {
       <header className="mb-8 grid items-end gap-6 lg:grid-cols-[1fr_auto]">
         <div>
           <p className="eyebrow mb-3">{t('apply.eyebrow')}</p>
-          <h1 className="font-display text-[38px] font-extrabold leading-[0.98] tracking-[-0.005em] sm:text-[52px]">
+          <h1 className="font-display text-[38px] font-medium leading-[0.98] tracking-[-0.005em] sm:text-[52px]">
             {readyN ? t('apply.titleA') : t('apply.titleEmptyA')} <span className="font-serif font-medium italic text-accent-ink">{readyN ? t('apply.titleB') : t('apply.titleEmptyB')}</span>
           </h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{readyN ? t('apply.intro') : t('apply.introEmpty')}</p>
+          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-muted">{readyN ? t('apply.intro') : t('apply.introEmpty')}</p>
         </div>
         {data && !nothing && (
           <MascotSays pose={readyN ? 'wait' : g.preparing.length ? 'write' : g.blocked.length ? 'blocked' : 'idle'} size={84} className="lg:justify-end">
@@ -112,10 +112,10 @@ export default function Apply() {
       ) : loading && !data ? (
         <div className="space-y-5">{[0, 1, 2].map((i) => <div key={i} className="flex gap-4"><Skeleton className="h-[90px] w-[64px] !rounded-[3px]" /><div className="flex-1 space-y-2 pt-2"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-6 w-2/3" /><Skeleton className="h-3 w-1/2" /></div></div>)}</div>
       ) : nothing ? (
-        <div className="flex flex-col items-center py-10 text-center">
+        <div className="flex flex-col items-start py-10 text-left">
           <Mascot pose="rest" size={180} />
-          <h2 className="mt-4 font-display text-[26px] font-extrabold tracking-tight">{t('apply.emptyTitle')}</h2>
-          <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-muted">{t('apply.emptyBody')}</p>
+          <h2 className="t-h3 mt-4">{t('apply.emptyTitle')}</h2>
+          <p className="mt-2 max-w-sm text-[16px] leading-relaxed text-muted">{t('apply.emptyBody')}</p>
           <Button className="mt-6" onClick={() => nav('/app/discover')} icon={<Icon name="discover" size={18} />}>{t('apply.emptyCta')}</Button>
         </div>
       ) : (
@@ -124,15 +124,15 @@ export default function Apply() {
           <div className="min-w-0 space-y-12">
             <section aria-labelledby="sec-ready">
               <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-2">
-                <h2 id="sec-ready" className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.sectionReady')} <span className="font-sans text-[15px] font-semibold tabular text-muted">{readyN}</span></h2>
+                <h2 id="sec-ready" className="font-display text-[20px] font-medium tracking-tight">{t('apply.sectionReady')} <span className="font-sans text-[16px] font-semibold tabular text-muted">{readyN}</span></h2>
                 {complete.length > 0 && (
-                  <button className="text-[13.5px] font-semibold text-accent-ink hover:underline" onClick={() => (allSelected ? setSelected(new Set()) : setSelected(new Set(complete.map((a) => a.id))))}>
+                  <button className="text-[14px] font-semibold text-accent-ink hover:underline" onClick={() => (allSelected ? setSelected(new Set()) : setSelected(new Set(complete.map((a) => a.id))))}>
                     {allSelected ? t('apply.deselectAll') : t('apply.selectAllComplete')}
                   </button>
                 )}
               </div>
               {readyN === 0 ? (
-                <p className="py-6 text-[14.5px] text-muted">{g.preparing.length ? t('apply.readyNoneYet') : t('apply.readyNone')}</p>
+                <p className="py-6 text-[14px] text-muted">{g.preparing.length ? t('apply.readyNoneYet') : t('apply.readyNone')}</p>
               ) : (
                 <ul className="divide-y divide-line/70">
                   <AnimatePresence initial={false}>
@@ -158,7 +158,7 @@ export default function Apply() {
                 </ul>
               )}
               {g.snoozed.length > 0 && (
-                <details className="mt-3 text-[13.5px]">
+                <details className="mt-3 text-[14px]">
                   <summary className="cursor-pointer font-semibold text-muted">{t('apply.snoozedN', { n: g.snoozed.length })}</summary>
                   <ul className="mt-2 divide-y divide-line/70">
                     {g.snoozed.map((a) => (
@@ -173,22 +173,22 @@ export default function Apply() {
             </section>
 
             {g.blocked.length > 0 && (
-              <section aria-labelledby="sec-blocked" className="rounded-[22px] bg-accent-tint/70 p-5 sm:p-6">
+              <section aria-labelledby="sec-blocked" className="rounded-[12px] bg-accent-tint/70 p-5 sm:p-6">
                 <div className="flex items-start gap-3">
                   <Mascot pose="blocked" size={64} className="-mt-2 shrink-0" />
                   <div>
-                    <h2 id="sec-blocked" className="font-display text-[20px] font-extrabold tracking-tight">{t('apply.sectionBlocked')}</h2>
-                    <p className="text-[13.5px] text-ink/75">{t('apply.sectionBlockedIntro')}</p>
+                    <h2 id="sec-blocked" className="font-display text-[20px] font-medium tracking-tight">{t('apply.sectionBlocked')}</h2>
+                    <p className="text-[14px] text-ink/75">{t('apply.sectionBlockedIntro')}</p>
                   </div>
                 </div>
                 <ul className="mt-4 space-y-2.5">
                   {g.blocked.map((a) => (
-                    <li key={a.id} className="rounded-[16px] bg-surface p-4 shadow-card">
+                    <li key={a.id} className="rounded-[12px] bg-surface p-4 shadow-card">
                       <div className="flex items-start gap-3">
                         <CompanyLogo name={cleanCompany(a.job.company.name)} url={a.job.company.logoUrl} size={36} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[14.5px] font-semibold">{cleanCompany(a.job.company.name)} · {a.job.title}</p>
-                          <p className="mt-1 text-[13.5px] leading-relaxed text-ink/80">{a.missing.length ? t('apply.missingLine', { what: a.missing.map((m) => needText(t, m)).join(', ') }) : a.nextStep || t('apply.blockedGeneric')}</p>
+                          <p className="truncate text-[14px] font-semibold">{cleanCompany(a.job.company.name)} · {a.job.title}</p>
+                          <p className="mt-1 text-[14px] leading-relaxed text-ink/80">{a.missing.length ? t('apply.missingLine', { what: a.missing.map((m) => needText(t, m)).join(', ') }) : a.nextStep || t('apply.blockedGeneric')}</p>
                         </div>
                       </div>
                       <div className="mt-3 flex justify-end">
@@ -205,7 +205,7 @@ export default function Apply() {
           <div className="min-w-0 space-y-12">
             {(g.preparing.length > 0 || g.sending.length > 0) && (
               <section aria-labelledby="sec-work">
-                <h2 id="sec-work" className="mb-1 border-b border-line pb-2 font-display text-[18px] font-extrabold tracking-tight">{t('apply.sectionWork')}</h2>
+                <h2 id="sec-work" className="mb-1 border-b border-line pb-2 font-display text-[18px] font-medium tracking-tight">{t('apply.sectionWork')}</h2>
                 <ul className="divide-y divide-line/70">
                   {[...g.sending, ...g.preparing].map((a) => (
                     <li key={a.id}>
@@ -213,7 +213,7 @@ export default function Apply() {
                         <Mascot pose={a.status === 'preparing' ? 'write' : 'send'} size={40} className="shrink-0" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-semibold">{cleanCompany(a.job.company.name)} · {a.job.title}</span>
-                          <span className="block text-[12.5px] text-muted">{a.status === 'preparing' ? t('apply.workPreparing') : t('apply.workSending')} · {relTime(a.updatedAt, locale)}</span>
+                          <span className="block text-[13px] text-muted">{a.status === 'preparing' ? t('apply.workPreparing') : t('apply.workSending')} · {relTime(a.updatedAt, locale)}</span>
                         </span>
                       </Link>
                     </li>
@@ -223,7 +223,7 @@ export default function Apply() {
             )}
 
             <section aria-labelledby="sec-sent">
-              <h2 id="sec-sent" className="mb-3 border-b border-line pb-2 font-display text-[18px] font-extrabold tracking-tight">{t('apply.sectionSent')} <span className="font-sans text-[14px] font-semibold tabular text-muted">{g.tracked.length}</span></h2>
+              <h2 id="sec-sent" className="mb-3 border-b border-line pb-2 font-display text-[18px] font-medium tracking-tight">{t('apply.sectionSent')} <span className="font-sans text-[14px] font-semibold tabular text-muted">{g.tracked.length}</span></h2>
               <Tracker items={g.tracked} onChanged={() => { reload(true); refreshMe(); }} />
             </section>
           </div>
@@ -234,8 +234,8 @@ export default function Apply() {
       <AnimatePresence>
         {readyN > 0 && (
           <motion.div initial={reduce ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="sticky bottom-[calc(84px+env(safe-area-inset-bottom))] z-30 mt-8 md:bottom-6">
-            <div className="mx-auto flex max-w-xl items-center gap-3 rounded-full bg-ink p-2 text-bg shadow-lift sm:pl-5">
-              <span className="hidden min-w-0 flex-1 truncate text-[13.5px] font-medium opacity-80 sm:block">
+            <div className="mx-auto flex max-w-xl items-center gap-3 rounded-[4px] bg-ink p-2 text-bg sm:pl-5">
+              <span className="hidden min-w-0 flex-1 truncate text-[14px] font-medium opacity-80 sm:block">
                 {n ? plural(t, n, 'apply.selectedOne', 'apply.selectedMany') : complete.length ? t('apply.tickToAuthorize') : t('apply.completeFirst')}
               </span>
               <Button size="md" disabled={!n} onClick={() => setConfirmOpen(true)} icon={<Icon name="send" size={17} />} className="flex-1 sm:flex-none">
@@ -254,7 +254,7 @@ export default function Apply() {
         title={t('apply.removeTitle')}
         footer={<><Button variant="secondary" onClick={() => setToDelete(null)}>{t('common.cancel')}</Button><Button variant="danger" onClick={() => toDelete && remove(toDelete)}>{t('apply.remove')}</Button></>}
       >
-        <p className="text-[14.5px] text-muted">{t('apply.removeBody', { company: toDelete ? cleanCompany(toDelete.job.company.name) : '' })}</p>
+        <p className="text-[14px] text-muted">{t('apply.removeBody', { company: toDelete ? cleanCompany(toDelete.job.company.name) : '' })}</p>
       </Modal>
     </div>
   );
@@ -285,11 +285,11 @@ function DossierRow({ a, checked, onCheck, onOpen, onPreview, menu }: { a: Row; 
         </button>
         <div className="min-w-0 flex-1">
           <button onClick={onOpen} className="block w-full text-left">
-            <span className="block text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{company}</span>
-            <span className="mt-0.5 block font-display text-[19px] font-bold leading-tight tracking-tight sm:text-[21px]">{a.job.title}</span>
+            <span className="block text-[12px] font-semibold tracking-[0.005em] text-muted">{company}</span>
+            <span className="mt-0.5 block font-display text-[20px] font-medium leading-tight tracking-tight sm:text-[20px]">{a.job.title}</span>
           </button>
           {a.summary && <p id={`${panelId}-sum`} className="mt-2 text-[14px] leading-snug text-ink/90">{a.summary}</p>}
-          <p className="mt-1.5 text-[12.5px] text-muted">
+          <p className="mt-1.5 text-[13px] text-muted">
             {t('apply.docCv')}
             {a.hasLetter ? ` · ${t('apply.letterShort')}` : ''}
             {a.answersCount ? ` · ${plural(t, a.answersCount, 'apply.answersOne', 'apply.answersMany')}` : ''}
@@ -303,9 +303,9 @@ function DossierRow({ a, checked, onCheck, onOpen, onPreview, menu }: { a: Row; 
           ) : null}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <Destination a={a} />
-            {!ok && <button onClick={onOpen} className="text-[12.5px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{t('apply.complete')}</button>}
+            {!ok && <button onClick={onOpen} className="text-[13px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{t('apply.complete')}</button>}
             {d && (
-              <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={panelId} className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent-ink hover:underline">
+              <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={panelId} className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-ink hover:underline">
                 {open ? t('apply.hideDossier') : t('apply.viewDossier')}
                 <Icon name="chevronDown" size={14} className={clsx('transition-transform', open && 'rotate-180')} />
               </button>
@@ -316,21 +316,21 @@ function DossierRow({ a, checked, onCheck, onOpen, onPreview, menu }: { a: Row; 
       </div>
 
       {open && d && (
-        <div id={panelId} className="mt-4 space-y-5 rounded-[18px] bg-surface p-4 ring-1 ring-line/80 sm:ml-[52px] sm:p-5">
+        <div id={panelId} className="mt-4 space-y-5 rounded-[12px] bg-surface p-4 ring-1 ring-line/80 sm:ml-[52px] sm:p-5">
           <section>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.docCv')}</h3>
-              <button onClick={onPreview} className="text-[12.5px] font-semibold text-ink underline decoration-ink/30 underline-offset-4">{t('apply.preview')}</button>
+              <h3 className="text-[12px] font-semibold tracking-[0.005em] text-muted">{t('apply.docCv')}</h3>
+              <button onClick={onPreview} className="text-[13px] font-semibold text-ink underline decoration-ink/30 underline-offset-4">{t('apply.preview')}</button>
             </div>
-            {a.cvPreview?.original ? <CvDiff before={a.cvPreview.original} after={a.cvPreview.content} compact /> : <p className="text-[13.5px] text-muted">{t('apply.noChanges')}</p>}
+            {a.cvPreview?.original ? <CvDiff before={a.cvPreview.original} after={a.cvPreview.content} compact /> : <p className="text-[14px] text-muted">{t('apply.noChanges')}</p>}
           </section>
           <section>
-            <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.docLetter')}</h3>
-            {d.letterText ? <LetterSnippet text={d.letterText} /> : <p className="text-[13.5px] text-muted">{t('apply.noLetter')}</p>}
+            <h3 className="mb-1 text-[12px] font-semibold tracking-[0.005em] text-muted">{t('apply.docLetter')}</h3>
+            {d.letterText ? <LetterSnippet text={d.letterText} /> : <p className="text-[14px] text-muted">{t('apply.noLetter')}</p>}
           </section>
           {d.answers.length > 0 && (
             <section>
-              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{t('apply.docAnswers')} <span className="normal-case tracking-normal">· {answered.length}/{d.answers.length}</span></h3>
+              <h3 className="mb-1 text-[12px] font-semibold tracking-[0.005em] text-muted">{t('apply.docAnswers')} <span className="normal-case tracking-normal">· {answered.length}/{d.answers.length}</span></h3>
               <dl className="divide-y divide-line/60">
                 {d.answers.map((x) => (
                   <div key={x.key} className="py-2">
@@ -355,8 +355,8 @@ function LetterSnippet({ text }: { text: string }) {
   const [full, setFull] = useState(false);
   return (
     <div>
-      <p className={clsx('whitespace-pre-line font-serif text-[15px] leading-relaxed text-ink/85', !full && 'line-clamp-4')}>{text}</p>
-      <button onClick={() => setFull((v) => !v)} aria-expanded={full} className="mt-1 text-[12.5px] font-semibold text-accent-ink hover:underline">{full ? t('apply.hideDossier') : t('apply.readLetter')}</button>
+      <p className={clsx('whitespace-pre-line font-serif text-[16px] leading-relaxed text-ink/85', !full && 'line-clamp-4')}>{text}</p>
+      <button onClick={() => setFull((v) => !v)} aria-expanded={full} className="mt-1 text-[13px] font-semibold text-accent-ink hover:underline">{full ? t('apply.hideDossier') : t('apply.readLetter')}</button>
     </div>
   );
 }
@@ -379,9 +379,9 @@ function PreviewSheet({ id, onClose }: { id: string | null; onClose: () => void 
       ) : (
         <div>
           {data.letter && (
-            <div className="mb-4 inline-flex rounded-full bg-raised p-1" role="tablist">
+            <div className="mb-4 inline-flex rounded-[4px] bg-raised p-1" role="tablist">
               {(['cv', 'letter'] as const).map((k) => (
-                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={clsx('h-8 rounded-full px-4 text-[13px] font-semibold', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={clsx('h-8 rounded-[4px] px-4 text-[13px] font-semibold', tab === k ? 'bg-surface ' : 'text-muted')}>
                   {k === 'cv' ? t('apply.tabCv') : t('apply.tabLetter')}
                 </button>
               ))}

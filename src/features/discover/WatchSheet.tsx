@@ -67,7 +67,7 @@ export function WatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <Sheet open={open} onClose={onClose} title={t('discover.watchTitle')}>
       <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <p className="text-[15px] leading-relaxed text-ink/80">{t('discover.watchIntro')}</p>
+        <p className="text-[16px] leading-relaxed text-ink/80">{t('discover.watchIntro')}</p>
         <label className="label" htmlFor="watch-input">{t('discover.watchLabel')}</label>
         <div className="flex gap-2">
           <input
@@ -98,14 +98,14 @@ export function WatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
       <div className="mt-8">
         <div className="flex items-baseline justify-between border-b border-line pb-2">
           <p className="t-label">{t('discover.watchListTitle')}</p>
-          {data && <p className="font-mono text-[11px] text-muted tabular">{items.length} / {data.max}</p>}
+          {data && <p className=" text-[12px] text-muted tabular">{items.length} / {data.max}</p>}
         </div>
         {loading && !data ? (
           <div className="space-y-3 pt-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
         ) : error && !data ? (
           <div className="py-4 text-[14px] text-muted">{t('discover.errorLine')} <button className="link" onClick={() => reload()}>{t('discover.retry')}</button></div>
         ) : items.length === 0 ? (
-          <p className="py-5 text-[14.5px] leading-relaxed text-muted">{t('discover.watchEmpty')}</p>
+          <p className="py-5 text-[14px] leading-relaxed text-muted">{t('discover.watchEmpty')}</p>
         ) : (
           <ul>
             {items.map((w) => {
@@ -114,8 +114,8 @@ export function WatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
                 <li key={w.id} className="row">
                   <CompanyLogo name={company} size={36} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold">{company}</p>
-                    <p className={clsx('truncate text-[12.5px]', w.status === 'error' || w.status === 'disabled' ? 'text-danger' : 'text-muted')}>
+                    <p className="truncate text-[16px] font-semibold">{company}</p>
+                    <p className={clsx('truncate text-[13px]', w.status === 'error' || w.status === 'disabled' ? 'text-danger' : 'text-muted')}>
                       {statusLine(w)}
                       {w.board?.source && <> · {t('discover.watchVia', { source: w.board.source })}</>}
                       {w.lastRunAt && w.status === 'ok' && <> · {t('discover.checked', { when: relTime(w.lastRunAt, locale) })}</>}
@@ -126,7 +126,7 @@ export function WatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
                     disabled={removing === w.id}
                     aria-label={t('discover.watchRemove', { company })}
                     title={t('discover.watchRemove', { company })}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] text-muted hover:bg-ink/[0.06] hover:text-ink disabled:opacity-40"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-[4px] text-muted hover:bg-ink/[0.06] hover:text-ink disabled:opacity-40"
                   >
                     <Icon name="trash" size={17} />
                   </button>

@@ -17,8 +17,8 @@ export function RowAction({ label, icon, onClick, disabled, tone }: { label: str
       onClick={onClick}
       disabled={disabled}
       className={clsx(
-        'grid h-11 w-11 shrink-0 place-items-center rounded-[12px] transition-colors duration-120 disabled:opacity-40',
-        tone === 'primary' ? 'bg-accent text-on-accent hover:brightness-105' : 'text-muted hover:bg-ink/[0.06] hover:text-ink',
+        'grid h-11 w-11 shrink-0 place-items-center rounded-[4px] transition-colors duration-120 disabled:opacity-40',
+        tone === 'primary' ? 'bg-ink text-bg hover:bg-ink/85' : 'text-muted hover:bg-ink/[0.06] hover:text-ink',
       )}
     >
       <Icon name={icon} size={18} />
@@ -39,28 +39,28 @@ export function OfferRow({ offer, index, onOpen, onDecide, busy, trail, muted }:
     <li className={clsx('grid grid-cols-[40px_minmax(0,1fr)] gap-x-3.5 border-b border-line py-4 sm:grid-cols-[40px_minmax(0,1fr)_auto] sm:gap-x-4')}>
       <div className={clsx('relative', muted && 'opacity-50 grayscale')}>
         <CompanyLogo name={company} url={offer.company.logoUrl} domain={offer.company.domain} size={40} />
-        {index != null && <span className="absolute -left-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-[6px] bg-bg px-1 font-mono text-[10.5px] text-accent-ink tabular ring-1 ring-line">{String(index + 1).padStart(2, '0')}</span>}
+        {index != null && <span className="absolute -left-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-[4px] bg-bg px-1 text-[12px] text-accent-ink tabular ring-1 ring-line">{String(index + 1).padStart(2, '0')}</span>}
       </div>
       <button onClick={onOpen} className="group min-w-0 text-left">
         <p className="truncate text-[13px] text-muted">
           <span className="font-semibold text-ink/80">{company}</span>
           {(offer.publishedAt || offer.lastCheckedAt) && <span> · {relTime(offer.publishedAt || offer.lastCheckedAt, locale)}</span>}
-          {offer.fit.exploration && <span className="ml-2 rounded-[6px] bg-ink px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-bg">{t('discover.exploration')}</span>}
+          {offer.fit.exploration && <span className="ml-2 rounded-[4px] bg-ink px-1.5 py-0.5 text-[12px] tracking-[0.005em] text-bg">{t('discover.exploration')}</span>}
         </p>
-        <p className="mt-0.5 font-display text-[19px] font-bold uppercase leading-[1.05] group-hover:text-accent-ink">{offer.title}</p>
+        <p className="mt-0.5 font-display text-[20px] font-medium leading-[1.05] group-hover:text-accent-ink">{offer.title}</p>
         <p className="mt-1 truncate text-[13px] text-ink/75">
           {metaLine(offer, locale)}
           {salary && <span className="font-semibold text-ink"> · {salary}</span>}
         </p>
         <TierLabel fit={offer.fit} className="mt-2" />
-        {reason && <p className="mt-0.5 line-clamp-1 pl-4 text-[13.5px] text-ink/75">{reason}</p>}
+        {reason && <p className="mt-0.5 line-clamp-1 pl-4 text-[14px] text-ink/75">{reason}</p>}
       </button>
       <div className="col-start-2 mt-2 flex items-center gap-1 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:flex-col sm:items-end sm:justify-between">
         {trail ?? (onDecide ? (
           <div className="flex items-center gap-1">
             <RowAction label={t('discover.pass')} icon="x" onClick={() => onDecide('pass')} disabled={busy} />
             <RowAction label={t('discover.save')} icon="bookmark" onClick={() => onDecide('save')} disabled={busy} />
-            <button onClick={() => onDecide('like')} disabled={busy} className="inline-flex h-11 items-center gap-1.5 rounded-[12px] bg-accent px-3.5 text-[13.5px] font-semibold text-on-accent shadow-[0_3px_0_0_rgb(var(--accent-edge))] transition active:translate-y-[2px] active:shadow-[0_1px_0_0_rgb(var(--accent-edge))] disabled:opacity-50" aria-label={t('discover.likeLong')}>
+            <button onClick={() => onDecide('like')} disabled={busy} className="inline-flex h-11 items-center gap-1.5 rounded-[4px] bg-ink px-3.5 text-[14px] font-medium text-bg transition hover:bg-ink/85 active:translate-y-px disabled:opacity-50" aria-label={t('discover.likeLong')}>
               <Icon name="file" size={16} />{t('discover.like')}
             </button>
           </div>
@@ -107,7 +107,7 @@ export function ListView({ rows, onOpen, onDecide }: { rows: Row[]; onOpen: (o: 
             muted={!!r.decision || !r.available}
             onOpen={() => onOpen(r.offer)}
             onDecide={r.decision || !r.available ? undefined : (a) => onDecide(r.offer, a)}
-            trail={!r.available ? <span className="text-[12.5px] font-semibold text-muted">{t('discover.expired')}</span> : r.decision ? <span className={clsx('text-[12.5px] font-semibold', STATUS[r.decision].cls)}>{t(STATUS[r.decision].key)}</span> : undefined}
+            trail={!r.available ? <span className="text-[13px] font-semibold text-muted">{t('discover.expired')}</span> : r.decision ? <span className={clsx('text-[13px] font-semibold', STATUS[r.decision].cls)}>{t(STATUS[r.decision].key)}</span> : undefined}
           />
         ))}
       </ul>

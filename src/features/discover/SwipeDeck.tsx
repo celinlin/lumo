@@ -22,7 +22,7 @@ const rubber = (d: number, free: number, k = 0.55) => {
 function Stamp({ label, tone, opacity, className }: { label: string; tone: SwipeAction; opacity: MotionValue<number>; className: string }) {
   const color = tone === 'like' ? 'border-accent text-accent' : tone === 'pass' ? 'border-ink text-ink' : 'border-butter-ink text-butter-ink';
   return (
-    <motion.span aria-hidden style={{ opacity }} className={clsx('pointer-events-none absolute z-10 whitespace-nowrap rounded-[12px] border-[3px] bg-surface/95 px-3 pb-1 pt-1.5 font-display text-[24px] font-bold uppercase leading-none tracking-[0.01em]', color, className)}>
+    <motion.span aria-hidden style={{ opacity }} className={clsx('pointer-events-none absolute z-10 whitespace-nowrap rounded-[12px] border-[3px] bg-surface/95 px-3 pb-1 pt-1.5 font-display text-[24px] font-medium leading-none tracking-[0.01em]', color, className)}>
       {label}
     </motion.span>
   );
@@ -119,7 +119,7 @@ const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterF
       aria-label={t('discover.cardLabel', { title: offer.title, company, tier: tierLabel(offer.fit, t) })}
       aria-describedby="deck-help"
       data-offer-id={offer.id}
-      className="absolute inset-0 z-20 cursor-grab touch-none select-none overflow-hidden rounded-[24px] border border-line bg-surface outline-offset-4 active:cursor-grabbing"
+      className="absolute inset-0 z-20 cursor-grab touch-none select-none overflow-hidden rounded-[12px] border border-line bg-surface outline-offset-4 active:cursor-grabbing"
       style={{ x, y, rotate, opacity, boxShadow: shadow }}
       onPointerDown={(e) => {
         down.current = { x: e.clientX, y: e.clientY, moved: false };
@@ -168,7 +168,7 @@ export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Den
             <motion.div
               key={o.id}
               aria-hidden
-              className="absolute inset-0 overflow-hidden rounded-[24px] border border-line bg-surface"
+              className="absolute inset-0 overflow-hidden rounded-[12px] border border-line bg-surface"
               style={i === 0 && !reduce ? { scale: nextScale, y: nextY, rotate: nextRot, zIndex: 10, boxShadow: EDGE } : { zIndex: 9, scale: 0.91, y: 24, rotate: reduce ? 0 : -1.8, boxShadow: EDGE }}
             >
               {i === 0 ? <JobCardBody offer={o} density={density} /> : null}
