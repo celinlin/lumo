@@ -319,7 +319,7 @@ export function ListRow({ lead, title, meta, trail, to, onClick, href, chevron =
 }
 
 /* ───────── Sheet (bottom sheet on mobile, side panel on desktop) & Modal ───────── */
-function useLockScroll(open: boolean) {
+export function useLockScroll(open: boolean) {
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -327,7 +327,7 @@ function useLockScroll(open: boolean) {
     return () => { document.body.style.overflow = prev; };
   }, [open]);
 }
-function useEscape(open: boolean, onClose: () => void) {
+export function useEscape(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -335,7 +335,7 @@ function useEscape(open: boolean, onClose: () => void) {
     return () => window.removeEventListener('keydown', h);
   }, [open, onClose]);
 }
-function useFocusTrap(open: boolean) {
+export function useFocusTrap(open: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open || !ref.current) return;

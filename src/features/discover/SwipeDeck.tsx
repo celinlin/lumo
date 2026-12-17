@@ -28,9 +28,11 @@ function Stamp({ label, tone, opacity, className }: { label: string; tone: Swipe
   );
 }
 
-type TopProps = { offer: Offer; density?: Density; lift: MotionValue<number>; enterFrom?: SwipeAction | null; first?: boolean; onDecided: (a: SwipeAction) => void; onInfo: () => void };
+/** Stamp words shown while dragging; the visitor feed uses its own (« Ça m'intéresse ») since nothing is prepared there. */
+export type Stamps = Partial<Record<SwipeAction, string>>;
+type TopProps = { offer: Offer; density?: Density; lift: MotionValue<number>; enterFrom?: SwipeAction | null; first?: boolean; stamps?: Stamps; onDecided: (a: SwipeAction) => void; onInfo: () => void };
 
-const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterFrom, first, onDecided, onInfo }, ref) => {
+const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterFrom, first, stamps, onDecided, onInfo }, ref) => {
   const t = useT();
   const reduce = useReducedMotion();
   const el = useRef<HTMLElement>(null);
@@ -138,9 +140,9 @@ const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterF
       animate={{ scale: 1, opacity: 1 }}
       transition={reduce ? { duration: 0.18 } : { type: 'spring', stiffness: 300, damping: 30 }}
     >
-      <Stamp label={t('discover.stampLike')} tone="like" opacity={likeO} className="left-4 top-[38%] -rotate-[12deg]" />
-      <Stamp label={t('discover.stampPass')} tone="pass" opacity={passO} className="right-4 top-[38%] rotate-[10deg]" />
-      <Stamp label={t('discover.stampSave')} tone="save" opacity={saveO} className="bottom-20 left-1/2 -translate-x-1/2 -rotate-3" />
+      <Stamp label={stamps?.like ?? t('discover.stampLike')} tone="like" opacity={likeO} className="left-4 top-[38%] -rotate-[12deg]" />
+      <Stamp label={stamps?.pass ?? t('discover.stampPass')} tone="pass" opacity={passO} className="right-4 top-[38%] rotate-[10deg]" />
+      <Stamp label={stamps?.save ?? t('discover.stampSave')} tone="save" opacity={saveO} className="bottom-20 left-1/2 -translate-x-1/2 -rotate-3" />
       <JobCardBody offer={offer} density={density} />
     </motion.article>
   );
@@ -148,8 +150,8 @@ const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterF
 TopCard.displayName = 'TopCard';
 
 /** Two sheets peek behind the top card; the next one rises as you push the top one away. */
-export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Density; returning?: { id: string; action: SwipeAction } | null; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
-  ({ offers, density, returning, onDecided, onInfo }, ref) => {
+export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Density; returning?: { id: string; action: SwipeAction } | null; stamps?: Stamps; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
+  ({ offers, density, returning, stamps, onDecided, onInfo }, ref) => {
     const t = useT();
     const reduce = useReducedMotion();
     const lift = useMotionValue(0);
@@ -184,6 +186,7 @@ export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Den
             lift={lift}
             first={!mounted.current}
             enterFrom={returning?.id === top.id ? returning.action : null}
+            stamps={stamps}
             onDecided={(a) => onDecided(top, a)}
             onInfo={() => onInfo(top)}
           />

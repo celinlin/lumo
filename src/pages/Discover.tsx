@@ -12,6 +12,7 @@ import { Segmented, useToast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Mascot, type Pose } from '@/components/Mascot';
 import { SwipeDeck, type DeckHandle } from '@/features/discover/SwipeDeck';
+import { KeyAction } from '@/features/discover/KeyAction';
 import { ListView } from '@/features/discover/ListView';
 import { FavoritesView } from '@/features/discover/Favorites';
 import { JobDetailSheet } from '@/features/discover/JobDetailSheet';
@@ -31,30 +32,6 @@ function readView(): View {
 }
 
 /** Keycap action for the thumb zone: 14–16px corners, a solid edge that flattens when pressed. */
-function KeyAction({ label, icon, onClick, tone = 'quiet', disabled, shortcut, text, className }: { label: string; icon: string; onClick: () => void; tone?: 'quiet' | 'pass' | 'save' | 'like'; disabled?: boolean; shortcut?: string; text?: string; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={shortcut ? `${label} (${shortcut})` : label}
-      aria-keyshortcuts={shortcut}
-      className={clsx(
-        'inline-flex shrink-0 select-none items-center justify-center gap-2 font-semibold transition-[transform,box-shadow,background-color,color] duration-120',
-        'disabled:cursor-not-allowed disabled:opacity-35 disabled:!translate-y-0 disabled:!shadow-none',
-        tone === 'quiet' && 'h-11 w-11 rounded-[4px] text-muted hover:bg-ink/[0.06] hover:text-ink',
-        (tone === 'pass' || tone === 'save') && 'h-14 w-14 rounded-[4px] border border-ink bg-surface text-ink hover:bg-raised/60 active:translate-y-[2px] ',
-        tone === 'like' && 'h-14 min-w-14 flex-1 rounded-[4px] bg-accent px-4 text-[16px] text-on-accent hover:brightness-[1.06] active:translate-y-[2px] ',
-        className,
-      )}
-    >
-      <Icon name={icon} size={tone === 'quiet' ? 19 : 22} strokeWidth={2} />
-      {text && <span className="hidden min-[360px]:inline">{text}</span>}
-    </button>
-  );
-}
-
 /** One tick per offer of the day, coloured by what was decided. */
 function DropMeter({ items, current, label }: { items: DropItem[]; current: string | null; label: string }) {
   const seen = items.filter((i) => i.decision).length;
