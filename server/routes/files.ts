@@ -6,8 +6,24 @@ import { requireAuth, type AuthEnv } from '../auth';
 import { resolveCv, type CvDocument } from '../../shared/cv';
 import { cvPdf, cvDocx, letterPdf, letterDocx } from '../agents/apply/render';
 import { getProfile } from '../engines/passport';
+import path from 'node:path';
+import { LOGO_DIR, IMAGE_MIME, type ImageType } from '../sources/logos';
 
 export const filesRoutes = new Hono<AuthEnv>();
+
+/** Company logos fetched by the scout (public, cacheable). SVGs are served with a CSP that blocks any script. */
+filesRoutes.get('/logos/:file', (c) => {
+  const m = c.req.param('file').match(/^([\w-]+)\.(png|jpg|gif|webp|ico|svg)$/);
+  if (!m) return c.text('Not found', 404);
+  const file = path.join(LOGO_DIR, m[0]);
+  if (!fs.existsSync(file)) return c.text('Not found', 404);
+  return c.body(new Uint8Array(fs.readFileSync(file)), 200, {
+    'content-type': IMAGE_MIME[m[2] as ImageType],
+    'cache-control': 'public, max-age=604800',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  });
+});
 
 /** Private file delivery through short-lived signed URLs only. */
 filesRoutes.get('/files/:versionId', (c) => {

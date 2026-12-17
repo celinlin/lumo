@@ -2,7 +2,7 @@ import { q, uid, activity, notify, json } from '../db';
 import { registerHandler } from './queue';
 import { boardConnectors, franceTravail, DEFAULT_BOARDS } from '../sources/connectors';
 import { lba, adzuna } from '../sources/searchSources';
-import { findLogo } from '../sources/logos';
+import { storeLogo } from '../sources/logos';
 import { logJobEvent, upsertPosting, expireMissing, rowToJob, normalizeCompany, JOB_SELECT, checkOfferUrl, recordUrlCheck } from '../engines/jobs';
 import { computeMatch, RELEVANT_SCORE } from '../engines/matching';
 import type { BoardListing } from '../sources/types';
@@ -49,12 +49,36 @@ function humanError(e: any): string {
   return m.slice(0, 200);
 }
 
+/** Logo version 2 = a checked image stored under /logos (see sources/logos.ts). Older rows hold a remote URL. */
+const LOGO_V = 2;
+const LOGO_RETRY_MS = 30 * 864e5;
+
+async function logoFor(co: { id: string; domain: string | null }, domain?: string | null) {
+  const d = co.domain || domain;
+  if (!d) return;
+  const logo = await storeLogo(co.id, d);
+  // A failed lookup keeps the previous logo (if any) and is retried after 30 days.
+  q.run('UPDATE companies SET logo_url=COALESCE(?, logo_url), domain=COALESCE(domain, ?), logo_checked_at=?, logo_v=? WHERE id=?', [logo, d, new Date().toISOString(), LOGO_V, co.id]);
+}
+
 async function refreshLogo(companyName: string, domain: string | null) {
-  if (!domain) return;
-  const co = q.get<any>("SELECT id, logo_url, logo_checked_at FROM companies WHERE normalized=?", [normalizeCompany(companyName)]);
-  if (!co || co.logo_url || (co.logo_checked_at && co.logo_checked_at > new Date(Date.now() - 30 * 864e5).toISOString())) return;
-  const logo = await findLogo(domain);
-  q.run("UPDATE companies SET logo_url=COALESCE(logo_url,?), domain=COALESCE(domain,?), logo_checked_at=? WHERE id=?", [logo, domain, new Date().toISOString(), co.id]);
+  const co = q.get<any>('SELECT id, domain, logo_url, logo_checked_at, logo_v FROM companies WHERE normalized=?', [normalizeCompany(companyName)]);
+  if (!co) return;
+  const fresh = co.logo_checked_at && co.logo_checked_at > new Date(Date.now() - LOGO_RETRY_MS).toISOString();
+  if ((co.logo_v || 0) >= LOGO_V && (co.logo_url || fresh)) return;
+  await logoFor(co, domain);
+}
+
+/** Backfill: companies never handled by the current logo finder, then missing logos due for a retry. Bounded per tick. */
+export async function refreshLogos(limit = 25) {
+  const cutoff = new Date(Date.now() - LOGO_RETRY_MS).toISOString();
+  const rows = q.all<any>(
+    `SELECT id, domain FROM companies WHERE COALESCE(domain,'')<>'' AND (COALESCE(logo_v,0) < ? OR (logo_url IS NULL AND (logo_checked_at IS NULL OR logo_checked_at < ?)))
+     ORDER BY (SELECT COUNT(*) FROM jobs j WHERE j.company_id=companies.id AND j.status='active') DESC LIMIT ?`,
+    [LOGO_V, cutoff, limit],
+  );
+  await pool(rows, 4, (co) => logoFor(co).catch(() => {}));
+  return rows.length;
 }
 
 /** Refresh one board now. Safe to call concurrently for different boards. */
@@ -328,6 +352,7 @@ export async function schedulerTick() {
     const results = await pool(due, 2, (id) => runBoard(id, 'schedule'));
     await runSearchSources().catch(() => 0);
     await verifyDueJobs().catch((e) => console.error('[scout] verify', e));
+    await refreshLogos().catch((e) => console.error('[scout] logos', e));
     const created = results.reduce((s, r) => s + r.created, 0);
     const merged = results.reduce((s, r) => s + r.merged, 0);
     if (created || results.some((r) => r.updated || r.reopened)) for (const u of activeUsers()) matchNewForUser(u, { merged });
@@ -352,6 +377,7 @@ export function startScheduler() {
   if (started) return;
   started = true;
   ensureDefaultBoards(DEFAULT_BOARDS); // platform boards exist in every mode, demo or production
+  retireBoards(RETIRED_BOARDS);
   setTimeout(() => schedulerTick().catch((e) => console.error('[scout]', e)), 20_000);
   setInterval(() => schedulerTick().catch((e) => console.error('[scout]', e)), TICK_MS);
 }
@@ -360,6 +386,26 @@ if (env.workerInline || /worker\.ts$/.test(process.argv[1] || '')) startSchedule
 
 /** Kept for back-compat with older imports. */
 export const scheduleScout = startScheduler;
+
+/**
+ * Platform boards that turned out to be wrong. Each one is disabled and its offers still open are closed.
+ * teamtailor/homa is hôma, a Portuguese home-goods retailer (shops in Portugal and Spain), not Homa Games.
+ */
+export const RETIRED_BOARDS: { ats: string; token: string; reason: string }[] = [
+  { ats: 'teamtailor', token: 'homa', reason: 'hôma (retail, Portugal and Spain), not Homa Games' },
+];
+export function retireBoards(list: { ats: string; token: string; reason: string }[]) {
+  for (const b of list) {
+    const board = q.get<any>('SELECT id FROM scout_boards WHERE user_id IS NULL AND ats=? AND token=?', [b.ats, b.token]);
+    if (!board) continue;
+    q.run('UPDATE scout_boards SET enabled=0 WHERE id=?', [board.id]);
+    const open = q.all<any>("SELECT id FROM jobs WHERE board_id=? AND status='active'", [board.id]);
+    for (const j of open) {
+      q.run("UPDATE jobs SET status='expired', removed_at=datetime('now') WHERE id=?", [j.id]);
+      logJobEvent(j.id, 'expired', board.id, { reason: `board retired: ${b.reason}` });
+    }
+  }
+}
 
 export function ensureDefaultBoards(list: { ats: string; token: string; company: string; domain?: string }[]) {
   for (const b of list) {
