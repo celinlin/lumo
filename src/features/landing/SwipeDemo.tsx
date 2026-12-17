@@ -85,8 +85,8 @@ export function SwipeDemo() {
     <div className="overflow-hidden rounded-[24px] border-[1.5px] border-ink bg-surface">
       {/* Hazard tape: this is a demonstration, always visible. */}
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-butter px-4 py-2 text-butter-ink">
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em]"><span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-ink align-middle" />{t('landing.demoBadge')}</p>
-        <p className="hidden font-mono text-[11px] uppercase tracking-[0.12em] sm:block" aria-hidden>{t('landing.demoStep', { n: stage + 1 })}</p>
+        <p className="text-[13px] font-semibold">{t('landing.demoBadge')}</p>
+        <p className="hidden text-[13px] sm:block" aria-hidden>{t('landing.demoStep', { n: stage + 1 })}</p>
       </div>
 
       <div className="grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
@@ -102,7 +102,7 @@ export function SwipeDemo() {
             {steps.map((s, i) => (
               <li key={s} aria-current={i === stage ? 'step' : undefined} className={clsx('md:flex md:items-center md:gap-3 md:border-t md:border-line md:py-2.5', i > stage && 'opacity-45')}>
                 <span className={clsx('block h-1 rounded-full md:hidden', i <= stage ? 'bg-accent' : 'bg-ink/15')} aria-hidden />
-                <span className="sr-only md:not-sr-only md:font-mono md:text-[11px] md:text-muted">0{i + 1}</span>
+                <span className="sr-only">{i + 1}.</span>
                 <span className={clsx('sr-only md:not-sr-only md:text-[14px]', i === stage && 'md:font-semibold')}>{s}</span>
               </li>
             ))}
@@ -124,7 +124,7 @@ export function SwipeDemo() {
                       </div>
                     </div>
                     <div className="px-4 py-4">
-                      <h3 className="font-display text-[28px] font-bold uppercase leading-[0.98]">{offer.title[locale]}</h3>
+                      <h3 className="font-display text-[28px] font-semibold leading-[1.05] tracking-[-0.02em]">{offer.title[locale]}</h3>
                       <p className="mt-2 text-[14px] text-muted">{offer.meta[locale]}{offer.pay ? ` · ${offer.pay}` : ''}</p>
                       <p className="mt-3 text-[14.5px] leading-relaxed">{offer.mission[locale]}</p>
                       <p className="mt-4 border-l-[3px] border-accent pl-3 text-[14.5px] leading-snug"><span className="t-label mb-0.5 block">{t('landing.demoWhy')}</span>{offer.why[locale]}</p>
@@ -144,7 +144,7 @@ export function SwipeDemo() {
                     <p className="t-small">{t('landing.demoChanges', { n: offer.cv.length })}</p>
                   </div>
                   <div className="mt-4 rounded-[6px] border border-line bg-surface px-4 py-4 shadow-card" aria-live="polite">
-                    <p className="font-display text-[18px] font-bold uppercase leading-none">Camille Martin</p>
+                    <p className="font-display text-[18px] font-semibold leading-none">Camille Martin</p>
                     <p className="t-label mt-1 !text-[10px]">{t('landing.example')}</p>
                     <ul className="mt-4 space-y-3">
                       {offer.cv.map((c, i) => (
@@ -207,7 +207,7 @@ export function SwipeDemo() {
                   {done && (
                     <motion.div {...fade} className="mt-5 rounded-[16px] border-[1.5px] border-dashed border-ink/40 bg-bg p-5">
                       <p className="t-label">{t('landing.demoBadge')}</p>
-                      <p className="mt-2 font-display text-[26px] font-bold uppercase leading-none">{t('landing.demoSentTitle')}</p>
+                      <p className="mt-2 font-display text-[26px] font-semibold leading-none tracking-[-0.02em]">{t('landing.demoSentTitle')}</p>
                       <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{t('landing.demoSentBody')}</p>
                       <div className="mt-5 flex flex-wrap gap-3">
                         <Button variant="secondary" onClick={restart} icon={<Icon name="refresh" size={17} />}>{t('landing.demoAgain')}</Button>

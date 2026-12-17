@@ -16,6 +16,7 @@ export default {
     heroNote: 'Rien ne part sans ton feu vert.',
     heroHello: 'Salut, moi c\'est Lumo.',
     heroHello2: 'Je fais les formulaires. Toi, tu choisis.',
+    flowLabel: 'Exemples d\'offres', flowNote: 'Offres d\'exemple : postes et entreprises fictifs.',
     heroStrip1: 'Tu choisis', heroStrip2: 'Lumo prépare', heroStrip3: 'Tu valides, Lumo postule',
 
     baKicker: 'Chapitre 1',
@@ -69,7 +70,7 @@ export default {
     step3: 'Tu valides, Lumo postule.', step3d: 'Tu coches, tu autorises. Lumo envoie sur le site officiel et garde la preuve.',
 
     featKicker: 'Chapitre 4',
-    featTitle: 'Ce que Lumo fait pendant que tu vis ta vie',
+    featTitle: 'Ce que fait Lumo',
     f1: 'Un profil, une fois', f1d: 'Ton CV, lu une fois, devient un profil professionnel complet. Lumo le réutilise pour chaque candidature.',
     f2: 'Chaque candidature sur mesure', f2d: 'CV et lettre s\'adaptent à l\'offre. Tu vois chaque changement, avant et après.',
     f3: 'De vraies offres, revérifiées', f3d: 'Collectées à la source et revérifiées toutes les heures. Doublons et offres expirées retirés.',
@@ -116,6 +117,7 @@ export default {
     heroNote: 'Nothing goes out without your go-ahead.',
     heroHello: 'Hi, I\'m Lumo.',
     heroHello2: 'I do the forms. You do the choosing.',
+    flowLabel: 'Example offers', flowNote: 'Example offers: fictional roles and companies.',
     heroStrip1: 'You pick', heroStrip2: 'Lumo prepares', heroStrip3: 'You approve, Lumo applies',
 
     baKicker: 'Chapter 1',
@@ -169,7 +171,7 @@ export default {
     step3: 'You approve, Lumo applies.', step3d: 'You tick, you authorize. Lumo sends on the official site and keeps the proof.',
 
     featKicker: 'Chapter 4',
-    featTitle: 'What Lumo does while you live your life',
+    featTitle: 'What Lumo does',
     f1: 'One profile, once', f1d: 'Your CV, read once, becomes a complete professional profile. Lumo reuses it for every application.',
     f2: 'Every application, made to measure', f2d: 'CV and letter adapt to the offer. You see every change, before and after.',
     f3: 'Real offers, rechecked', f3d: 'Collected at the source and rechecked every hour. Duplicates and expired offers removed.',
