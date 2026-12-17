@@ -12,18 +12,15 @@ import { BeforeAfter } from '@/features/landing/BeforeAfter';
 import { OfferFlow } from '@/features/landing/OfferFlow';
 import { CtaLink } from '@/features/landing/CtaLink';
 import { BRAND } from '@shared/brand';
+import '@/features/landing/landing.css';
 
 /**
  * Landing — one story in five short chapters, Lumo as the main character:
  * hero → « avant / avec Lumo » → live demo → three steps → what Lumo does → your control → questions.
- * Swiss and plain: no eyebrows, no 01/02 counters, one colour per headline, the octopus only in the hero and the closing block.
- * Charte graphique v0.1: the header and the hero are always noir (whatever the theme), the rest is blanc cassé with
- * rules, asymmetric columns (title on the left, text on the right, an empty column between) and one vermillon fill
- * per screen (the primary CTA). Motion: one fade/rise per block, none with reduced motion.
+ * Swiss and plain: no eyebrows, no 01/02 counters, one colour per headline, the octopus only in the hero and the closing block. Motion: one fade/rise per block, none with reduced motion.
  * Works on the static GitHub Pages build: signup/login links land on the PreviewGate there.
  */
-// Grid (charter § 5): margins 20 / 32 / 64, content max 1312 px.
-const WRAP = 'mx-auto w-full max-w-[1440px] px-5 md:px-8 xl:px-16';
+const WRAP = 'mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-10';
 
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion();
@@ -34,7 +31,6 @@ function Reveal({ children, className, delay = 0 }: { children: ReactNode; class
     </motion.div>
   );
 }
-
 
 function scrollToDemo(reduce: boolean | null) {
   const el = document.getElementById('demo');
@@ -54,25 +50,25 @@ function Header() {
   }, []);
   const toggleTheme = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   return (
-    <header className={clsx('sticky top-0 z-40 bg-noir text-blanc-casse transition-[border-color] duration-180', scrolled ? 'border-b border-grey-700' : 'border-b border-transparent')} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-[4px] focus:bg-blanc-casse focus:px-3 focus:py-2 focus:text-noir">{t('landing.skip')}</a>
+    <header className={clsx('sticky top-0 z-40 bg-bg transition-[border-color] duration-180', scrolled ? 'border-b border-line' : 'border-b border-transparent')} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-[10px] focus:bg-ink focus:px-3 focus:py-2 focus:text-bg">{t('landing.skip')}</a>
       <div className={clsx(WRAP, 'flex h-16 items-center justify-between gap-2')}>
-        <Link to="/" aria-label={BRAND.name} className="shrink-0 text-blanc-casse"><Wordmark className="!text-blanc-casse" /></Link>
-        <nav className="hidden items-center gap-7 text-[14px] font-medium text-grey-400 lg:flex" aria-label={t('landing.navHow')}>
-          <a href="#demo" className="hover:text-blanc-casse">{t('landing.navDemo')}</a>
-          <a href="#how" className="hover:text-blanc-casse">{t('landing.navHow')}</a>
-          <a href="#control" className="hover:text-blanc-casse">{t('landing.navTrust')}</a>
-          <a href="#faq" className="hover:text-blanc-casse">{t('landing.navFaq')}</a>
+        <Link to="/" aria-label={BRAND.name} className="shrink-0"><Wordmark className="!text-[22px]" /></Link>
+        <nav className="hidden items-center gap-7 text-[14px] text-muted lg:flex" aria-label={t('landing.navHow')}>
+          <a href="#demo" className="hover:text-ink">{t('landing.navDemo')}</a>
+          <a href="#how" className="hover:text-ink">{t('landing.navHow')}</a>
+          <a href="#control" className="hover:text-ink">{t('landing.navTrust')}</a>
+          <a href="#faq" className="hover:text-ink">{t('landing.navFaq')}</a>
         </nav>
         <div className="flex items-center gap-0.5 sm:gap-1.5">
-          <button onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} className="grid h-11 min-w-11 place-items-center rounded-[4px] px-2 text-[13px] font-medium text-grey-400 hover:text-blanc-casse" aria-label={t('landing.switchLang')} lang={locale === 'fr' ? 'en' : 'fr'}>{locale === 'fr' ? 'EN' : 'FR'}</button>
-          <button onClick={toggleTheme} className="grid h-11 w-11 place-items-center rounded-[4px] text-grey-400 hover:text-blanc-casse" aria-label={t('landing.themeToggle')}><Icon name="moon" size={17} /></button>
+          <button onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')} className="grid h-11 min-w-11 place-items-center rounded-[10px] px-2 font-mono text-[12px] text-muted hover:text-ink" aria-label={t('landing.switchLang')} lang={locale === 'fr' ? 'en' : 'fr'}>{locale === 'fr' ? 'EN' : 'FR'}</button>
+          <button onClick={toggleTheme} className="grid h-11 w-11 place-items-center rounded-[10px] text-muted hover:text-ink" aria-label={t('landing.themeToggle')}><Icon name="moon" size={17} /></button>
           {me ? (
-            <Link to="/app/discover" className="ml-1 inline-flex h-11 items-center rounded-[4px] bg-blanc-casse px-4 text-[14px] font-medium text-noir hover:bg-blanc">{t('landing.openApp')}</Link>
+            <Link to="/app/discover" className="ml-1 inline-flex h-11 items-center rounded-[12px] bg-ink px-4 text-[14px] font-semibold text-bg hover:opacity-90">{t('landing.openApp')}</Link>
           ) : (
             <>
-              <Link to="/login" className="hidden h-11 items-center rounded-[4px] px-3 text-[14px] font-medium hover:bg-blanc-casse/10 sm:inline-flex">{t('landing.login')}</Link>
-              <Link to="/signup" className="ml-1 inline-flex h-11 items-center rounded-[4px] bg-blanc-casse px-4 text-[14px] font-medium text-noir hover:bg-blanc">{t('landing.start')}</Link>
+              <Link to="/login" className="hidden h-11 items-center rounded-[12px] px-3 text-[14px] font-semibold hover:bg-ink/[0.06] sm:inline-flex">{t('landing.login')}</Link>
+              <Link to="/signup" className="ml-1 inline-flex h-11 items-center rounded-[12px] bg-ink px-4 text-[14px] font-semibold text-bg hover:opacity-90">{t('landing.start')}</Link>
             </>
           )}
         </div>
@@ -87,45 +83,41 @@ function Hero() {
   const reduce = useReducedMotion();
   const enter = reduce ? {} : { initial: { opacity: 0, y: 28, rotate: -8, scale: 0.88 }, animate: { opacity: 1, y: 0, rotate: 0, scale: 1 }, transition: { type: 'spring' as const, stiffness: 170, damping: 16, delay: 0.1 } };
   return (
-    // The landing hero is always noir, whatever the theme (charter § 3).
-    <section className="relative bg-noir text-blanc-casse">
-      <div className={clsx(WRAP, 'grid items-center gap-8 pb-14 pt-8 md:grid-cols-12 md:gap-6 md:pb-24 md:pt-20')}>
-        {/* Lumo: on mobile a compact intro row, on desktop the character on the right (columns 9 to 12). */}
-        <div className="md:order-2 md:col-span-4 md:col-start-9">
+    <section className="relative">
+      <div className={clsx(WRAP, 'grid items-center gap-6 pb-12 pt-6 sm:pt-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] md:gap-10 md:pb-20 md:pt-16')}>
+        {/* Lumo — on mobile a compact intro row, on desktop the big character on the right */}
+        <div className="flex items-end gap-3 md:order-2 md:flex-col md:items-center md:gap-0">
           <motion.div {...enter} className="shrink-0">
-            <span className="md:hidden"><Mascot pose="wave" size={120} label="Lumo" /></span>
-            <span className="hidden md:block lg:hidden"><Mascot pose="wave" size={240} label="Lumo" /></span>
-            <span className="hidden lg:block xl:hidden"><Mascot pose="wave" size={300} label="Lumo" /></span>
-            <span className="hidden xl:block"><Mascot pose="wave" size={360} label="Lumo" /></span>
+            <span className="md:hidden"><Mascot pose="wave" size={128} label="Lumo" /></span>
+            <span className="hidden md:block lg:hidden"><Mascot pose="wave" size={260} label="Lumo" /></span>
+            <span className="hidden lg:block xl:hidden"><Mascot pose="wave" size={320} label="Lumo" /></span>
+            <span className="hidden xl:block"><Mascot pose="wave" size={400} label="Lumo" /></span>
           </motion.div>
         </div>
 
-        {/* Title on 7 columns, an empty column, Lumo on 4 (asymmetry by default, charter § 5). */}
-        <div className="md:order-1 md:col-span-7">
-          <h1 className="t-display-l text-balance">
+        <div className="md:order-1">
+          <h1 className="t-hero text-balance">
             <span className="block">{t('landing.heroTitleA')}</span>
             <span className="block">{t('landing.heroTitleB')}</span>
           </h1>
-          <p className="t-body-l mt-6 max-w-[46ch] text-grey-400">{t('landing.heroSub')}</p>
-          <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-            {me ? <CtaLink to="/app/discover" onDark icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/signup" onDark icon={<Icon name="arrowRight" size={18} />}>{t('landing.heroCta')}</CtaLink>}
-            <button type="button" onClick={() => scrollToDemo(reduce)} className="inline-flex h-14 items-center gap-2 self-start whitespace-nowrap text-[16px] font-medium text-blanc-casse underline decoration-vermillon decoration-2 underline-offset-[6px] hover:decoration-blanc-casse sm:self-auto">
+          <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.5] text-muted sm:text-[19px]">{t('landing.heroSub')}</p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            {me ? <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/signup" icon={<Icon name="arrowRight" size={18} />}>{t('landing.heroCta')}</CtaLink>}
+            <button type="button" onClick={() => scrollToDemo(reduce)} className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-[16px] px-5 text-[16px] font-semibold text-ink underline decoration-ink/25 decoration-2 underline-offset-[6px] hover:decoration-accent">
               {t('landing.heroDemo')} <Icon name="chevronDown" size={18} />
             </button>
           </div>
-          <p className="mt-5 text-[14px] text-grey-400">{t('landing.heroNote')}</p>
+          <p className="mt-4 text-[13.5px] text-muted">{t('landing.heroNote')}</p>
         </div>
       </div>
-      <p className={clsx(WRAP, 't-baseline border-t border-grey-700 py-4 text-grey-400')} aria-hidden>{BRAND.baseline}</p>
-      {/* Example offers on a slow curve, on the light ground under the noir hero. */}
-      <div className="bg-bg text-ink"><OfferFlow /></div>
+      <OfferFlow />
     </section>
   );
 }
 
 function Chapter({ id, children, className }: { id?: string; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={clsx(WRAP, 'scroll-mt-20 py-16 md:py-32', className)}>
+    <section id={id} className={clsx(WRAP, 'scroll-mt-20 py-16 md:py-28', className)}>
       {children}
     </section>
   );
@@ -146,13 +138,13 @@ function Story() {
 function Demo() {
   const { t } = useI18n();
   return (
-    <section id="demo" className="scroll-mt-20 border-y border-line bg-surface" aria-labelledby="demo-title">
-      <div className={clsx(WRAP, 'py-16 md:py-28')}>
-        <div className="grid gap-6 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-7">
+    <section id="demo" className="scroll-mt-20 border-y border-line bg-raised/50" aria-labelledby="demo-title">
+      <div className={clsx(WRAP, 'py-16 md:py-24')}>
+        <div className="grid gap-4 md:grid-cols-[1fr_1fr] md:items-end">
+          <div>
             <h2 id="demo-title" tabIndex={-1} className="t-h1 outline-none">{t('landing.demoTitle')}</h2>
           </div>
-          <p className="t-body max-w-[44ch] text-muted md:col-span-4 md:col-start-9">{t('landing.demoIntro')}</p>
+          <p className="max-w-[44ch] text-[16px] leading-relaxed text-muted md:justify-self-end">{t('landing.demoIntro')}</p>
         </div>
         <div className="mt-8 md:mt-12"><SwipeDemo /></div>
       </div>
@@ -165,12 +157,12 @@ function How() {
   return (
     <Chapter id="how">
       <Reveal><h2 className="t-h1 max-w-[16ch]">{t('landing.howTitle')}</h2></Reveal>
-      <ol className="mt-10 border-t border-ink md:mt-16">
+      <ol className="mt-10 border-t-[1.5px] border-ink md:mt-14">
         {[1, 2, 3].map((n, i) => (
           <Reveal key={n} delay={i * 0.05}>
-            <li className="grid items-baseline gap-y-2 border-b border-line py-6 md:grid-cols-12 md:gap-x-6 md:py-10">
-              <h3 className="t-h3 md:col-span-7">{t(`landing.step${n}`)}</h3>
-              <p className="t-body max-w-[44ch] text-muted md:col-span-4 md:col-start-9">{t(`landing.step${n}d`)}</p>
+            <li className="grid items-baseline gap-x-10 gap-y-2 border-b border-line py-6 md:grid-cols-[1.1fr_1fr] md:py-9">
+              <h3 className="font-sans text-[21px] font-semibold normal-case leading-tight tracking-[-0.01em] sm:text-[26px]">{t(`landing.step${n}`)}</h3>
+              <p className="max-w-[44ch] text-[15.5px] leading-relaxed text-muted">{t(`landing.step${n}d`)}</p>
             </li>
           </Reveal>
         ))}
@@ -183,18 +175,18 @@ function Features() {
   const { t } = useI18n();
   return (
     <Chapter className="!pt-4 md:!pt-8">
-      <div className="grid gap-10 md:grid-cols-12 md:gap-6">
-        <div className="md:sticky md:top-28 md:col-span-5 md:self-start">
+      <div className="grid gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
+        <div className="md:sticky md:top-28 md:self-start">
           <Reveal><h2 className="t-h1 max-w-[14ch] text-balance">{t('landing.featTitle')}</h2></Reveal>
         </div>
-        <dl className="border-t border-ink md:col-span-6 md:col-start-7">
+        <dl className="border-t border-line">
           {[1, 2, 3, 4, 5].map((n) => (
             <Reveal key={n}>
               <div className="border-b border-line py-6 md:py-7">
                 <div>
-                  <dt className="t-h4">{t(`landing.f${n}`)}</dt>
-                  <dd className="t-body mt-2 max-w-[52ch] text-muted">{t(`landing.f${n}d`)}</dd>
-                  {n === 3 && <dd className="t-small mt-3 max-w-[60ch]">{t('landing.f3src')}</dd>}
+                  <dt className="text-[18px] font-semibold leading-snug">{t(`landing.f${n}`)}</dt>
+                  <dd className="mt-1.5 max-w-[52ch] text-[15.5px] leading-relaxed text-muted">{t(`landing.f${n}d`)}</dd>
+                  {n === 3 && <dd className="mt-3 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">{t('landing.f3src')}</dd>}
                 </div>
               </div>
             </Reveal>
@@ -208,26 +200,26 @@ function Features() {
 function Control() {
   const { t } = useI18n();
   return (
-    <section id="control" className="scroll-mt-16 bg-noir text-blanc-casse dark:bg-grey-800">
-      <div className={clsx(WRAP, 'py-16 md:py-32')}>
+    <section id="control" className="scroll-mt-16 bg-cherry text-on-cherry">
+      <div className={clsx(WRAP, 'py-16 md:py-28')}>
         <Reveal><h2 className="t-h1 max-w-[16ch] text-balance">{t('landing.ctrlTitle')}</h2></Reveal>
-        <ol className="mt-10 border-t border-grey-700 md:mt-16">
+        <ol className="mt-10 border-t border-on-cherry/25 md:mt-14">
           {[1, 2, 3].map((n) => (
-            <li key={n} className="grid gap-y-1.5 border-b border-grey-700 py-6 md:grid-cols-12 md:gap-x-6">
-              <h3 className="t-h4 md:col-span-6">{t(`landing.c${n}`)}</h3>
-              <p className="t-body text-grey-400 md:col-span-5 md:col-start-8">{t(`landing.c${n}d`)}</p>
+            <li key={n} className="grid gap-y-1.5 border-b border-on-cherry/25 py-6 md:grid-cols-[1fr_1.3fr] md:gap-x-8">
+              <h3 className="font-sans text-[18px] font-semibold normal-case leading-snug tracking-normal">{t(`landing.c${n}`)}</h3>
+              <p className="text-[15.5px] leading-relaxed opacity-85">{t(`landing.c${n}d`)}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-16 grid gap-6 md:grid-cols-12 md:gap-6">
-          <h3 className="t-h2 md:col-span-6">{t('landing.privTitle')}</h3>
-          <div className="md:col-span-5 md:col-start-8">
-            <ul className="space-y-3 border-t border-grey-700 pt-4">
+        <div className="mt-14 grid gap-6 md:grid-cols-[1fr_1.3fr] md:gap-8">
+          <h3 className="t-h2">{t('landing.privTitle')}</h3>
+          <div>
+            <ul className="space-y-2.5 border-t border-on-cherry/25 pt-3">
               {[1, 2, 3].map((n) => (
                 <li key={n} className="text-[16px]">{t(`landing.p${n}`)}</li>
               ))}
             </ul>
-            <p className="mt-5 text-[12px] text-grey-400">{t('landing.privNote')}</p>
+            <p className="mt-5 text-[13px] opacity-75">{t('landing.privNote')}</p>
           </div>
         </div>
       </div>
@@ -240,21 +232,21 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const items = [1, 2, 3, 4, 5, 6, 7];
   return (
-    <section id="faq" className={clsx(WRAP, 'scroll-mt-20 py-16 md:py-32')}>
-      <div className="grid gap-8 md:grid-cols-12 md:gap-6">
-        <h2 className="t-h1 md:col-span-5">{t('landing.faqTitle')}</h2>
-        <div className="border-t border-ink md:col-span-6 md:col-start-7">
+    <section id="faq" className={clsx(WRAP, 'scroll-mt-20 py-16 md:py-28')}>
+      <div className="grid gap-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
+        <h2 className="t-h1">{t('landing.faqTitle')}</h2>
+        <div className="border-t border-line">
           {items.map((n) => {
             const isOpen = open === n;
             return (
               <div key={n} className="border-b border-line">
                 <h3 className="font-sans normal-case">
-                  <button type="button" className="flex min-h-[60px] w-full items-center justify-between gap-4 py-5 text-left text-[18px] font-medium leading-snug tracking-[-0.005em]" aria-expanded={isOpen} aria-controls={`faq-a-${n}`} id={`faq-q-${n}`} onClick={() => setOpen(isOpen ? null : n)}>
+                  <button type="button" className="flex min-h-[60px] w-full items-center justify-between gap-4 py-4 text-left text-[16.5px] font-semibold tracking-normal" aria-expanded={isOpen} aria-controls={`faq-a-${n}`} id={`faq-q-${n}`} onClick={() => setOpen(isOpen ? null : n)}>
                     {t(`landing.q${n}`)}
                     <Icon name="plus" size={18} className={clsx('shrink-0 text-muted transition-transform duration-180', isOpen && 'rotate-45')} />
                   </button>
                 </h3>
-                <div id={`faq-a-${n}`} role="region" aria-labelledby={`faq-q-${n}`} hidden={!isOpen} className="t-body max-w-[60ch] pb-6 pr-8 text-muted">{t(`landing.a${n}`)}</div>
+                <div id={`faq-a-${n}`} role="region" aria-labelledby={`faq-q-${n}`} hidden={!isOpen} className="max-w-[60ch] pb-5 pr-8 text-[15.5px] leading-relaxed text-muted">{t(`landing.a${n}`)}</div>
               </div>
             );
           })}
@@ -269,16 +261,15 @@ function Final() {
   const { me } = useSession();
   return (
     <section className="border-t border-line">
-      <div className={clsx(WRAP, 'grid items-end gap-8 py-16 md:grid-cols-12 md:gap-6 md:py-32')}>
-        <div className="md:col-span-8">
-          {/* Manual line break in titles (charter § 4): « Ton avenir. ⏎ À ta façon. » */}
-          <h2 className="t-display-l"><span className="block">{t('landing.finalTitleA')}</span><span className="block">{t('landing.finalTitleB')}</span></h2>
-          <div className="mt-10">
+      <div className={clsx(WRAP, 'grid items-center gap-8 py-16 md:grid-cols-[auto_1fr] md:gap-14 md:py-24')}>
+        <Mascot pose="send" size={180} className="mx-auto md:mx-0" />
+        <div className="text-center md:text-left">
+          <h2 className="t-h1 text-balance"><span className="block">{t('landing.finalTitleA')}</span><span className="block">{t('landing.finalTitleB')}</span></h2>
+          <div className="mt-8">
             {me ? <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/signup" icon={<Icon name="arrowRight" size={18} />}>{t('landing.finalCta')}</CtaLink>}
           </div>
-          <p className="mt-5 text-[14px] text-muted">{t('landing.heroNote')}</p>
+          <p className="mt-4 text-[13.5px] text-muted">{t('landing.heroNote')}</p>
         </div>
-        <Mascot pose="send" size={180} className="md:col-span-3 md:col-start-10" />
       </div>
     </section>
   );
@@ -288,9 +279,8 @@ function Footer() {
   const { t } = useI18n();
   return (
     <footer className="border-t border-line">
-      <div className={clsx(WRAP, 'flex flex-col gap-3 py-8 text-[12px] text-muted sm:flex-row sm:items-center sm:justify-between')} style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
-        <Wordmark mark={false} />
-        <p className="t-baseline !text-[12px] text-ink" aria-hidden>{BRAND.baseline}</p>
+      <div className={clsx(WRAP, 'flex flex-col gap-3 py-8 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between')} style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
+        <Wordmark className="!text-[20px]" />
         <p>{t('landing.footerLegal')}</p>
         <p>{t('landing.footerMade')}</p>
       </div>
@@ -299,7 +289,10 @@ function Footer() {
 }
 
 export default function Landing() {
+  // .lumo-landing scopes the landing's own tokens and utilities (src/features/landing/landing.css): the landing keeps
+  // the look of brand/landing/lumo-landing.html while the app follows the charter.
   return (
+    <div className="lumo-landing">
     <div className="min-h-dvh overflow-x-clip bg-bg">
       <Header />
       <main id="main">
@@ -313,6 +306,7 @@ export default function Landing() {
         <Final />
       </main>
       <Footer />
+    </div>
     </div>
   );
 }
