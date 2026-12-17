@@ -173,6 +173,7 @@ export function displayTerm(canon: string, text: string): string {
   }
   let terms = termRes.get(canon);
   if (!terms) {
+    if (termRes.size > 4000) termRes.clear(); // canonical skills are a bounded set, free skill names are not
     terms = [canon, ...(SKILLS[canon] || [])].sort((a, b) => b.length - a.length).map((a) => ({ a, re: new RegExp(`[ /(,]${escapeRe(norm(a))}[ /),.]`), raw: new RegExp(escapeRe(a), 'i') }));
     termRes.set(canon, terms);
   }

@@ -150,8 +150,8 @@ const TopCard = forwardRef<DeckHandle, TopProps>(({ offer, density, lift, enterF
 TopCard.displayName = 'TopCard';
 
 /** Two sheets peek behind the top card; the next one rises as you push the top one away. */
-export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Density; returning?: { id: string; action: SwipeAction } | null; stamps?: Stamps; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
-  ({ offers, density, returning, stamps, onDecided, onInfo }, ref) => {
+export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Density; returning?: { id: string; action: SwipeAction } | null; stamps?: Stamps; help?: string; onDecided: (o: Offer, a: SwipeAction) => void; onInfo: (o: Offer) => void }>(
+  ({ offers, density, returning, stamps, help, onDecided, onInfo }, ref) => {
     const t = useT();
     const reduce = useReducedMotion();
     const lift = useMotionValue(0);
@@ -164,7 +164,7 @@ export const SwipeDeck = forwardRef<DeckHandle, { offers: Offer[]; density?: Den
     const behind = offers.slice(1, 3);
     return (
       <div className="relative h-full w-full" role="region" aria-label={t('discover.deckLabel')} aria-roledescription="carousel">
-        <p id="deck-help" className="sr-only">{t('discover.deckHelp')}</p>
+        <p id="deck-help" className="sr-only">{help ?? t('discover.deckHelp')}</p>
         {behind
           .map((o, i) => (
             <motion.div

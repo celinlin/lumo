@@ -21,7 +21,7 @@ export function KeyAction({ label, icon, onClick, tone = 'quiet', disabled, shor
       )}
     >
       <Icon name={icon} size={tone === 'quiet' ? 19 : 22} strokeWidth={2} />
-      {text && <span className="hidden min-[360px]:inline">{text}</span>}
+      {text && <span className="hidden whitespace-nowrap min-[360px]:inline">{text}</span>}
     </button>
   );
 }

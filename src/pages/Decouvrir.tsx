@@ -323,6 +323,7 @@ export default function Decouvrir() {
                 ref={deckRef}
                 offers={offers}
                 density="md"
+                help={t('visitor.deckHelp')}
                 stamps={{ like: t('visitor.stampLike'), pass: t('visitor.stampPass'), save: t('visitor.stampSave') }}
                 onDecided={decide}
                 onInfo={(o) => setDetail(o.id)}
@@ -335,7 +336,7 @@ export default function Decouvrir() {
                 <KeyAction label={t('visitor.undo')} icon="undo" onClick={undo} shortcut="U" disabled={!decisions.length} />
                 <KeyAction label={t('visitor.pass')} icon="x" tone="pass" onClick={() => act('pass')} shortcut="ArrowLeft" disabled={!top} />
                 <KeyAction label={t('visitor.save')} icon="bookmark" tone="save" onClick={() => act('save')} shortcut="S" disabled={!top} />
-                <KeyAction label={t('visitor.like')} text={t('visitor.like')} icon="check" tone="like" onClick={() => act('like')} shortcut="ArrowRight" disabled={!top} />
+                <KeyAction label={t('visitor.like')} text={t('visitor.likeShort')} icon="check" tone="like" className="px-3 max-[419px]:[&>svg]:hidden" onClick={() => act('like')} shortcut="ArrowRight" disabled={!top} />
                 <KeyAction label={t('visitor.info')} icon="info" onClick={() => top && setDetail(top.id)} shortcut="Enter" disabled={!top} />
               </div>
               <p className="mt-2 text-center text-[13px] text-muted">{t('visitor.noSend')}</p>
