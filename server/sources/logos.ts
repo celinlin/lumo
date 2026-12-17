@@ -66,6 +66,11 @@ export function imageInfo(buf: Uint8Array): { type: ImageType; width: number } |
   return null;
 }
 
+/** An SVG logo must be a plain drawing: no script, event handler, javascript: link, embedded document or external reference. */
+export function unsafeSvg(svg: string) {
+  return /<script|<foreignObject|<iframe|<embed|<object|\bon[a-z]+\s*=|javascript:|data:text\/html|<use[^>]+href=["'](?!#)/i.test(svg);
+}
+
 /** Ordered candidate URLs for a domain (see the header comment). */
 export async function logoCandidates(domain: string): Promise<string[]> {
   const clean = cleanDomain(domain);
@@ -140,6 +145,7 @@ export async function downloadImage(url: string, minPx = MIN_PX): Promise<{ buf:
     const buf = new Uint8Array(Buffer.concat(chunks));
     const info = imageInfo(buf);
     if (!info || info.width < minPx) return null;
+    if (info.type === 'svg' && unsafeSvg(Buffer.from(buf).toString('utf8'))) return null;
     return { buf, ...info };
   } catch {
     return null;

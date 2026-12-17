@@ -11,7 +11,7 @@ import { LOGO_DIR, IMAGE_MIME, type ImageType } from '../sources/logos';
 
 export const filesRoutes = new Hono<AuthEnv>();
 
-/** Company logos fetched by the scout (public, cacheable). SVGs are served with a CSP that blocks any script. */
+/** Company logos fetched by the scout (public, cacheable). SVGs are checked at download and served as attachments. */
 filesRoutes.get('/logos/:file', (c) => {
   const m = c.req.param('file').match(/^([\w-]+)\.(png|jpg|gif|webp|ico|svg)$/);
   if (!m) return c.text('Not found', 404);
@@ -21,7 +21,9 @@ filesRoutes.get('/logos/:file', (c) => {
     'content-type': IMAGE_MIME[m[2] as ImageType],
     'cache-control': 'public, max-age=604800',
     'x-content-type-options': 'nosniff',
-    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    // The app-wide secure headers replace any CSP set here, so an SVG is sent as a download: an <img> still shows it,
+    // but opening it directly never renders it as a document under our origin.
+    ...(m[2] === 'svg' ? { 'content-disposition': 'attachment; filename="logo.svg"' } : {}),
   });
 });
 

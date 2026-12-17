@@ -45,6 +45,14 @@ describe('imageInfo', () => {
     expect(logos.imageInfo(ico([16, 256]))).toEqual({ type: 'ico', width: 256 });
     expect(logos.imageInfo(Buffer.from('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"></svg>'))?.type).toBe('svg');
   });
+  it('flags SVGs that could run code', () => {
+    expect(logos.unsafeSvg('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h10v10z"/></svg>')).toBe(false);
+    expect(logos.unsafeSvg('<svg><script>alert(1)</script></svg>')).toBe(true);
+    expect(logos.unsafeSvg('<svg onload="alert(1)"></svg>')).toBe(true);
+    expect(logos.unsafeSvg('<svg><a href="javascript:alert(1)"><path/></a></svg>')).toBe(true);
+    expect(logos.unsafeSvg('<svg><use href="https://evil.example/x.svg#a"/></svg>')).toBe(true);
+    expect(logos.unsafeSvg('<svg><use href="#shape"/></svg>')).toBe(false);
+  });
   it('refuses HTML and unknown bytes', () => {
     expect(logos.imageInfo(Buffer.from('<!doctype html><html></html>'))).toBeNull();
     expect(logos.imageInfo(Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]))).toBeNull();
