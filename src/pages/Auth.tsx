@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Logo } from '../components/brand/Logo';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import clsx from 'clsx';
@@ -27,9 +28,8 @@ function SidePanel() {
   const { t } = useI18n();
   return (
     <aside className="relative hidden overflow-hidden bg-plum text-on-plum lg:flex lg:flex-col lg:justify-between lg:p-12">
-      <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2 font-wordmark text-[28px] leading-none text-on-plum">
-        <AgentMark state="idle" size={32} label="" />
-        {BRAND.name.toUpperCase()}
+      <Link to="/" className="relative z-10 inline-flex w-fit items-center gap-2 text-on-plum">
+        <Logo height={26} />
       </Link>
       <div className="relative mx-auto my-8 grid place-items-center" aria-hidden>
         <div className="absolute h-[300px] w-[300px] rounded-full bg-bg/[0.07]" />

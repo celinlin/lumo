@@ -7,7 +7,7 @@ export default {
     login: 'Se connecter', start: 'Commencer', openApp: 'Ouvrir l\'appli',
     switchLang: 'Switch to English', themeToggle: 'Changer de thème',
 
-    heroKicker: 'Tu choisis les offres. Lumo postule.',
+    heroKicker: 'Ton avenir. À ta façon.',
     heroTitleA: 'Trouve ton prochain job.',
     heroTitleB: 'Lumo s\'occupe du reste.',
     heroSub: 'Découvre les offres qui te correspondent, valide tes candidatures personnalisées et laisse Lumo postuler pour toi.',
@@ -97,7 +97,7 @@ export default {
     q6: 'Que deviennent mes données ?', a6: 'Elles servent à tes candidatures, rien d\'autre. Tu peux tout exporter ou tout supprimer.',
     q7: 'Combien ça coûte ?', a7: 'Les tarifs ne sont pas encore fixés. On te le dira clairement avant de te demander quoi que ce soit.',
 
-    finalTitleA: 'Tu choisis les offres.', finalTitleB: 'Lumo postule.',
+    finalTitleA: 'Ton avenir.', finalTitleB: 'À ta façon.',
     finalCta: 'Trouver mon prochain job',
     footerLegal: 'Mentions légales et politique de confidentialité : à compléter avant le lancement.', footerMade: 'Nom de travail, susceptible de changer.',
   },
@@ -107,7 +107,7 @@ export default {
     login: 'Sign in', start: 'Get started', openApp: 'Open the app',
     switchLang: 'Passer en français', themeToggle: 'Toggle theme',
 
-    heroKicker: 'You pick the offers. Lumo applies.',
+    heroKicker: 'Your future. Your way.',
     heroTitleA: 'Find your next job.',
     heroTitleB: 'Lumo handles the rest.',
     heroSub: 'Discover offers that fit you, approve your tailored applications and let Lumo apply for you.',
@@ -197,7 +197,7 @@ export default {
     q6: 'What happens to my data?', a6: 'It\'s used for your applications, nothing else. You can export or delete everything.',
     q7: 'How much does it cost?', a7: 'Pricing isn\'t set yet. We\'ll tell you clearly before asking you for anything.',
 
-    finalTitleA: 'You pick the offers.', finalTitleB: 'Lumo applies.',
+    finalTitleA: 'Your future.', finalTitleB: 'Your way.',
     finalCta: 'Find my next job',
     footerLegal: 'Legal notice and privacy policy: to be completed before launch.', footerMade: 'Working name, may change.',
   },

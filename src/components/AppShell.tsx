@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Logo } from './brand/Logo';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
@@ -36,9 +37,9 @@ function Count({ n, className }: { n?: number; className?: string }) {
 /** The wordmark + Lumo's mark. Brand name always comes from shared/brand.ts. */
 export function Wordmark({ className, mark = true }: { className?: string; mark?: boolean }) {
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 font-wordmark text-[26px] leading-none tracking-[-0.01em] text-ink', className)}>
+    <span className={clsx('inline-flex items-center gap-2 text-ink', className)}>
       {mark && <AgentMark state="idle" size={30} label="" />}
-      <span className="-mt-0.5">{BRAND.name.toUpperCase()}</span>
+      <Logo height={22} />
     </span>
   );
 }

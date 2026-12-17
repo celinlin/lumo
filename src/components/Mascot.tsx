@@ -4,7 +4,8 @@ import { lazy, Suspense, useState } from 'react';
 /**
  * Lumo — the felt octopus career companion (see docs/MASCOT.md).
  * Every pose is a studio render (Blender Cycles: real wool fibres, subsurface felt — scripts/blender/) of the shared
- * rig in src/components/octo3d, sitting in its glowing aura. The live WebGL octopus is opt-in (`live`): it follows
+ * rig in src/components/octo3d, recoloured to the brand vermillon #F34225 (scripts/brand/recolor-octo.py; props in ink).
+ * The glowing aura is off by default: the new identity has no gradients. The live WebGL octopus is opt-in (`live`): it follows
  * the pointer but cannot match the studio renders, so the renders are the default everywhere.
  */
 export type Pose =
@@ -24,7 +25,7 @@ function canWebGL() {
   }
 }
 
-export function Mascot({ pose = 'idle', size = 160, className, label, still, live, aura = true }: {
+export function Mascot({ pose = 'idle', size = 160, className, label, still, live, aura = false }: {
   pose?: Pose; size?: number; className?: string; label?: string; still?: boolean; live?: boolean; aura?: boolean;
   /** @deprecated the aura replaced the sticker blob */ sticker?: boolean;
 }) {

@@ -16,6 +16,7 @@ export default {
         oat: v('bg'),
         espresso: v('ink'),
         paprika: v('paprika'),
+        vermillon: v('vermillon'),
         accent: v('accent'),
         'accent-ink': v('accent-text'),
         'accent-text': v('accent-text'),
@@ -50,14 +51,13 @@ export default {
         cream: v('bg'),
       },
       fontFamily: {
-        // Antonio: condensed display face, often uppercase with tight leading for big titles. Also the wordmark.
-        display: ['Antonio', '"Arial Narrow"', 'ui-sans-serif', 'sans-serif'],
-        wordmark: ['Antonio', '"Arial Narrow"', 'ui-sans-serif', 'sans-serif'],
-        // Jost: body and UI.
-        sans: ['Jost', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        serif: ['Jost', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        // JetBrains Mono: labels, kickers, numbers (uppercase, tracked).
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        // One family (docs/brand): Neue Montreal if licensed, else Inter. Display = same family, Medium + tight tracking.
+        display: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        wordmark: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // Data: Inter with tabular figures (use .tabular). Mono kept only for code-like values.
+        mono: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       // Fine-grained opacities used for hairlines and paper tints (border-ink/12, bg-ink/8…).
       opacity: { 3: '0.03', 6: '0.06', 7: '0.07', 8: '0.08', 12: '0.12', 14: '0.14', 16: '0.16', 18: '0.18', 22: '0.22', 35: '0.35', 45: '0.45', 55: '0.55', 65: '0.65', 85: '0.85' },

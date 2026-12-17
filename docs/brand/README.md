@@ -33,7 +33,7 @@ Point d'entrée unique de tous les livrables. Un livrable = un seul fichier de r
 | Kit réseaux sociaux | Figma | P1 | 5 | À venir | — |
 | Stratégie marketing | Document | P1 | 5 | À venir | — |
 | Calendrier éditorial | Tableur | P1 | 5 | À venir | — |
-| Mascotte et motion design | SVG / Rive | P1 | 4 | Poulpe existant (`docs/MASCOT.md`), refonte à venir | — |
+| Mascotte et motion design | SVG / Rive | P1 | 4 | Poulpe feutrine recoloré vermillon dans le produit (D-016) ; pistes vectorielles dans `brand/mascot/` | — |
 | Programme communautaire | Document | P2 | 5 | À venir | — |
 | Decision log | Tableau | — | continu | Ouvert | [decision-log.md](decision-log.md) |
 
