@@ -28,6 +28,9 @@ export const clientIp = (c: Context) => (c.req.header('x-forwarded-for')?.split(
 /** Endpoint-specific budgets (method + path prefix). The first match wins; everything else falls back to "default". */
 const RULES: { m?: string; p: RegExp; limit: number; windowMs: number; name: string }[] = [
   { m: 'POST', p: /^\/api\/auth\/(login|signup|demo)/, limit: 20, windowMs: 10 * 60_000, name: 'auth' },
+  { p: /^\/api\/auth\/linkedin\//, limit: 30, windowMs: 10 * 60_000, name: 'oauth' },
+  // Visitor feed (no session): each call ranks every open offer, so a tighter budget than the default.
+  { m: 'POST', p: /^\/api\/public\//, limit: 40, windowMs: 10 * 60_000, name: 'public' },
   { m: 'POST', p: /^\/api\/(jobs\/import|import\/)/, limit: 20, windowMs: 10 * 60_000, name: 'import' },
   { m: 'POST', p: /^\/api\/applications\/authorize/, limit: 30, windowMs: 10 * 60_000, name: 'authorize' },
   { m: 'POST', p: /^\/api\/(swipe|jobs\/[^/]+\/prepare)/, limit: 240, windowMs: 10 * 60_000, name: 'swipe' },

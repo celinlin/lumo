@@ -21,6 +21,8 @@ import { filesRoutes } from './routes/files';
 import { sandboxRoutes } from './routes/sandbox';
 import { digestRoutes, startDigestScheduler } from './agents/digest';
 import { adminRoutes } from './routes/admin';
+import { publicRoutes, warmPublic } from './routes/public';
+import { linkedinRoutes } from './routes/linkedin';
 import { startWorker } from './agents/queue';
 import './agents/applications';
 import './agents/apply/runner';
@@ -50,7 +52,7 @@ app.onError((err, c) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, ai: env.ai.provider, demo: env.demoMode }));
-for (const r of [authRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes, adminRoutes, digestRoutes]) app.route('/', r as any);
+for (const r of [authRoutes, linkedinRoutes, publicRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes, adminRoutes, digestRoutes]) app.route('/', r as any);
 
 // SERVE_DIST=true lets a demo deployment serve the built UI without switching to production (which disables demo mode).
 if (env.isProd || process.env.SERVE_DIST === 'true') {
@@ -64,4 +66,5 @@ serve({ fetch: app.fetch, port: env.port }, (i) => {
 });
 
 if (env.workerInline) { startWorker(); startDigestScheduler(); }
+warmPublic();
 if (env.demoMode) import('./db/seed-demo').then((m) => m.seedPlatform()).catch((e) => console.error('[seed]', e));

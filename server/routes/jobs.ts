@@ -65,7 +65,7 @@ function becauseOf(job: Job, prefs: Preferences, loc: Locale): string[] {
 /** Card payload = the job + only what the card needs: 2 missions and 1–2 concrete reasons. */
 export type Card = DiscoverCard & { missions: string[]; reasons: string[]; seniority: string };
 
-const short = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;:–-]+\S*$/, '')}…` : t).replace(/\.$/, '');
+export const short = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;:–-]+\S*$/, '')}…` : t).replace(/\.$/, '');
 
 function reasonsOf(job: Job, m: Match, prefs: Preferences | undefined, loc: Locale, discovery: boolean): string[] {
   const fr = loc === 'fr';
@@ -83,7 +83,7 @@ function reasonsOf(job: Job, m: Match, prefs: Preferences | undefined, loc: Loca
 
 /** A real mission line, not a heading ("🚀 ABOUT US", "Your role:", "WHAT YOU'LL DO"). */
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/gu;
-function cleanMission(x: string) {
+export function cleanMission(x: string) {
   const t = x.replace(EMOJI, '').replace(/^[\s•\-*·–—>:]+/, '').trim();
   if (t.length < 25 || t.length > 260) return null;
   if (/:$/.test(t)) return null;

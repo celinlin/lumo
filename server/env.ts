@@ -45,5 +45,7 @@ export const env = {
   oauth: {
     google: !!process.env.GOOGLE_CLIENT_ID,
     apple: !!process.env.APPLE_CLIENT_ID,
+    /** LinkedIn « Sign In with LinkedIn using OpenID Connect »: both values are needed, the secret never leaves the server. */
+    linkedin: !!(process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET),
   },
 };
