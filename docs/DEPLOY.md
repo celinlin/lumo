@@ -54,8 +54,8 @@ Actions tab ("Fly Deploy" > "Run workflow").
 
 Two details matter:
 
-- `NODE_OPTIONS=--experimental-sqlite` is set in `fly.toml` because the Playwright 1.49.1 base image ships Node 22.12,
-  where `node:sqlite` still sits behind that flag (it is unflagged from Node 22.13).
+- The Dockerfile copies the `node` binary of the current Node 22 over the one of the Playwright 1.49.1 image (Node 22.12),
+  whose `node:sqlite` fails on a numbered parameter used twice (`?1 ... ?1`).
 - `APPLY_LIVE_SUBMISSIONS=false` keeps the agent in rehearsal: it fills official forms but never submits. Switch it to
   `true` only when the team decides to send real applications.
 

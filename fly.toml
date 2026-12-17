@@ -11,8 +11,7 @@ primary_region = "fra"
   PORT = "8787"
   DATA_DIR = "/data"
   SERVE_DIST = "true"
-  # L'image Playwright 1.49.1 embarque Node 22.12, où node:sqlite demande encore ce drapeau (inutile dès 22.13).
-  NODE_OPTIONS = "--experimental-sqlite --disable-warning=ExperimentalWarning"
+  NODE_OPTIONS = "--disable-warning=ExperimentalWarning"
   PUBLIC_URL = "https://lumo-app.fly.dev"
   # Répétition : l'agent remplit les formulaires mais ne clique jamais sur « envoyer ».
   # Passer à "true" seulement quand le groupe l'a décidé.
