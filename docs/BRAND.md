@@ -255,8 +255,11 @@ ton rédactionnel. Les règles de l'ancien système restent donc en vigueur :
 | Erreur réseau | « Ça a coincé. » puis « Rien n'est perdu. Réessaie dans un instant. » |
 
 Conformément à la décision D-011 (proposée), la formule « Lumo postule » a été retirée de la landing. Le hero dit
-maintenant que Lumo prépare un dossier adapté à chaque offre et que c'est la personne qui décide de l'envoi.
-L'envoi réel reste dans le produit (D-013).
+« Tu choisis les offres. Lumo remplit les formulaires. », et l'étape de démo correspondante s'appelle « Ton dossier
+part ». L'envoi réel reste dans le produit (D-013).
+
+La landing suit aussi une règle de sobriété : pas de surtitre au-dessus de chaque section, pas de numéros 01/02
+devant les étapes, une seule couleur par titre, et la mascotte seulement dans le hero et dans le bloc final.
 
 ## 11. Ce que la charte ne précise pas
 

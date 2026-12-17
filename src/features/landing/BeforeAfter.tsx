@@ -26,7 +26,7 @@ export function BeforeAfter() {
     <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4 lg:gap-8">
       {/* Before */}
       <figure className="flex min-w-0 flex-col">
-        <p className="t-label mb-3 flex items-center gap-2"><span aria-hidden className="h-[3px] w-5 bg-ink/40" />{t('landing.before')}</p>
+        <p className="t-label mb-3">{t('landing.before')}</p>
         <div className="relative flex-1 overflow-hidden rounded-[12px] border border-line bg-raised p-4 sm:p-5" aria-hidden>
           <div className="flex flex-wrap gap-1.5">
             {tabs.map((tab, i) => (
@@ -45,8 +45,8 @@ export function BeforeAfter() {
               </motion.span>
             ))}
           </div>
-          <div className="mt-5 rotate-[-1.5deg] rounded-[4px] bg-butter px-4 py-3 text-butter-ink sm:ml-auto sm:max-w-[290px]">
-            <p className=" text-[12px] tracking-[0.005em]">{t('landing.todo')}</p>
+          <div className="mt-5 rounded-[4px] bg-butter px-4 py-3 text-butter-ink sm:ml-auto sm:max-w-[290px]">
+            <p className="text-[13px] font-semibold">{t('landing.todo')}</p>
             <ul className="mt-2 space-y-1.5 text-[14px] font-medium">
               {tasks.map((x) => (
                 <li key={x} className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export function BeforeAfter() {
 
       {/* With Lumo */}
       <figure className="flex min-w-0 flex-col">
-        <p className="t-label mb-3 flex items-center gap-2 !text-accent-ink"><span aria-hidden className="h-[3px] w-5 bg-paprika" />{t('landing.after')}</p>
+        <p className="t-label mb-3 !text-ink">{t('landing.after')}</p>
         <div className="relative flex flex-1 flex-col rounded-[12px] border border-ink bg-surface p-4 sm:p-5" aria-hidden>
           <p className="t-label !text-[12px]">{t('landing.example')}</p>
           <ul className="mt-2">
