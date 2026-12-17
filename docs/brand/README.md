@@ -45,6 +45,7 @@ brand/logo/{a,b,c}/  logos : lumo-<direction>-<variante>.{svg,png}
 brand/logo/icons/    app icons, favicons, monogrammes
 brand/tokens/        tokens (JSON W3C + CSS) et contrastes mesurés
 brand/presentation/  présentation HTML des fondations (Sprint 1)
+brand/preview/       preview interactive de la plateforme (landing, app étudiant, espace entreprise)
 scripts/brand/       générateurs : logos.py, export-png.cjs, contrast.py
 ```
 
