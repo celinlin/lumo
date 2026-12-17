@@ -28,6 +28,7 @@ addColumn('jobs', 'updated_at', 'TEXT');
 addColumn('jobs', 'removed_at', 'TEXT');
 addColumn('jobs', 'board_id', 'TEXT');
 addColumn('companies', 'logo_checked_at', 'TEXT');
+addColumn('companies', 'logo_v', 'INTEGER');
 addColumn('scout_boards', 'domain', 'TEXT');
 addColumn('scout_boards', 'last_duration_ms', 'INTEGER');
 addColumn('scout_boards', 'last_error', 'TEXT');
