@@ -1,0 +1,43 @@
+# Lumo sur Fly.io : le serveur complet (API, collecte, agent, interface) dans un seul conteneur.
+# Voir docs/DEPLOY.md. Une seule machine, car SQLite et le planificateur tournent dans le processus.
+app = "lumo-app"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "8787"
+  DATA_DIR = "/data"
+  SERVE_DIST = "true"
+  # L'image Playwright 1.49.1 embarque Node 22.12, où node:sqlite demande encore ce drapeau (inutile dès 22.13).
+  NODE_OPTIONS = "--experimental-sqlite --disable-warning=ExperimentalWarning"
+  PUBLIC_URL = "https://lumo-app.fly.dev"
+  # Répétition : l'agent remplit les formulaires mais ne clique jamais sur « envoyer ».
+  # Passer à "true" seulement quand le groupe l'a décidé.
+  APPLY_LIVE_SUBMISSIONS = "false"
+
+[[mounts]]
+  source = "lumo_data"
+  destination = "/data"
+  initial_size = "3gb"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # La collecte tourne en continu : la machine ne s'arrête pas quand personne n'est connecté.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "60s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
