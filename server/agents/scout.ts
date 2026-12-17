@@ -371,6 +371,13 @@ registerHandler('scout', async (t) => {
   return { boards: results.length, ...matchNewForUser(userId, { merged }) };
 });
 
+/**
+ * Platform boards that turned out to be wrong. Each one is disabled and its offers still open are closed.
+ * teamtailor/homa is hôma, a Portuguese home-goods retailer (shops in Portugal and Spain), not Homa Games.
+ */
+export const RETIRED_BOARDS: { ats: string; token: string; reason: string }[] = [
+  { ats: 'teamtailor', token: 'homa', reason: 'hôma (retail, Portugal and Spain), not Homa Games' },
+];
 let started = false;
 /** Starts the platform scheduler (runs whether or not anyone is logged in). */
 export function startScheduler() {
@@ -387,13 +394,6 @@ if (env.workerInline || /worker\.ts$/.test(process.argv[1] || '')) startSchedule
 /** Kept for back-compat with older imports. */
 export const scheduleScout = startScheduler;
 
-/**
- * Platform boards that turned out to be wrong. Each one is disabled and its offers still open are closed.
- * teamtailor/homa is hôma, a Portuguese home-goods retailer (shops in Portugal and Spain), not Homa Games.
- */
-export const RETIRED_BOARDS: { ats: string; token: string; reason: string }[] = [
-  { ats: 'teamtailor', token: 'homa', reason: 'hôma (retail, Portugal and Spain), not Homa Games' },
-];
 export function retireBoards(list: { ats: string; token: string; reason: string }[]) {
   for (const b of list) {
     const board = q.get<any>('SELECT id FROM scout_boards WHERE user_id IS NULL AND ats=? AND token=?', [b.ats, b.token]);
