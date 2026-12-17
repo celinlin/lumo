@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumo brand foundations</title>
+<meta name="claude:search" content="Présentation des fondations de marque de Lumo, plateforme de découverte et de matching professionnel : plateforme de marque, trois directions de logo comparables en direct, palette vermillon et noir avec contrastes WCAG, typographie, grille et grammaire graphique du point. Page éditoriale de style suisse, fond noir et blanc cassé, accent vermillon. Aussi : brand book, charte graphique, revue d'identité.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--v:#F34225;--n:#141414;--o:#F5F4EE;--w:#fff;--g2:#DCDBD4;--g4:#97968F;--g5:#6F6E68;--g6:#55544F;--g7:#3A3A37;--g8:#262624;
+--bg:light-dark(var(--o),var(--n));--ink:light-dark(var(--n),var(--o));--ink2:light-dark(var(--g6),var(--g4));--line:light-dark(var(--g2),var(--g7));--surf:light-dark(var(--w),var(--g8))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"ss03","cv11";overflow-x:clip}
+.band{padding-block:clamp(48px,8vw,128px);padding-inline:max(5vw,20px)}
+.wrap{max-width:1312px;margin:0 auto}
+h1,h2,h3{font-weight:500;margin:0;letter-spacing:-.03em;line-height:1}
+h2{font-size:clamp(36px,6vw,88px);letter-spacing:-.035em;line-height:.95}
+h3{font-size:clamp(20px,2vw,28px);letter-spacing:-.01em;line-height:1.15;font-weight:600}
+p{margin:0 0 1em;max-width:62ch}
+.k{font-size:13px;font-weight:500;color:var(--ink2);margin:0 0 20px;display:flex;gap:10px;align-items:center}
+.k::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--v);flex:none}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}
+.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:1/-1}.o1{grid-column:9/13}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr);gap:16px}.grid>*{grid-column:1/-1!important}}
+.rule{border-top:1px solid var(--line)}
+.flag{display:inline-block;font-size:12px;font-weight:500;border:1px solid currentColor;border-radius:999px;padding:2px 10px;color:var(--ink2)}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--n);color:var(--o);display:flex;gap:20px;align-items:center;padding:12px max(5vw,20px);border-bottom:1px solid var(--g7)}
+nav svg{height:20px;width:auto;flex:none}nav .scroll{display:flex;gap:18px;font-size:14px}
+nav a{color:var(--o);text-decoration:none;white-space:nowrap;opacity:.75}nav a:hover,nav a:focus-visible{opacity:1;text-decoration:underline;text-decoration-color:var(--v);text-underline-offset:4px}
+/* hero */
+.hero{background:var(--n);color:var(--o);min-height:min(92vh,900px);display:grid;grid-template-rows:auto 1fr auto;gap:40px}
+.heroLogo{width:min(100%,820px);height:auto;display:block}
+.hero h1{font-size:clamp(44px,9vw,144px);letter-spacing:-.045em;line-height:.92;align-self:end}
+.hero .meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;font-size:14px;color:var(--g4);border-top:1px solid var(--g7);padding-top:16px}
+.base{letter-spacing:.04em;color:var(--o);font-weight:500}
+/* socle */
+.socle dt{font-size:13px;color:var(--ink2);font-weight:500;padding-top:16px}
+.socle dd{margin:4px 0 16px;font-size:clamp(18px,1.6vw,22px);line-height:1.35;letter-spacing:-.01em;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.promise{font-size:clamp(32px,4.4vw,64px);line-height:1;letter-spacing:-.035em;font-weight:500}
+.rows>div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,4fr);gap:24px;padding:20px 0;border-top:1px solid var(--line)}
+.rows b{font-weight:600;font-size:20px;letter-spacing:-.01em}
+.rows .no{color:var(--ink2)}
+@media(max-width:700px){.rows>div{grid-template-columns:minmax(0,1fr);gap:6px}}
+.aud{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-top:1px solid var(--line)}
+.aud div{padding:24px 20px 24px 0;border-bottom:1px solid var(--line)}.aud h3{margin-bottom:12px}.aud q{display:block;font-size:20px;line-height:1.25;letter-spacing:-.01em;margin-bottom:12px;quotes:"« " " »"}.aud p{font-size:15px;color:var(--ink2);margin:0}
+/* logo lab */
+.lab{background:var(--n);color:var(--o)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0}
+.tabs button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--g7);background:transparent;color:var(--o);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--o);color:var(--n);border-color:var(--o)}
+.tabs button:focus-visible,.swatch button:focus-visible{outline:2px solid var(--v);outline-offset:3px}
+.stage{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.tile{border-radius:4px;padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:220px;position:relative}
+.tile small{font-size:12px;opacity:.7}
+.t-main{grid-column:span 8;background:var(--o);color:var(--n);min-height:360px}
+.t-dark{grid-column:span 4;background:var(--g8)}
+.t-v{grid-column:span 4;background:var(--v);color:var(--n)}
+.t-icon{grid-column:span 4;background:var(--g8);align-items:flex-start}
+.t-small{grid-column:span 4;background:var(--o);color:var(--n)}
+@media(max-width:900px){.stage>*{grid-column:1/-1!important}}
+.wm{width:100%;height:auto;display:block}
+.icon{width:120px;height:120px;border-radius:27px;overflow:hidden;display:block}
+.icon svg{width:100%;height:100%;display:block}
+.sizes{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.sizes svg{display:block;width:auto}
+.lock{display:flex;flex-direction:column;gap:14px}.lock span{font-size:clamp(16px,1.6vw,22px);font-weight:500;letter-spacing:-.01em}
+.why{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;margin-top:40px;padding-top:24px;border-top:1px solid var(--g7)}
+.why p{color:var(--o)}.why .lim{color:var(--g4)}
+@media(max-width:900px){.why{grid-template-columns:minmax(0,1fr)}}
+.score{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;align-items:center}
+.bar{height:6px;background:var(--g7);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--v)}
+.reco{color:var(--n);background:var(--v);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;vertical-align:middle}
+/* colour */
+.swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line)}
+@media(max-width:800px){.swatches{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.swatch{min-height:280px;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+.swatch b{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.swatch code{font:500 14px Inter,sans-serif;font-feature-settings:"tnum";display:block;line-height:1.6}
+.swatch button{font:500 13px Inter,sans-serif;align-self:flex-start;background:none;border:1px solid currentColor;color:inherit;border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer}
+.prop{display:flex;height:56px;margin:24px 0 8px;border:1px solid var(--line)}
+.prop div{display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--ink2);font-size:13px}
+td.n{font-feature-settings:"tnum";white-space:nowrap}
+.chip{display:inline-flex;align-items:center;justify-content:center;width:64px;height:36px;border-radius:4px;font-weight:600;font-size:15px;border:1px solid var(--line)}
+.ok{color:light-dark(#1E6B45,#5CC28C)}.lg{color:light-dark(#8A5300,#F2B53C)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+.scroll{overflow-x:auto}
+/* type */
+.spec>div{display:grid;grid-template-columns:minmax(120px,2fr) minmax(0,10fr);gap:24px;padding:18px 0;border-top:1px solid var(--line);align-items:baseline}
+.spec small{display:block;color:var(--ink2);font-size:12px;line-height:1.5;font-feature-settings:"tnum"}
+.spec .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.spec>div{grid-template-columns:minmax(0,1fr);gap:4px}.spec .s{white-space:normal}}
+/* grammar */
+.gram{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.gram>div{background:var(--bg);padding:24px;display:flex;flex-direction:column;gap:12px}
+.gram svg{width:100%;height:140px;display:block}
+.gram p{font-size:15px;color:var(--ink2);margin:0}
+/* grid demo */
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;height:220px;position:relative;margin-top:24px}
+.cols i{background:color-mix(in srgb,var(--v) 12%,transparent)}
+.cols .t{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;align-items:start;padding-top:24px}
+.cols .t b{grid-column:1/8;font-size:clamp(26px,4vw,56px);font-weight:500;letter-spacing:-.035em;line-height:.95}
+.cols .t span{grid-column:9/13;font-size:15px;align-self:end;padding-bottom:16px}
+@media(max-width:700px){.cols{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.cols i:nth-child(n+5){display:none}.cols .t{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.cols .t b{grid-column:1/-1}.cols .t span{grid-column:2/-1}}
+/* decisions */
+.dec{background:var(--v);color:var(--n)}
+.dec .k{color:var(--n)}.dec .k::before{background:var(--n)}
+.dec ol{list-style:none;padding:0;margin:32px 0 0;counter-reset:d}
+.dec li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;padding:20px 0;border-top:1px solid var(--n)}
+.dec li b{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+@media(max-width:700px){.dec li{grid-template-columns:minmax(0,1fr);gap:4px}}
+footer{background:var(--n);color:var(--g4);font-size:14px}
+footer a{color:var(--o)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections">
+  <svg viewBox="0 -52 552 153" aria-label="lumo."><path id="navw" fill="#F5F4EE"/><path id="navp" fill="#F34225"/></svg>
+  <div class="scroll"><a href="#socle">Socle</a><a href="#cibles">Cibles</a><a href="#logo">Logo</a><a href="#couleur">Couleur</a><a href="#typo">Typographie</a><a href="#grille">Grille</a><a href="#point">Grammaire</a><a href="#decisions">Décisions</a></div>
+</nav>
+
+<header class="hero band">
+  <div class="wrap" style="width:100%"><!--ANIM--></div>
+  <div class="wrap" style="width:100%;display:grid;align-items:end"><h1>Ton avenir.<br>À ta façon.</h1></div>
+  <div class="wrap meta" style="width:100%"><span class="base">DISCOVER. CONNECT. GROW.</span><span>Sprint 1 · Brand Foundations · v0.1, à valider</span></div>
+</header>
+
+<section class="band" id="socle"><div class="wrap">
+  <p class="k">Plateforme de marque</p>
+  <div class="grid">
+    <div class="c7"><h2>La rencontre entre une ambition et une opportunité.</h2></div>
+    <div class="c4 o1"><p>Chercher un premier emploi est long, répétitif et impersonnel. Les étudiants ne voient qu'une fraction des métiers accessibles, les entreprises ne trouvent pas les bons profils, les écoles manquent d'une vue d'ensemble. Lumo réduit ces frictions. La technologie sert l'expérience ; elle n'est pas l'argument.</p></div>
+  </div>
+  <div class="grid" style="margin-top:56px">
+    <dl class="socle c7" style="margin:0">
+      <dt>Vision</dt><dd>Un monde où chaque début de carrière part d'un vrai choix, pas d'un hasard ni de l'épuisement.</dd>
+      <dt>Mission</dt><dd>Rendre visibles toutes les possibilités professionnelles d'un jeune talent, puis l'aider à rencontrer les bonnes, avec moins d'effort et plus de clarté.</dd>
+      <dt>Raison d'être</dt><dd>Que personne ne passe à côté d'un métier ou d'un talent faute de l'avoir vu.</dd>
+      <dt>Positionnement</dt><dd>L'application de découverte et de matching professionnel qui rassemble les opportunités, explique pourquoi elles correspondent et aide à candidater mieux, en gardant toujours la main.</dd>
+    </dl>
+    <div class="c4 o1" style="display:flex;flex-direction:column;justify-content:space-between;gap:32px">
+      <div><p class="k">Promesse</p><p class="promise">Tu explores. Tu choisis. Tu valides.</p></div>
+      <p style="color:var(--ink2);font-size:15px">Personnalité : la grande sœur ou le grand frère qui vient de décrocher le poste qu'on vise. Direct sans être brutal, optimiste sans être naïf, précis sans être froid, professionnel sans être corporate.</p>
+    </div>
+  </div>
+  <div style="margin-top:72px"><p class="k">Valeurs, en comportements vérifiables</p>
+  <div class="rows" id="values"></div></div>
+</div></section>
+
+<section class="band rule" id="cibles"><div class="wrap">
+  <p class="k">Messages par cible</p>
+  <div class="grid"><div class="c8"><h2>Une marque, cinq conversations.</h2></div></div>
+  <div class="aud" id="aud" style="margin-top:48px"></div>
+  <p style="margin-top:20px;font-size:14px;color:var(--ink2)">Aucun client, partenaire, utilisateur ou résultat n'est revendiqué : il n'en existe pas à ce jour.</p>
+</div></section>
+
+<section class="band lab" id="logo"><div class="wrap">
+  <p class="k" style="color:var(--g4)">Recherche de logo</p>
+  <div class="grid"><div class="c8"><h2>Trois directions. Un même point de départ.</h2></div>
+  <div class="c4"><p style="color:var(--g4);margin-top:8px">Vrais tracés vectoriels, sans police nécessaire. Choisis une direction : toutes les applications se mettent à jour.</p></div></div>
+  <div class="tabs" role="tablist" aria-label="Direction de logo">
+    <button role="tab" id="tab-a" aria-selected="false" aria-controls="stage">A · Swiss Wordmark</button>
+    <button role="tab" id="tab-b" aria-selected="false" aria-controls="stage">B · Custom Lettering</button>
+    <button role="tab" id="tab-c" aria-selected="true" aria-controls="stage">C · Motion Identity <span class="reco">recommandée</span></button>
+  </div>
+  <div class="stage" id="stage" role="tabpanel">
+    <div class="tile t-main"><small>Logo principal · noir et point vermillon sur blanc cassé</small><svg class="wm" data-w="#141414" data-p="#F34225"></svg><small>Zone de protection : 1 hauteur d'x · minimum 72 px / 18 mm</small></div>
+    <div class="tile t-dark"><small>Sur fond sombre · lockup signature</small><div class="lock"><svg class="wm" data-w="#F5F4EE" data-p="#F34225" style="max-width:240px"></svg><span>Ton avenir. À ta façon.</span></div></div>
+    <div class="tile t-v"><small>Sur vermillon · monochrome noir</small><svg class="wm" data-w="#141414" data-p="#141414"></svg></div>
+    <div class="tile t-small"><small>Petites tailles · 48 · 24 · 16 px de haut</small><div class="sizes"><svg data-h="48" data-w="#141414" data-p="#F34225"></svg><svg data-h="24" data-w="#141414" data-p="#F34225"></svg><svg data-h="16" data-w="#141414" data-p="#F34225"></svg></div></div>
+    <div class="tile t-icon"><small>App icon · favicon</small><div style="display:flex;gap:20px;align-items:flex-end"><span class="icon" id="icon"></span><span id="fav" style="width:32px;height:32px;display:block"></span><span id="fav16" style="width:16px;height:16px;display:block"></span></div></div>
+  </div>
+  <div class="why"><div><h3 id="wt"></h3><p id="wd" style="margin-top:12px"></p><p id="wl" class="lim"></p></div><div class="score" id="ws"></div></div>
+</div></section>
+
+<section class="band" id="couleur"><div class="wrap">
+  <p class="k">Couleur</p>
+  <div class="grid"><div class="c7"><h2>Quatre couleurs. Une seule qui crie.</h2></div><div class="c4 o1"><p>Le vermillon est rare, donc il compte. Sur un aplat vermillon, le texte est toujours noir : c'est la seule association qui passe AA pour du petit texte.</p></div></div>
+  <div class="swatches" style="margin-top:48px" id="sw"></div>
+  <div class="prop" aria-label="Proportions d'usage"><div style="flex:6;background:var(--o);color:var(--n)">Blanc cassé et blanc · 60 %</div><div style="flex:3;background:var(--n);color:var(--o)">Noir · 30 %</div><div style="flex:1;background:var(--v);color:var(--n)">10 %</div></div>
+  <p style="font-size:13px;color:var(--ink2)">CMJN indicatifs, calculés mathématiquement : à valider par l'imprimeur sur le papier réel. Le vermillon est hors gamut en quadrichromie, prévoir un ton direct.</p>
+  <h3 style="margin:56px 0 16px">Contrastes mesurés (WCAG 2.1)</h3>
+  <table class="stack"><thead><tr><th>Exemple</th><th>Texte sur fond</th><th>Ratio</th><th>Verdict</th><th>Règle</th></tr></thead><tbody id="ct"></tbody></table>
+</div></section>
+
+<section class="band rule" id="typo"><div class="wrap">
+  <p class="k">Typographie</p>
+  <div class="grid"><div class="c7"><h2>Une seule famille. La force vient de l'échelle.</h2></div><div class="c4 o1"><p>Neue Montreal si la licence est achetée, sinon Inter, ici affiché. Les grands titres sont en Medium, jamais en Bold : la puissance vient du contraste de taille et de l'espace.</p></div></div>
+  <div class="spec" id="spec" style="margin-top:48px"></div>
+</div></section>
+
+<section class="band rule" id="grille"><div class="wrap">
+  <p class="k">Grille et composition</p>
+  <div class="grid"><div class="c7"><h2>12 · 8 · 4 colonnes. Asymétrique par défaut.</h2></div><div class="c4 o1"><p>Base 4 px, rythme 8 px. Marges 64 · 32 · 20, gouttières 24 · 20 · 16. Titre sur 7 colonnes, texte sur 4, une colonne de silence entre les deux.</p></div></div>
+  <div class="cols" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><div class="t"><b>Un stage peut changer la suite.</b><span>Rayons : 0 éditorial · 4 champs · 12 cartes. Aucune ombre diffuse.</span></div></div>
+</div></section>
+
+<section class="band rule" id="point"><div class="wrap">
+  <p class="k">Langage graphique</p>
+  <div class="grid"><div class="c7"><h2>La grammaire du point.</h2></div><div class="c4 o1"><p>Chaque forme vient du logo et a une raison d'être. Rien n'est posé pour décorer.</p></div></div>
+  <div class="gram" id="gram" style="margin-top:48px"></div>
+</div></section>
+
+<section class="band dec" id="decisions"><div class="wrap">
+  <p class="k">À toi de trancher</p>
+  <h2>Six décisions pour finir le Sprint 1.</h2>
+  <ol id="dl"></ol>
+</div></section>
+
+<footer class="band" style="padding-block:40px"><div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px">
+  <span>lumo. · Fondations de marque v0.1 · document de travail, non public</span>
+  <span>Sources : docs/brand/ dans le dépôt · contrastes calculés · disponibilité juridique du nom non vérifiée</span>
+</div></footer>
+
+<script>
+{
+const D=/*DIRS*/, IC=/*ICONS*/, FV=/*FAV*/;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const nav=D.c; $('#navw').setAttribute('d',nav.w); $('#navp').setAttribute('d',nav.p);
+
+const V=[['Le choix','La personne décide. Le swipe sélectionne, il n\'envoie rien.','Jamais de candidature sans case cochée.'],
+['La clarté','Chaque recommandation affiche ses raisons et ses limites.','Jamais de probabilité d\'embauche ni de pourcentage faussement précis.'],
+['L\'ouverture','Les recommandations explorent des métiers voisins et des parcours atypiques.','Jamais de bulle, jamais un seul parcours imposé.'],
+['La justesse','Réel, prototypé et démonstration sont toujours distingués.','Jamais de faux chiffres, faux témoignages, faux statuts.'],
+['L\'élan','Les petites victoires réelles sont célébrées.','Jamais de culpabilisation, jamais de prime au volume.']];
+$('#values').innerHTML=V.map(v=>`<div><b>${v[0]}</b><span>${v[1]}</span><span class="no">${v[2]}</span></div>`).join('');
+
+const A=[['Étudiants','Ton avenir. À ta façon.','Toutes tes opportunités au même endroit, triées et expliquées. Rien ne part sans ta validation.'],
+['Entreprises','Moins de candidatures au hasard. Plus de bonnes rencontres.','Des talents juniors qui ont choisi d\'être visibles, un matching critère par critère, des invitations ciblées.'],
+['Écoles','Accompagner chaque étudiant, sans surveiller personne.','Indicateurs agrégés, opportunités et événements centralisés, aucun classement.'],
+['Partenaires','Vos opportunités, vues par les bonnes personnes.','Portée auprès d\'une audience qui cherche, attribution claire de la source.'],
+['Investisseurs','Découverte, matching explicable et candidature, dans une marque grand public.','Prototype fonctionnel et identité aujourd\'hui. Traction : rien à revendiquer encore.']];
+$('#aud').innerHTML=A.map(a=>`<div><h3>${a[0]}</h3><q>${a[1]}</q><p>${a[2]}</p></div>`).join('');
+
+const W={a:{t:'A · Swiss Wordmark',d:'Inter Display SemiBold, minuscules, approche resserrée de −3,5 %. Le point est le seul élément vermillon. C\'est la réponse la plus directement suisse : neutre, lisible partout, déployable demain.',l:'Limite : le dessin appartient à une police libre. Il est peu protégeable et peu distinctif sans son point.',s:[3,1,1,1,1,3]},
+b:{t:'B · Custom Lettering',d:'Lettres géométriques monolinéaires dessinées sur mesure. Signature : le u et le m partagent un même fût. Deux lettres qui se rencontrent et deviennent une forme, c\'est le matching dessiné dans le nom.',l:'Limite : la ligature se perd sous 24 px de haut ; la version compacte s\'en passe.',s:[2,2,3,2,2,2]},
+c:{t:'C · Motion Identity',d:'Le point final devient un disque vermillon de la taille du o. Le cercle vide, c\'est la possibilité ; le disque plein, c\'est la rencontre. Le point devient tout le système : sélection, nouveauté, curseur de carrière, favicon. Reconnaissable sans logo.',l:'Limite : le disque pèse lourd et demande de la place à droite ; il disparaît sur vermillon, on passe alors en monochrome. Le point reste à valider (brief § 9).',s:[2,3,3,3,3,2]}};
+const SL=['Lisibilité à 16 px','Singularité','Propriété du dessin','Potentiel d\'animation','Génère un système','Mise en œuvre immédiate'];
+function draw(k){
+  const d=D[k];
+  $$('#stage svg[data-w]').forEach(s=>{s.setAttribute('viewBox',d.vb);s.setAttribute('role','img');s.setAttribute('aria-label','lumo.');
+    s.innerHTML=`<path d="${d.w}" fill="${s.dataset.w}"/><path d="${d.p}" fill="${s.dataset.p}"/>`;
+    if(s.dataset.h){s.style.height=s.dataset.h+'px'}});
+  $('#icon').innerHTML=IC[k]; $('#fav').innerHTML=FV[k]; $('#fav16').innerHTML=FV[k];
+  $$('#fav svg,#fav16 svg').forEach(s=>{s.style.width='100%';s.style.height='100%'});
+  $('#wt').textContent=W[k].t; $('#wd').textContent=W[k].d; $('#wl').textContent=W[k].l;
+  $('#ws').innerHTML=SL.map((l,i)=>`<span>${l}</span><span class="bar"><i style="width:${W[k].s[i]/3*100}%"></i></span>`).join('');
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.id==='tab-'+k)));
+}
+$$('.tabs button').forEach((b,i,all)=>{b.addEventListener('click',()=>draw(b.id.slice(4)));
+  b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=all[(i+(e.key==='ArrowRight'?1:2))%3];n.focus();draw(n.id.slice(4))}})});
+draw('c');
+
+const S=[['Vermillon','#F34225','243 · 66 · 37','0 · 73 · 85 · 5','#F34225','#141414','Signature, sélection, moments forts'],
+['Noir','#141414','20 · 20 · 20','0 · 0 · 0 · 92','#141414','#F5F4EE','Texte, navigation, fonds sombres'],
+['Blanc cassé','#F5F4EE','245 · 244 · 238','0 · 0 · 3 · 4','#F5F4EE','#141414','Fond principal, éditorial'],
+['Blanc','#FFFFFF','255 · 255 · 255','papier','#FFFFFF','#141414','Surfaces, documents']];
+$('#sw').innerHTML=S.map(s=>`<div class="swatch" style="background:${s[4]};color:${s[5]}"><b>${s[0]}</b><div><code>HEX ${s[1]}</code><code>RGB ${s[2]}</code><code>CMJN ${s[3]}</code><p style="font-size:14px;margin:8px 0 12px">${s[6]}</p><button type="button" data-hex="${s[1]}">Copier ${s[1]}</button></div></div>`).join('');
+$$('#sw button').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.hex);b.textContent='Copié'}catch(e){b.textContent=b.dataset.hex}setTimeout(()=>b.textContent='Copier '+b.dataset.hex,1400)}));
+
+const C=[['#141414','#F5F4EE','Noir sur blanc cassé','16,72','AAA','Texte courant'],
+['#F5F4EE','#141414','Blanc cassé sur noir','16,72','AAA','Texte courant en sombre'],
+['#141414','#F34225','Noir sur vermillon','4,93','AA','Boutons et aplats : texte toujours noir'],
+['#F34225','#141414','Vermillon sur noir','4,93','AA','Texte vermillon autorisé en sombre'],
+['#FFFFFF','#F34225','Blanc sur vermillon','3,74','Grand texte','Titres ≥ 24 px seulement'],
+['#F34225','#F5F4EE','Vermillon sur blanc cassé','3,39','Grand texte · UI','Point, icônes, sélection. Jamais de petit texte'],
+['#55544F','#F5F4EE','Gris 600 sur blanc cassé','6,89','AA','Texte secondaire'],
+['#6F6E68','#F5F4EE','Gris 500 sur blanc cassé','4,64','AA','Légendes (minimum)']];
+$('#ct').innerHTML=C.map(c=>`<tr><td><span class="chip" style="color:${c[0]};background:${c[1]}">Aa</span></td><td>${c[2]}</td><td class="n">${c[3]}</td><td class="${c[4].startsWith('AA')?'ok':'lg'}">${c[4]}</td><td>${c[5]}</td></tr>`).join('');
+
+const T=[['Display XL','500 · 144/64 · 0,92 · −4 %',144,500,.92,-.04,'Ton avenir.'],['Display L','500 · 96/48 · 0,95 · −3,5 %',96,500,.95,-.035,'À ta façon.'],
+['H1','500 · 64/36 · 1,0 · −3 %',64,500,1,-.03,'Découvrir'],['H2','500 · 44/28 · 1,05 · −2 %',44,500,1.05,-.02,'Sélection du jour'],
+['H3','600 · 28/22 · 1,15 · −1 %',28,600,1.15,-.01,'Chargée d\'études marketing'],['H4','600 · 20/18 · 1,25 · −0,5 %',20,600,1.25,-.005,'Entreprise · Lyon · Alternance'],
+['Body L','400 · 20/18 · 1,5',20,400,1.5,-.005,'Ce métier mérite peut-être un deuxième regard.'],['Body M','400 · 17/16 · 1,55',17,400,1.55,-.002,'Tu choisis les offres. Rien ne part sans ta validation.'],
+['Body S','400 · 14 · 1,5',14,400,1.5,0,'Publiée il y a 2 jours · source : site carrières officiel'],['Caption','400 · 12 · 1,4',12,400,1.4,.002,'Exemple fictif, à titre d\'illustration'],
+['Label','500 · 13 · 1,2',13,500,1.2,.005,'Stage · 6 mois · Hybride'],['Button','500 · 16 · 1,0',16,500,1,0,'Découvrir mes offres →'],['Data','500 tnum · 32/24',32,500,1,-.02,'1 250 € · 03/02 · 12']];
+$('#spec').innerHTML=T.map(t=>`<div><small><b style="color:var(--ink);font-weight:600">${t[0]}</b><br>${t[1]}</small><span class="s" style="font-size:clamp(${Math.min(t[2],Math.max(12,t[2]*.45))}px,${t[2]/13}vw,${t[2]}px);font-weight:${t[3]};line-height:${t[4]};letter-spacing:${t[5]}em;${t[0]==='Data'?'font-feature-settings:\'tnum\'':''}">${t[6]}</span></div>`).join('');
+$('#spec').insertAdjacentHTML('beforeend','<p style="font-size:13px;color:var(--ink2);margin-top:12px">Exemples d\'offres fictifs, pour illustrer la composition.</p>');
+
+const v='var(--v)',k='var(--ink)',g='var(--line)';
+const G=[['Le point','Ici, maintenant, pour toi. Sélection active, nouveauté, favicon, signature d\'affiche.',`<circle cx="130" cy="70" r="44" fill="${v}"/>`],
+['Le cercle','Une possibilité encore ouverte. États non sélectionnés, étapes futures, métiers à découvrir.',`<circle cx="130" cy="70" r="34" fill="none" stroke="${k}" stroke-width="20"/>`],
+['La rencontre','Deux éléments qui se reconnaissent : le matching. Écran de match, invitation.',`<circle cx="90" cy="70" r="34" fill="none" stroke="${k}" stroke-width="20"/><circle cx="180" cy="70" r="44" fill="${v}"/>`],
+['L\'intersection','Ce que deux profils ont en commun. Le Match Breakdown en dérive.',`<clipPath id="ci"><circle cx="150" cy="70" r="50"/></clipPath><circle cx="105" cy="70" r="50" fill="none" stroke="${k}" stroke-width="2"/><circle cx="150" cy="70" r="50" fill="${v}"/><circle cx="105" cy="70" r="50" fill="${k}" clip-path="url(#ci)"/>`],
+['La carte','Une opportunité lisible en un regard. Format affiche 4:5.',`<rect x="60" y="12" width="96" height="120" rx="6" fill="none" stroke="${g}" stroke-width="2" transform="rotate(-8 108 72)"/><rect x="100" y="10" width="96" height="120" rx="6" fill="${k}"/><circle cx="178" cy="112" r="8" fill="${v}"/><rect x="112" y="24" width="54" height="8" fill="var(--bg)"/>`],
+['La trajectoire','Un chemin qui change de direction. Arcs aux rayons du logo, jamais de zigzag.',`<path d="M20 120 H80 A42 42 0 0 0 122 78 V62 A42 42 0 0 1 164 20 H240" fill="none" stroke="${k}" stroke-width="4"/><path d="M122 78 A52 52 0 0 0 174 130 H240" fill="none" stroke="${g}" stroke-width="4"/><circle cx="240" cy="20" r="10" fill="${v}"/><circle cx="240" cy="130" r="8" fill="none" stroke="${k}" stroke-width="3"/>`],
+['Le filet','Ordre et structure. Séparateurs, tableaux, soulignement des liens.',`<g stroke="${k}" stroke-width="2"><line x1="20" y1="40" x2="240" y2="40"/><line x1="20" y1="70" x2="240" y2="70"/><line x1="20" y1="100" x2="240" y2="100"/></g><line x1="20" y1="104" x2="120" y2="104" stroke="${v}" stroke-width="2"/>`],
+['La flèche','Direction, prochaine étape. CTA, navigation, carrousel.',`<path d="M40 70 H210 M180 40 L210 70 L180 100" fill="none" stroke="${k}" stroke-width="6" stroke-linecap="square"/><circle cx="40" cy="70" r="10" fill="${v}"/>`]];
+$('#gram').innerHTML=G.map(x=>`<div><svg viewBox="0 0 260 140" aria-hidden="true">${x[2]}</svg><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join('');
+
+const DL=[['Direction de logo','A, B ou C. Recommandation : C, avec la ligature u–m de B en option pour les très grands formats.'],
+['Le point comme élément graphique','Valider que le point (disque vermillon) devient l\'unité de tout le système graphique.'],
+['Licence Neue Montreal','Acheter (desktop, web, app) ou rester sur Inter. Les tokens fonctionnent avec les deux.'],
+['Petit texte vermillon sur clair','Recommandation : interdit. Liens noirs soulignés en vermillon. Option : un Vermillon Ink #C3301A.'],
+['Ancien slogan « Lumo postule »','Recommandation : le retirer de la communication. « Tu choisis les offres. » devient un message secondaire.'],
+['Disponibilité juridique du nom','Lancer la recherche d\'antériorité (INPI, EUIPO, WIPO) avant toute dépense de marque visible.']];
+$('#dl').innerHTML=DL.map(d=>`<li><b>${d[0]}</b><span>${d[1]}</span></li>`).join('');
+}
+</script>
+</body>
+</html>

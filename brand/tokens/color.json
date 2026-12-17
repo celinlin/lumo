@@ -1,0 +1,99 @@
+{
+  "$description": "Lumo color tokens — Sprint 1 foundation (W3C Design Tokens format). Source of truth for brand/tokens/colors.css.",
+  "brand": {
+    "vermillon": {
+      "$type": "color",
+      "$value": "#F34225"
+    },
+    "noir": {
+      "$type": "color",
+      "$value": "#141414"
+    },
+    "blanc-casse": {
+      "$type": "color",
+      "$value": "#F5F4EE"
+    },
+    "blanc": {
+      "$type": "color",
+      "$value": "#FFFFFF"
+    }
+  },
+  "gris": {
+    "50": {
+      "$type": "color",
+      "$value": "#F5F4EE"
+    },
+    "100": {
+      "$type": "color",
+      "$value": "#E9E8E1"
+    },
+    "200": {
+      "$type": "color",
+      "$value": "#DCDBD4"
+    },
+    "300": {
+      "$type": "color",
+      "$value": "#C2C1BA"
+    },
+    "400": {
+      "$type": "color",
+      "$value": "#97968F"
+    },
+    "500": {
+      "$type": "color",
+      "$value": "#6F6E68"
+    },
+    "600": {
+      "$type": "color",
+      "$value": "#55544F"
+    },
+    "700": {
+      "$type": "color",
+      "$value": "#3A3A37"
+    },
+    "800": {
+      "$type": "color",
+      "$value": "#262624"
+    },
+    "900": {
+      "$type": "color",
+      "$value": "#141414"
+    }
+  },
+  "semantic": {
+    "light": {
+      "succes": "#1E6B45",
+      "erreur": "#B0182F",
+      "avertissement": "#8A5300",
+      "information": "#2356A8"
+    },
+    "dark": {
+      "succes": "#5CC28C",
+      "erreur": "#FF7A8A",
+      "avertissement": "#F2B53C",
+      "information": "#8DB4FF"
+    }
+  },
+  "theme": {
+    "light": {
+      "bg": "{brand.blanc-casse}",
+      "surface": "{brand.blanc}",
+      "ink": "{brand.noir}",
+      "ink-2": "{gris.600}",
+      "ink-3": "{gris.500}",
+      "line": "{gris.200}",
+      "accent": "{brand.vermillon}",
+      "on-accent": "{brand.noir}"
+    },
+    "dark": {
+      "bg": "{brand.noir}",
+      "surface": "{gris.800}",
+      "ink": "{brand.blanc-casse}",
+      "ink-2": "{gris.400}",
+      "ink-3": "{gris.400}",
+      "line": "{gris.700}",
+      "accent": "{brand.vermillon}",
+      "on-accent": "{brand.noir}"
+    }
+  }
+}

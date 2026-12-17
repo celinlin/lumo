@@ -1,4 +1,6 @@
-# Lumo — charte « Warm Intelligence »
+# Lumo — charte « Warm Intelligence » (remplacée)
+
+> ⚠️ **Remplacée** par l'identité validée (vermillon #F34225, noir #141414, blanc cassé #F5F4EE, Neue Montreal / Inter) : voir [docs/brand/](brand/README.md) et la décision D-006 du [decision log](brand/decision-log.md). Ce document décrit encore le code actuel du produit jusqu'à la migration du design system (Sprint 2).
 
 > **Tu choisis les offres. Lumo postule.**
 > Trouver un emploi ne devrait pas être un deuxième travail.

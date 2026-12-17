@@ -18,7 +18,7 @@ Le Codespace s'arrête tout seul après 30 min d'inactivité (relance depuis git
 GitHub Pages ne sert que la vitrine statique. Pour l'appli complète (comptes, collecte des offres, préparation et
 envoi des candidatures), un conteneur avec un volume persistant suffit : voir [docs/DEPLOY.md](docs/DEPLOY.md)
 (Dockerfile, variables d'environnement, prérequis). Collecte et sources : [docs/COLLECTION.md](docs/COLLECTION.md).
-API de Découvrir : [docs/API.md](docs/API.md). Marque : [docs/BRAND.md](docs/BRAND.md). Mascotte :
+API de Découvrir : [docs/API.md](docs/API.md). **Marque (nouvelle identité, Sprint 1) : [docs/brand/](docs/brand/README.md)** — l'ancienne charte [docs/BRAND.md](docs/BRAND.md) est remplacée. Mascotte :
 [docs/MASCOT.md](docs/MASCOT.md).
 
 ## Lancer le projet
