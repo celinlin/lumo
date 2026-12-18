@@ -23,6 +23,10 @@ import { digestRoutes, startDigestScheduler } from './agents/digest';
 import { adminRoutes } from './routes/admin';
 import { publicRoutes, warmPublic } from './routes/public';
 import { linkedinRoutes } from './routes/linkedin';
+import { metricsRoutes } from './routes/metrics';
+import { seoRoutes } from './routes/seo';
+import { fallbackStatus } from './spa';
+import { startRetention } from './retention';
 import { startWorker } from './agents/queue';
 import './agents/applications';
 import './agents/apply/runner';
@@ -36,6 +40,9 @@ app.use('*', secureHeaders({
     fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'https:'], connectSrc: ["'self'"], frameAncestors: ["'none'"],
   } : undefined,
   crossOriginResourcePolicy: false,
+  // Same values as extraHeaders (this middleware runs last and would otherwise put back its own defaults).
+  strictTransportSecurity: 'max-age=63072000; includeSubDomains',
+  referrerPolicy: 'strict-origin-when-cross-origin',
 }));
 app.use('*', extraHeaders(env.isProd));
 app.use('*', rateLimit);
@@ -52,13 +59,28 @@ app.onError((err, c) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, ai: env.ai.provider, demo: env.demoMode }));
-for (const r of [authRoutes, linkedinRoutes, publicRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes, adminRoutes, digestRoutes]) app.route('/', r as any);
+for (const r of [seoRoutes, metricsRoutes, authRoutes, linkedinRoutes, publicRoutes, profileRoutes, jobsRoutes, applicationsRoutes, activityRoutes, progressRoutes, inboxRoutes, interviewsRoutes, filesRoutes, sandboxRoutes, adminRoutes, digestRoutes]) app.route('/', r as any);
 
 // SERVE_DIST=true lets a demo deployment serve the built UI without switching to production (which disables demo mode).
 if (env.isProd || process.env.SERVE_DIST === 'true') {
+  // Public build files only (never /files/, /logos/ or the API, which set their own rules). Files under /assets/ carry a
+  // content hash in their name: a year, immutable. Images and icons of public/: a day. HTML and sw.js: always revalidate.
+  app.use('/*', async (c, next) => {
+    await next();
+    const p = c.req.path;
+    if (c.req.method !== 'GET' || c.res.status !== 200 || c.res.headers.get('cache-control')) return;
+    if (p.startsWith('/assets/')) c.header('Cache-Control', 'public, max-age=31536000, immutable');
+    else if (p.startsWith('/octo/') || /^\/[\w.-]+\.(png|ico|svg|webp|webmanifest)$/.test(p)) c.header('Cache-Control', 'public, max-age=86400');
+    else if (p === '/' || p === '/index.html' || p === '/sw.js') c.header('Cache-Control', 'no-cache');
+  });
   app.use('/*', serveStatic({ root: './dist' }));
   const indexHtml = fs.existsSync(path.join('dist', 'index.html')) ? fs.readFileSync(path.join('dist', 'index.html'), 'utf8') : '';
-  app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'not_found' }, 404) : c.html(indexHtml)));
+  // Known app routes get index.html with 200; anything else gets the same page (the app shows its 404) with a real 404.
+  app.get('*', (c) => {
+    if (c.req.path.startsWith('/api/')) return c.json({ error: 'not_found' }, 404);
+    c.header('Cache-Control', 'no-cache');
+    return c.html(indexHtml, fallbackStatus(c.req.path));
+  });
 }
 
 serve({ fetch: app.fetch, port: env.port }, (i) => {
@@ -67,4 +89,5 @@ serve({ fetch: app.fetch, port: env.port }, (i) => {
 
 if (env.workerInline) { startWorker(); startDigestScheduler(); }
 warmPublic();
+startRetention();
 if (env.demoMode) import('./db/seed-demo').then((m) => m.seedPlatform()).catch((e) => console.error('[seed]', e));

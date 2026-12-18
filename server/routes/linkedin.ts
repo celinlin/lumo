@@ -4,6 +4,7 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { q, audit } from '../db';
 import { createSession, newUser, type AuthEnv } from '../auth';
 import { env } from '../env';
+import { recordStep } from './metrics';
 
 /**
  * « Continuer avec LinkedIn »: OpenID Connect, authorization code flow, scopes `openid profile email`.
@@ -115,6 +116,7 @@ linkedinRoutes.get('/api/auth/linkedin/callback', async (c) => {
       userId = newUser(email, null, name.slice(0, 120), saved.locale);
       created = true;
       audit(userId, 'account.created', userId, { consent: true, provider: 'linkedin' });
+      recordStep(from === '/decouvrir' ? 'signup_visitor' : 'signup_direct', c.req.header('user-agent'));
     }
     q.run("INSERT OR IGNORE INTO user_identities (provider,subject,user_id,email) VALUES ('linkedin',?,?,?)", [info.sub, userId, email]);
   }

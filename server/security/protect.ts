@@ -34,6 +34,8 @@ const RULES: { m?: string; p: RegExp; limit: number; windowMs: number; name: str
   { m: 'POST', p: /^\/api\/(jobs\/import|import\/)/, limit: 20, windowMs: 10 * 60_000, name: 'import' },
   { m: 'POST', p: /^\/api\/applications\/authorize/, limit: 30, windowMs: 10 * 60_000, name: 'authorize' },
   { m: 'POST', p: /^\/api\/(swipe|jobs\/[^/]+\/prepare)/, limit: 240, windowMs: 10 * 60_000, name: 'swipe' },
+  // Cookieless audience: a page view per navigation is plenty; anything above is a script.
+  { m: 'POST', p: /^\/api\/metrics\//, limit: 120, windowMs: 10 * 60_000, name: 'metrics' },
   { m: 'POST', p: /^\/api\/admin\//, limit: 60, windowMs: 10 * 60_000, name: 'admin' },
   { p: /^\/api\/documents\/versions\/[^/]+\/export/, limit: 40, windowMs: 10 * 60_000, name: 'export' },
   { p: /^\/api\//, limit: 600, windowMs: 5 * 60_000, name: 'default' },

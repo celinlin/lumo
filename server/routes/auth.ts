@@ -6,6 +6,8 @@ import { env } from '../env';
 import { loginLocked, loginFailed, loginSucceeded } from '../security/protect';
 import { getProfile } from '../engines/passport';
 import { VisitorPayloadSchema, applyVisitorPayload } from '../engines/visitor';
+import { checkSignup, issueFormToken } from '../security/antispam';
+import { recordStep } from './metrics';
 
 export const authRoutes = new Hono<AuthEnv>();
 
@@ -21,18 +23,30 @@ function limited(ip: string) {
 }
 const ipOf = (c: any) => c.req.header('x-forwarded-for')?.split(',')[0] || 'local';
 
+/** Signed timestamp the signup forms ask for when they appear (see security/antispam.ts). */
+authRoutes.get('/api/auth/form-token', (c) => c.json({ token: issueFormToken() }));
+
 authRoutes.post('/api/auth/signup', async (c) => {
   if (limited(ipOf(c))) return c.json({ error: 'rate_limited' }, 429);
+  const raw = await c.req.json().catch(() => ({}));
+  // Robots first, before any lookup: a refused signup says nothing about whether the email already has an account.
+  const spam = checkSignup(raw || {});
+  if (!spam.ok) {
+    console.warn('[antispam] signup refused:', spam.reason);
+    return c.json({ error: 'rejected' }, 400);
+  }
   const body = z.object({
     email: z.string().email(), password: z.string().min(8).max(200), name: z.string().min(1).max(120), locale: z.enum(['fr', 'en']).default('fr'), consent: z.literal(true),
     /** Coming from the visitor flow (/decouvrir): the 5 answers and the swipes kept in the browser. */
     visitor: VisitorPayloadSchema.optional(),
-  }).safeParse(await c.req.json().catch(() => ({})));
+    website: z.string().max(0).optional(), formToken: z.string().max(80),
+  }).safeParse(raw);
   if (!body.success) return c.json({ error: 'invalid', issues: body.error.issues.map((i) => i.path.join('.')) }, 400);
   if (q.get('SELECT 1 FROM users WHERE email=?', [body.data.email.toLowerCase()])) return c.json({ error: 'email_taken' }, 409);
   const id = newUser(body.data.email, body.data.password, body.data.name, body.data.locale);
   audit(id, 'account.created', id, { consent: true, from: body.data.visitor ? 'visitor' : 'signup' });
   const visitor = body.data.visitor ? applyVisitorPayload(id, body.data.visitor) : null;
+  recordStep(body.data.visitor ? 'signup_visitor' : 'signup_direct', c.req.header('user-agent'));
   createSession(c, id);
   return c.json({ ok: true, onboardingDone: !!visitor?.prefsApplied, visitor });
 });
