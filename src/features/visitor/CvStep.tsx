@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { Button } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { DraftReview, Reading, type CvDraft } from '@/features/passport/Import';
 import { LinkedInIcon } from './Gate';
 
 const ACCEPT = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/** Same limit as the server (server/routes/profile.ts), checked here first so a heavy file fails at once. */
+const MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * Right after signup: the CV, optional but encouraged. Two ways in, both through the same parser (POST /api/import/cv):
@@ -24,8 +26,10 @@ export function CvStep({ onDone }: { onDone: () => void }) {
   const [drag, setDrag] = useState(false);
 
   const upload = async (f: File) => {
-    setBusy(true);
     setError(null);
+    if (!/\.(pdf|docx)$/i.test(f.name)) return setError(t('visitor.cvType'));
+    if (f.size > MAX_BYTES) return setError(t('visitor.cvTooLarge'));
+    setBusy(true);
     const started = Date.now();
     try {
       const fd = new FormData();
@@ -33,8 +37,9 @@ export function CvStep({ onDone }: { onDone: () => void }) {
       const r = await api.upload<{ draft: CvDraft }>('/api/import/cv', fd);
       await new Promise((res) => setTimeout(res, Math.max(0, 1200 - (Date.now() - started))));
       setDraft(r.draft);
-    } catch {
-      setError(t('visitor.cvError'));
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : '';
+      setError(t(code === 'too_large' ? 'visitor.cvTooLarge' : code === 'unsupported_file' ? 'visitor.cvType' : 'visitor.cvError'));
     } finally {
       setBusy(false);
     }
