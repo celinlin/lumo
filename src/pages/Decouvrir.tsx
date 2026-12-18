@@ -17,6 +17,8 @@ import { KeyAction } from '@/features/discover/KeyAction';
 import { offerFromDrop, type Offer, type SwipeAction } from '@/features/discover/types';
 import { VisitorDetail } from '@/features/visitor/VisitorDetail';
 import { Gate } from '@/features/visitor/Gate';
+import { usePageMeta } from '@/lib/head';
+import { trackStep } from '@/lib/metrics';
 import { CvStep } from '@/features/visitor/CvStep';
 import {
   CITY_LABEL, DOMAINS, LEVELS, LOOKING, PLACES, PRIORITIES, answersComplete, answersKey, clearVisitor, payloadOf, useVisitorState,
@@ -39,6 +41,7 @@ export default function Decouvrir() {
   const [params, setParams] = useSearchParams();
   const reduce = useReducedMotion();
   const [state, patch] = useVisitorState();
+  usePageMeta('decouvrir');
   const { phase, step, answers, feed, decisions } = state;
   const [dir, setDir] = useState(1);
   const [loadingFeed, setLoadingFeed] = useState(false);
@@ -141,6 +144,13 @@ export default function Decouvrir() {
   useEffect(() => {
     if (finished) setGateOpen(true);
   }, [finished]);
+  // Visitor funnel (cookieless, anonymous): offers shown, then the signup gate. Counted once per page load.
+  useEffect(() => {
+    if (phase === 'feed' && items.length > 0) trackStep('feed_shown');
+  }, [phase, items.length]);
+  useEffect(() => {
+    if (gateOpen) trackStep('gate_shown');
+  }, [gateOpen]);
 
   useEffect(() => {
     if (phase !== 'feed') return;
@@ -159,7 +169,7 @@ export default function Decouvrir() {
     return () => window.removeEventListener('keydown', h);
   });
 
-  const signup = async (f: { name: string; email: string; password: string }) => {
+  const signup = async (f: { name: string; email: string; password: string; website: string; formToken: string }) => {
     await api.post('/api/auth/signup', { ...f, locale, consent: true, visitor: payloadOf(state) });
     patch({ phase: 'cv', claimed: true });
     setGateOpen(false);

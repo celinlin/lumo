@@ -8,6 +8,7 @@ import { Page } from '@/components/AppShell';
 import { Button, EmptyState, ErrorState, Input, Loading, Rule, Kicker, PaperCard, Segmented, useToast } from '@/components/ui';
 import { Mascot } from '@/components/Mascot';
 import { BoardRow, type Board } from '@/features/admin/BoardRow';
+import { AudienceBlock } from '@/features/admin/Audience';
 
 interface Overview {
   activeOffers: number; expiredOffers: number; companies: number; withLogo: number; withSalary: number; duplicatesMerged: number;
@@ -90,6 +91,10 @@ export default function Admin() {
           </PaperCard>
         </section>
       )}
+
+      {/* Audience: cookieless, anonymous (server/routes/metrics.ts) */}
+      <Rule index="A" label={t('admin.audience')} className="mb-4 mt-14" />
+      <AudienceBlock />
 
       {/* 01 — Connectors */}
       <Rule index={1} label={t('admin.connectors')} className="mb-4 mt-14" />

@@ -88,7 +88,9 @@ export default {
     p1: 'Elles servent uniquement à tes candidatures.',
     p2: 'Tu peux les exporter ou les supprimer en entier.',
     p3: 'Tes documents restent privés : liens temporaires et sessions protégées.',
-    privNote: 'Conformité RGPD à valider avant le lancement public.',
+    privNote: 'Ce que Lumo garde, pourquoi et combien de temps :',
+    privLink: 'la politique de confidentialité',
+    heroOctoAlt: 'Lumo, la pieuvre en feutrine, te fait coucou',
 
     faqTitle: 'Questions',
     q1: 'Lumo postule-t-il sans mon accord ?', a1: 'Non. Choisir une offre lance seulement la préparation du dossier. Pour l\'envoyer, il faut cocher la case et donner ton accord pour cette version précise.',
@@ -101,7 +103,7 @@ export default {
 
     finalTitleA: 'Ton avenir.', finalTitleB: 'À ta façon.',
     finalCta: 'Créer mon profil',
-    footerLegal: 'Mentions légales et politique de confidentialité : à compléter avant le lancement.', footerMade: 'Nom de travail, susceptible de changer.',
+    footerMade: 'Nom de travail, susceptible de changer.',
   },
   en: {
     skip: 'Skip to content',
@@ -190,7 +192,9 @@ export default {
     p1: 'Used only for your applications.',
     p2: 'You can export or delete all of it.',
     p3: 'Your documents stay private: temporary links and protected sessions.',
-    privNote: 'GDPR compliance to be validated before public launch.',
+    privNote: 'What Lumo keeps, why and for how long:',
+    privLink: 'the privacy policy',
+    heroOctoAlt: 'Lumo, the felt octopus, waving hello',
 
     faqTitle: 'Questions',
     q1: 'Does Lumo apply without my approval?', a1: 'No. Picking an offer only starts preparing the dossier. To send it, you tick the box and approve that exact version.',
@@ -203,6 +207,6 @@ export default {
 
     finalTitleA: 'Your future.', finalTitleB: 'Your way.',
     finalCta: 'Create my profile',
-    footerLegal: 'Legal notice and privacy policy: to be completed before launch.', footerMade: 'Working name, may change.',
+    footerMade: 'Working name, may change.',
   },
 };

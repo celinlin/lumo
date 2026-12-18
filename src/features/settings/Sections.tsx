@@ -78,7 +78,7 @@ export function AccountPanel() {
         <FieldRow label={t('settings.name')}>
           <div className="flex gap-2">
             <input aria-label={t('settings.name')} className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-            <Button variant="secondary" disabled={!name.trim() || name === me?.user.name} onClick={async () => { await api.patch('/api/me', { name: name.trim() }); await refresh(); toast.push({ title: t('settings.saved'), tone: 'success' }); }}>{t('common.save')}</Button>
+            <Button variant="secondary" disabled={!name.trim() || name === me?.user.name} onClick={async () => { try { await api.patch('/api/me', { name: name.trim() }); await refresh(); toast.push({ title: t('settings.saved'), tone: 'success' }); } catch { toast.push({ title: t('common.error'), tone: 'error' }); } }}>{t('common.save')}</Button>
           </div>
         </FieldRow>
         <FieldRow label={t('settings.email')}><p className="text-[16px] font-medium">{me?.user.email}</p></FieldRow>

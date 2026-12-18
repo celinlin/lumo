@@ -211,7 +211,7 @@ export function SwipeDemo() {
                       <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{t('landing.demoSentBody')}</p>
                       <div className="mt-5 flex flex-wrap gap-3">
                         <Button variant="secondary" onClick={restart} icon={<Icon name="refresh" size={17} />}>{t('landing.demoAgain')}</Button>
-                        <CtaLink to="/signup" size="md">{t('landing.demoReal')}</CtaLink>
+                        <CtaLink to="/decouvrir" size="md">{t('landing.heroCta')}</CtaLink>
                       </div>
                     </motion.div>
                   )}

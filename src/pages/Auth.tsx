@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import clsx from 'clsx';
 import { useI18n } from '@/i18n';
 import { useSession } from '@/lib/session';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { Button, Input } from '@/components/ui';
 import { BRAND } from '@shared/brand';
 import { Icon } from '@/components/Icon';
@@ -13,6 +13,10 @@ import { AgentMark } from '@/components/Agent';
 import { Wordmark } from '@/components/AppShell';
 import { Mascot } from '@/components/Mascot';
 import { LinkedInIcon } from '@/features/visitor/Gate';
+import { usePageMeta } from '@/lib/head';
+import { ConsentText, FieldError, Honeypot, focusFirst, serverErrors, useFieldChecks, useFormToken, type FieldErrors } from '@/features/auth/signupKit';
+
+const IDS = { name: 'auth-name', email: 'auth-email', password: 'pw', consent: 'auth-consent' } as const;
 
 interface Providers { email: boolean; google: { enabled: boolean }; apple: { enabled: boolean }; linkedin?: { enabled: boolean }; demo: boolean }
 
@@ -61,7 +65,7 @@ function ProviderButton({ label, enabled, icon }: { label: string; enabled: bool
       className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[4px] border border-line-strong bg-surface text-[15px] font-medium transition hover:border-ink disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon} {label}
-      {!enabled && <span className="rounded-[4px] bg-ink/[0.07] px-2 py-0.5 text-[12px] font-semibold tracking-[0.005em] text-muted">{t('auth.soonShort')}</span>}
+      {!enabled && <span className="rounded-[4px] bg-ink/[0.07] px-2 py-0.5 text-[12px] font-semibold tracking-[0.005em] text-ink">{t('auth.soonShort')}</span>}
     </button>
   );
 }
@@ -89,6 +93,16 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const liResult = params.get('linkedin');
   const [error, setError] = useState<string | null>(liResult && !['ok', 'created'].includes(liResult) ? t(`visitor.liErr.${['state', 'email', 'consent', 'cancelled', 'disabled'].includes(liResult) ? liResult : 'error'}`) : null);
   const isSignup = mode === 'signup';
+  usePageMeta(isSignup ? 'signup' : 'login');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [tried, setTried] = useState(false);
+  const [website, setWebsite] = useState('');
+  const check = useFieldChecks(mode);
+  const form = useFormToken(isSignup);
+  // After a first attempt, the messages follow what the person types.
+  useEffect(() => {
+    if (tried) setFieldErrors(check({ name, email, password, consent }));
+  }, [tried, name, email, password, consent, check]);
 
   useEffect(() => {
     api.get<Providers>('/api/auth/providers').then(setProviders).catch(() => setProviders(null));
@@ -97,6 +111,8 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     setError(null);
+    setFieldErrors({});
+    setTried(false);
   }, [mode]);
   /** LinkedIn (OpenID Connect): signing in reaches an existing account; creating one needs the consent box ticked. */
   const linkedin = () => {
@@ -108,23 +124,27 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     if (me) nav(me.onboardingDone || next?.startsWith('/decouvrir') ? next || '/app/discover' : '/onboarding', { replace: true });
   }, [me, nav, next]);
 
-  const errMsg = (e: unknown) => {
-    const code = e instanceof ApiError ? e.code : '';
-    return code === 'email_taken' ? t('auth.errEmailTaken') : code === 'bad_credentials' ? t('auth.errBadCredentials') : code === 'invalid' ? t('auth.errInvalid') : code === 'rate_limited' ? t('auth.errRate') : t('auth.errGeneric');
-  };
+  const errMsg = (e: unknown) => serverErrors(e, t).form || t('auth.errGeneric');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (isSignup && !consent) return setError(t('auth.errConsent'));
+    setTried(true);
+    const errs = check({ name, email, password, consent });
+    setFieldErrors(errs);
+    if (Object.keys(errs).length) return focusFirst(errs, IDS);
     setLoading('form');
     try {
-      if (isSignup) await api.post('/api/auth/signup', { email, password, name, locale, consent: true });
-      else await api.post('/api/auth/login', { email, password });
+      if (isSignup) await api.post('/api/auth/signup', { email: email.trim(), password, name: name.trim(), locale, consent: true, website, formToken: form.token || '' });
+      else await api.post('/api/auth/login', { email: email.trim(), password });
       await refresh();
       nav(isSignup ? '/onboarding' : next || '/app/discover', { replace: true });
     } catch (err) {
-      setError(errMsg(err));
+      const r = serverErrors(err, t);
+      setFieldErrors(r.fields);
+      setError(r.form);
+      focusFirst(r.fields, IDS);
+      if (isSignup) form.refresh();
     } finally {
       setLoading(null);
     }
@@ -172,15 +192,17 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             <span className="h-px flex-1 bg-ink/15" />{t('auth.or')}<span className="h-px flex-1 bg-ink/15" />
           </div>
 
-          <form onSubmit={submit} className="space-y-4" noValidate>
-            {isSignup && <Input label={t('auth.name')} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />}
-            <Input label={t('auth.email')} type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <form onSubmit={submit} className="relative space-y-4" noValidate>
+            {isSignup && <Honeypot value={website} onChange={setWebsite} />}
+            {isSignup && <Input id={IDS.name} label={t('auth.name')} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} error={fieldErrors.name} />}
+            <Input id={IDS.email} label={t('auth.email')} type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={254} error={fieldErrors.email} />
             <div>
               <div className="flex items-center justify-between">
                 <label htmlFor="pw" className="label">{t('auth.password')}</label>
                 <button type="button" onClick={() => setShowPw(!showPw)} className="relative mb-1.5 text-[13px] font-semibold text-accent-ink after:absolute after:-inset-x-2 after:-inset-y-3" aria-controls="pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
               </div>
-              <input id="pw" className="field" type={showPw ? 'text' : 'password'} autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={isSignup ? 8 : 1} aria-describedby={isSignup ? 'pw-hint' : undefined} />
+              <input id="pw" className="field" type={showPw ? 'text' : 'password'} autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={isSignup ? 8 : 1} maxLength={200} aria-invalid={!!fieldErrors.password || undefined} aria-describedby={[fieldErrors.password && 'pw-err', isSignup && 'pw-hint'].filter(Boolean).join(' ') || undefined} />
+              <FieldError id="pw-err" text={fieldErrors.password} />
               {isSignup && (
                 <div id="pw-hint" className="mt-2">
                   <div className="flex gap-1" aria-hidden>
@@ -194,16 +216,17 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
               <label className="flex min-h-[56px] cursor-pointer items-start gap-2 rounded-[12px] border border-line bg-surface py-1.5 pl-1.5 pr-3.5">
                 {/* 44×44 hit area around a 24px box */}
                 <span className="grid h-11 w-11 shrink-0 place-items-center">
-                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 cursor-pointer accent-[rgb(var(--accent))]" required aria-describedby="consent-note" />
+                  <input id={IDS.consent} type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 cursor-pointer accent-[rgb(var(--accent))]" required aria-invalid={!!fieldErrors.consent || undefined} aria-describedby={fieldErrors.consent ? 'consent-err consent-note' : 'consent-note'} />
                 </span>
                 <span className="pt-2.5 text-[14px] leading-snug">
-                  {t('auth.consent')}
+                  <ConsentText />
                   <span id="consent-note" className="mt-1 block text-[13px] text-muted">{t('auth.consentNote')}</span>
                 </span>
               </label>
             )}
+            {isSignup && <FieldError id="consent-err" text={fieldErrors.consent} />}
             {error && <p role="alert" className="border-l-2 border-danger py-1.5 pl-3.5 text-[14px] font-medium text-danger">{error}</p>}
-            <Button type="submit" size="lg" full loading={loading === 'form'} disabled={!!loading || !email || !password || (isSignup && (!name || password.length < 8))}>
+            <Button type="submit" size="lg" full loading={loading === 'form'} disabled={!!loading}>
               {isSignup ? t('auth.submitSignup') : t('auth.submitLogin')}
             </Button>
           </form>

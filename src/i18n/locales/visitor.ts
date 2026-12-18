@@ -100,6 +100,8 @@ export default {
     liChoose: 'Choisir le PDF LinkedIn',
     cvLater: 'Plus tard, voir mes offres',
     cvError: 'Je n\'ai pas pu lire ce fichier. Essaie un autre PDF ou passe cette étape.',
+    cvTooLarge: 'Ce fichier dépasse 10 Mo. Essaie une version plus légère ou passe cette étape.',
+    cvType: 'Je lis les PDF et les fichiers Word (.docx). Choisis un fichier dans l\'un de ces formats.',
     toApp: 'Voir mes offres',
   },
   en: {
@@ -202,6 +204,8 @@ export default {
     liChoose: 'Choose the LinkedIn PDF',
     cvLater: 'Later, see my offers',
     cvError: 'I couldn\'t read this file. Try another PDF or skip this step.',
+    cvTooLarge: 'This file is over 10 MB. Try a lighter version or skip this step.',
+    cvType: 'I read PDF and Word (.docx) files. Choose a file in one of these formats.',
     toApp: 'See my offers',
   },
 };

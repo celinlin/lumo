@@ -34,6 +34,8 @@ await page.getByLabel('Prénom et nom').fill('Léa Martin');
 await page.getByLabel('Email').fill(`lea${Date.now()}@example.com`);
 await page.getByLabel('Mot de passe', { exact: true }).fill('motdepasse-solide-42');
 await page.getByRole('checkbox').first().click();
+// The server refuses a signup form sent less than 2 s after it appeared (anti-spam, server/security/antispam.ts).
+await page.waitForTimeout(2200);
 await page.getByRole('button', { name: 'Créer mon compte' }).click();
 await page.waitForURL('**/onboarding', { timeout: 15000 });
 ok(true, 'signup → onboarding');
