@@ -269,3 +269,18 @@ CREATE TABLE IF NOT EXISTS daily_drop_items (
   decision TEXT, decided_at TEXT, interaction_id TEXT,                  -- like | pass | save (NULL = not decided yet)
   PRIMARY KEY (drop_id, job_id)
 );
+
+-- ───────── Audience (first-party, cookieless) ─────────
+-- One row per page view or visitor-funnel step. Deliberately anonymous: no IP, no user id, no identifier of any kind,
+-- only the day, the path (no query string), the referring site's host and a coarse device class. Kept 13 months.
+CREATE TABLE IF NOT EXISTS audience_events (
+  id INTEGER PRIMARY KEY,
+  day TEXT NOT NULL,                 -- YYYY-MM-DD, Paris time
+  kind TEXT NOT NULL,                -- view | step
+  name TEXT NOT NULL,                -- path for a view, step name for a step
+  referrer TEXT,                     -- host of the referring site (views that open the site only)
+  device TEXT,                       -- mobile | tablet | desktop
+  entry INTEGER NOT NULL DEFAULT 0   -- 1 = first page of a visit (a page load), 0 = navigation inside the app
+);
+CREATE INDEX IF NOT EXISTS audience_day ON audience_events(day);
+CREATE INDEX IF NOT EXISTS audience_kind ON audience_events(kind, name, day);
