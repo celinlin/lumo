@@ -5,6 +5,8 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { ToastProvider, Loading } from '@/components/ui';
 import { AppShell } from '@/components/AppShell';
 import { AgentMark } from '@/components/Agent';
+import { CookieNotice } from '@/components/CookieNotice';
+import { usePageviews } from '@/lib/metrics';
 
 const Landing = lazy(() => import('@/pages/Landing'));
 const PreviewGate = lazy(() => import('@/pages/PreviewGate'));
@@ -22,6 +24,14 @@ const Interview = lazy(() => import('@/pages/Interview'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const Admin = lazy(() => import('@/pages/Admin'));
+const Legal = lazy(() => import('@/pages/Legal'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+
+/** Mounted once inside the router: the cookieless page-view beacon (src/lib/metrics.ts). */
+function Pageviews() {
+  usePageviews();
+  return null;
+}
 
 function Splash() {
   return (
@@ -58,10 +68,14 @@ export default function App() {
       <SessionProvider>
         <ToastProvider>
           <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
+            <Pageviews />
             <Suspense fallback={<Splash />}>
               {STATIC_PREVIEW ? (
                 <Routes>
                   <Route path="/" element={<Landing />} />
+                  <Route path="/confidentialite" element={<Legal doc="privacy" />} />
+                  <Route path="/cgu" element={<Legal doc="terms" />} />
+                  <Route path="/mentions-legales" element={<Legal doc="notice" />} />
                   <Route path="*" element={<PreviewGate />} />
                 </Routes>
               ) : (
@@ -70,6 +84,10 @@ export default function App() {
                 <Route path="/login" element={<Auth mode="login" />} />
                 <Route path="/signup" element={<Auth mode="signup" />} />
                 <Route path="/decouvrir" element={<Decouvrir />} />
+                {/* Public legal pages: keep in step with PUBLIC_PAGES in server/spa.ts (known routes, sitemap). */}
+                <Route path="/confidentialite" element={<Legal doc="privacy" />} />
+                <Route path="/cgu" element={<Legal doc="terms" />} />
+                <Route path="/mentions-legales" element={<Legal doc="notice" />} />
                 <Route path="/onboarding" element={<RequireAuth allowOnboarding><Onboarding /></RequireAuth>} />
                 <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                   <Route index element={<Navigate to="discover" replace />} />
@@ -89,11 +107,13 @@ export default function App() {
                   <Route path="progress" element={<Navigate to="/app/lumo/week" replace />} />
                   <Route path="inbox" element={<Navigate to="/app/lumo/replies" replace />} />
                   <Route path="settings" element={<Redirect to="/app/profile/settings" />} />
+                  <Route path="*" element={<PageSuspense><NotFound inApp /></PageSuspense>} />
                 </Route>
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
               )}
             </Suspense>
+            <CookieNotice />
           </BrowserRouter>
         </ToastProvider>
       </SessionProvider>

@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useI18n } from '@/i18n';
-import { api, ApiError } from '@/lib/api';
 import { Button, Input, useEscape, useFocusTrap, useLockScroll } from '@/components/ui';
 import { Mascot } from '@/components/Mascot';
+import { ConsentText, FieldError, Honeypot, focusFirst, serverErrors, useFieldChecks, useFormToken, type FieldErrors } from '@/features/auth/signupKit';
+
+const IDS = { name: 'gate-name', email: 'gate-email', password: 'gate-pw', consent: 'gate-consent' } as const;
 
 const LinkedInIcon = (
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><rect width="24" height="24" rx="4" fill="#0A66C2" /><path fill="#fff" d="M7.1 9.5h2.6V18H7.1zM8.4 5.4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.3 9.5h2.5v1.2c.4-.7 1.2-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4.1V18H17v-4.1c0-1 0-2.2-1.4-2.2s-1.6 1.1-1.6 2.2V18h-2.6z" /></svg>
@@ -18,7 +20,7 @@ const LinkedInIcon = (
 export function Gate({ open, more, kept, linkedin, notice, onMinimise, onSignup }: {
   open: boolean; more: number; kept: number; linkedin: boolean; notice?: string | null;
   onMinimise: () => void;
-  onSignup: (form: { name: string; email: string; password: string }) => Promise<void>;
+  onSignup: (form: { name: string; email: string; password: string; website: string; formToken: string }) => Promise<void>;
 }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
@@ -32,18 +34,32 @@ export function Gate({ open, more, kept, linkedin, notice, onMinimise, onSignup 
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [tried, setTried] = useState(false);
+  const [website, setWebsite] = useState('');
+  const check = useFieldChecks('signup');
+  const form = useFormToken(open);
+  useEffect(() => {
+    if (tried) setFieldErrors(check({ name, email, password, consent }));
+  }, [tried, name, email, password, consent, check]);
 
   const title = more > 1 ? t('visitor.gateTitle', { n: more }) : more === 1 ? t('visitor.gateTitleOne') : t('visitor.gateTitleNone');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!consent) return setError(t('auth.errConsent'));
+    setTried(true);
+    const errs = check({ name, email, password, consent });
+    setFieldErrors(errs);
+    if (Object.keys(errs).length) return focusFirst(errs, IDS);
     setBusy(true);
     try {
-      await onSignup({ name, email, password });
+      await onSignup({ name: name.trim(), email: email.trim(), password, website, formToken: form.token || '' });
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : '';
-      setError(code === 'email_taken' ? t('auth.errEmailTaken') : code === 'invalid' ? t('auth.errInvalid') : code === 'rate_limited' ? t('auth.errRate') : t('auth.errGeneric'));
+      const r = serverErrors(err, t);
+      setFieldErrors(r.fields);
+      setError(r.form);
+      focusFirst(r.fields, IDS);
+      form.refresh();
     } finally {
       setBusy(false);
     }
@@ -81,28 +97,31 @@ export function Gate({ open, more, kept, linkedin, notice, onMinimise, onSignup 
               {kept > 0 && <p className="mt-3 border-l-[3px] border-accent bg-accent-tint px-3.5 py-2.5 text-[14px] font-medium text-accent-ink">{kept === 1 ? t('visitor.gateKeptOne') : t('visitor.gateKept', { n: kept })}</p>}
 
               {notice && <p role="alert" className="mt-4 border-l-2 border-danger py-1.5 pl-3.5 text-[14px] font-medium text-danger">{notice}</p>}
-              <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-                <Input label={t('auth.name')} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
-                <Input label={t('auth.email')} type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <form onSubmit={submit} className="relative mt-6 space-y-4" noValidate>
+                <Honeypot value={website} onChange={setWebsite} />
+                <Input id={IDS.name} label={t('auth.name')} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} error={fieldErrors.name} />
+                <Input id={IDS.email} label={t('auth.email')} type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={254} error={fieldErrors.email} />
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor="gate-pw" className="label">{t('auth.password')}</label>
                     <button type="button" onClick={() => setShowPw(!showPw)} className="relative mb-1.5 text-[13px] font-semibold text-accent-ink after:absolute after:-inset-x-2 after:-inset-y-3" aria-controls="gate-pw">{showPw ? t('auth.hide') : t('auth.show')}</button>
                   </div>
-                  <input id="gate-pw" className="field" type={showPw ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} aria-describedby="gate-pw-hint" />
+                  <input id="gate-pw" className="field" type={showPw ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={200} aria-invalid={!!fieldErrors.password || undefined} aria-describedby={fieldErrors.password ? 'gate-pw-err gate-pw-hint' : 'gate-pw-hint'} />
+                  <FieldError id="gate-pw-err" text={fieldErrors.password} />
                   <p id="gate-pw-hint" className="mt-1.5 text-[13px] text-muted">{t('auth.pwWeak')}</p>
                 </div>
                 <label className="flex min-h-[56px] cursor-pointer items-start gap-2 rounded-[12px] border border-line bg-surface py-1.5 pl-1.5 pr-3.5">
                   <span className="grid h-11 w-11 shrink-0 place-items-center">
-                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 cursor-pointer accent-[rgb(var(--accent))]" required aria-describedby="gate-consent-note" />
+                    <input id={IDS.consent} type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 cursor-pointer accent-[rgb(var(--accent))]" required aria-invalid={!!fieldErrors.consent || undefined} aria-describedby={fieldErrors.consent ? 'gate-consent-err gate-consent-note' : 'gate-consent-note'} />
                   </span>
                   <span className="pt-2.5 text-[14px] leading-snug">
-                    {t('auth.consent')}
+                    <ConsentText />
                     <span id="gate-consent-note" className="mt-1 block text-[13px] text-muted">{t('auth.consentNote')}</span>
                   </span>
                 </label>
+                <FieldError id="gate-consent-err" text={fieldErrors.consent} />
                 {error && <p role="alert" className="border-l-2 border-danger py-1.5 pl-3.5 text-[14px] font-medium text-danger">{error}</p>}
-                <Button type="submit" size="lg" full loading={busy} disabled={busy || !name.trim() || !email || password.length < 8}>{t('visitor.gateSubmit')}</Button>
+                <Button type="submit" size="lg" full loading={busy} disabled={busy}>{t('visitor.gateSubmit')}</Button>
               </form>
 
               {linkedin && (

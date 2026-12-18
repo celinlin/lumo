@@ -8,6 +8,7 @@ import { CONNECTORS, boardConnectors } from '../sources/connectors';
 import { detectAts } from '../sources/detect';
 import { runBoard, schedulerTick } from '../agents/scout';
 import { APPLY_APIS, saveBoardCredential, deleteBoardCredential } from '../agents/apply/apiConnectors';
+import { audienceReport } from './metrics';
 
 /**
  * Admin space: sources, boards, collection runs and apply connectors.
@@ -47,6 +48,9 @@ adminRoutes.get('/api/admin/overview', (c) => {
     bySource, lastRun, intervalMin: Math.max(15, Number(process.env.SCOUT_INTERVAL_MIN || 60)),
   });
 });
+
+/** Cookieless audience of the last 30 days (see routes/metrics.ts): visits, pages, referrers, visitor funnel. */
+adminRoutes.get('/api/admin/audience', (c) => c.json(audienceReport(30)));
 
 adminRoutes.get('/api/admin/connectors', (c) => {
   const used = Object.fromEntries(q.all<any>("SELECT ats, COUNT(*) n FROM scout_boards GROUP BY ats").map((r) => [r.ats, r.n]));

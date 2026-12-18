@@ -12,6 +12,8 @@ import { BeforeAfter } from '@/features/landing/BeforeAfter';
 import { OfferFlow } from '@/features/landing/OfferFlow';
 import { CtaLink } from '@/features/landing/CtaLink';
 import { BRAND } from '@shared/brand';
+import { usePageMeta } from '@/lib/head';
+import { LegalLinks } from '@/features/legal/LegalLinks';
 import '@/features/landing/landing.css';
 
 /**
@@ -88,10 +90,10 @@ function Hero() {
         {/* Lumo — on mobile a compact intro row, on desktop the big character on the right */}
         <div className="flex items-end gap-3 md:order-2 md:flex-col md:items-center md:gap-0">
           <motion.div {...enter} className="shrink-0">
-            <span className="md:hidden"><Mascot pose="wave" size={128} label="Lumo" /></span>
-            <span className="hidden md:block lg:hidden"><Mascot pose="wave" size={260} label="Lumo" /></span>
-            <span className="hidden lg:block xl:hidden"><Mascot pose="wave" size={320} label="Lumo" /></span>
-            <span className="hidden xl:block"><Mascot pose="wave" size={400} label="Lumo" /></span>
+            <span className="md:hidden"><Mascot pose="wave" size={128} label={t('landing.heroOctoAlt')} /></span>
+            <span className="hidden md:block lg:hidden"><Mascot pose="wave" size={260} label={t('landing.heroOctoAlt')} /></span>
+            <span className="hidden lg:block xl:hidden"><Mascot pose="wave" size={320} label={t('landing.heroOctoAlt')} /></span>
+            <span className="hidden xl:block"><Mascot pose="wave" size={400} label={t('landing.heroOctoAlt')} /></span>
           </motion.div>
         </div>
 
@@ -226,7 +228,7 @@ function Control() {
                 <li key={n} className="text-[16px]">{t(`landing.p${n}`)}</li>
               ))}
             </ul>
-            <p className="mt-5 text-[13px] opacity-75">{t('landing.privNote')}</p>
+            <p className="mt-5 text-[13px] opacity-75">{t('landing.privNote')} <Link to="/confidentialite" className="font-semibold underline decoration-2 underline-offset-[5px]">{t('landing.privLink')}</Link></p>
           </div>
         </div>
       </div>
@@ -273,9 +275,10 @@ function Final() {
         <div className="text-center md:text-left">
           <h2 className="t-h1 text-balance"><span className="block">{t('landing.finalTitleA')}</span><span className="block">{t('landing.finalTitleB')}</span></h2>
           <div className="mt-8">
-            {me ? <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/signup" icon={<Icon name="arrowRight" size={18} />}>{t('landing.finalCta')}</CtaLink>}
+            {/* Same main action as the hero: one call to action on the whole page. */}
+            {me ? <CtaLink to="/app/discover" icon={<Icon name="arrowRight" size={18} />}>{t('landing.openApp')}</CtaLink> : <CtaLink to="/decouvrir" icon={<Icon name="arrowRight" size={18} />}>{t('landing.heroCta')}</CtaLink>}
           </div>
-          <p className="mt-4 text-[13.5px] text-muted">{t('landing.heroNote')}</p>
+          <p className="mt-4 text-[13.5px] text-muted">{me ? t('landing.heroNote') : t('landing.heroCtaHint')}</p>
         </div>
       </div>
     </section>
@@ -286,9 +289,9 @@ function Footer() {
   const { t } = useI18n();
   return (
     <footer className="border-t border-line">
-      <div className={clsx(WRAP, 'flex flex-col gap-3 py-8 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between')} style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
+      <div className={clsx(WRAP, 'flex flex-col gap-3 py-8 text-[13px] text-muted md:flex-row md:items-center md:justify-between')} style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
         <Wordmark className="!text-[20px]" />
-        <p>{t('landing.footerLegal')}</p>
+        <LegalLinks />
         <p>{t('landing.footerMade')}</p>
       </div>
     </footer>
@@ -296,6 +299,7 @@ function Footer() {
 }
 
 export default function Landing() {
+  usePageMeta('home');
   // .lumo-landing scopes the landing's own tokens and utilities (src/features/landing/landing.css): the landing keeps
   // the look of brand/landing/lumo-landing.html while the app follows the charter.
   return (
