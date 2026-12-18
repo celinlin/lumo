@@ -94,7 +94,7 @@ describe('LinkedIn sign-in', () => {
   });
 
   it('links an existing email account instead of creating a second one', async () => {
-    const res = await app.request('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'lumo' }, body: JSON.stringify({ name: 'Omar', email: 'omar@example.com', password: 'motdepasse-solide-42', consent: true }) });
+    const res = await app.request('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'lumo' }, body: JSON.stringify({ name: 'Omar', email: 'omar@example.com', password: 'motdepasse-solide-42', consent: true, formToken: (await import('../server/security/antispam')).issueFormToken(Date.now() - 5000) }) });
     expect(res.status).toBe(200);
     fakeLinkedIn({ sub: 'li-sub-2', email: 'omar@example.com', email_verified: true, name: 'Omar B' });
     const r = await roundTrip('next=/app/discover');

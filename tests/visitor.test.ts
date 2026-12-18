@@ -55,6 +55,8 @@ beforeAll(async () => {
   const { publicRoutes } = await import('../server/routes/public');
   const { csrfGuard } = await import('../server/auth');
   const { Hono } = await import('hono');
+  const { issueFormToken } = await import('../server/security/antispam');
+  tok = () => issueFormToken(Date.now() - 5000);
   app = new Hono();
   app.use('*', csrfGuard);
   app.route('/', authRoutes);
@@ -63,6 +65,8 @@ beforeAll(async () => {
   visitor.resetVisitorCorpus();
 });
 
+/** Anti-spam token issued 5 s ago (the forms ask for it when they appear; see server/security/antispam.ts). */
+let tok: () => string;
 const answers = (over: any = {}) => visitor.VisitorAnswersSchema.parse({ looking: ['internship'], domains: ['data'], places: ['paris'], level: 'master', priorities: [], ...over });
 
 describe('answers → what the engine reads', () => {
@@ -160,7 +164,7 @@ describe('signup from the visitor flow', () => {
     const res = await app.request('/api/auth/signup', {
       method: 'POST', headers: H,
       body: JSON.stringify({
-        email: 'visiteur@example.test', password: 'test-pass-1234', name: 'Camille Test', locale: 'fr', consent: true,
+        email: 'visiteur@example.test', password: 'test-pass-1234', name: 'Camille Test', locale: 'fr', consent: true, formToken: tok(),
         visitor: { answers: a, decisions: [{ jobId: liked.job.id, action: 'like' }, { jobId: passed.job.id, action: 'pass' }, { jobId: saved.job.id, action: 'save' }, { jobId: 'nope', action: 'like' }] },
       }),
     });
@@ -191,7 +195,7 @@ describe('signup from the visitor flow', () => {
   });
 
   it('plain signup still works and leaves onboarding to do', async () => {
-    const res = await app.request('/api/auth/signup', { method: 'POST', headers: H, body: JSON.stringify({ email: 'simple@example.test', password: 'test-pass-1234', name: 'Sam', consent: true }) });
+    const res = await app.request('/api/auth/signup', { method: 'POST', headers: H, body: JSON.stringify({ email: 'simple@example.test', password: 'test-pass-1234', name: 'Sam', consent: true, formToken: tok() }) });
     expect(res.status).toBe(200);
     expect((await res.json()).onboardingDone).toBe(false);
   });
