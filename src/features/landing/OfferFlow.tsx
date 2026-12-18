@@ -134,12 +134,12 @@ export function OfferFlow() {
     const inner = (
       <article className={`flex h-full flex-col justify-between rounded-[18px] p-5 ${TONE[c.tone]}`}>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[13px] font-medium opacity-80">{c.kind[locale]}</p>
+          <p className="text-[13px] font-medium opacity-90">{c.kind[locale]}</p>
           {c.real && <Logo name={c.company} url={c.logoUrl} tone={c.tone} />}
         </div>
         <div>
           <h3 className={`font-sans font-semibold normal-case tracking-[-0.02em] ${c.real ? 'line-clamp-4 text-[21px] leading-[1.1]' : 'text-[24px] leading-[1.08]'}`}>{c.title[locale]}</h3>
-          <p className="mt-3 truncate text-[13.5px] opacity-80">{c.place ? `${c.company} · ${c.place}` : c.company}</p>
+          <p className="mt-3 truncate text-[13.5px] opacity-90">{c.place ? `${c.company} · ${c.place}` : c.company}</p>
         </div>
       </article>
     );

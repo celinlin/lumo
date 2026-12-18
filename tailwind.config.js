@@ -19,6 +19,7 @@ export default {
         ink: v('ink'),
         muted: v('muted'),
         subtle: v('subtle'),
+        disabled: v('disabled'), // used by disabled:text-disabled on buttons; missing before, so a disabled noir button kept its cream label on grey 100 (1.11:1)
         line: v('line'),
         'line-strong': v('line-strong'),
         accent: v('accent'),

@@ -65,7 +65,7 @@ function ProviderButton({ label, enabled, icon }: { label: string; enabled: bool
       className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[4px] border border-line-strong bg-surface text-[15px] font-medium transition hover:border-ink disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon} {label}
-      {!enabled && <span className="rounded-[4px] bg-ink/[0.07] px-2 py-0.5 text-[12px] font-semibold tracking-[0.005em] text-muted">{t('auth.soonShort')}</span>}
+      {!enabled && <span className="rounded-[4px] bg-ink/[0.07] px-2 py-0.5 text-[12px] font-semibold tracking-[0.005em] text-ink">{t('auth.soonShort')}</span>}
     </button>
   );
 }
